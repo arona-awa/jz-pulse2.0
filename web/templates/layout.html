@@ -32,7 +32,7 @@ setTimeout(function () {
 <link rel="stylesheet" href="/theme.css?v={{.clvVersion}}">
 {{.head_end}}
 </head>
-<body class="{{if ne .Page "pg_install"}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}">
+<body class="{{if and (ne .Page "pg_install") (ne .Page "pg_manual")}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}">
 {{if and (ne .Page "pg_install") (ne .Page "pg_terms") (ne .Page "pg_privacy") (ne .Page "pg_manual")}}
 <div id="site-splash" role="img" aria-label="{{.site}} 开屏">
   <img src="/static/splash.webp?v={{.clvVersion}}" alt="" width="1200" height="1200" decoding="async" fetchpriority="high">
@@ -49,10 +49,11 @@ setTimeout(function () {
 </div>
 {{end}}
 
+{{if ne .Page "pg_manual"}}
 <header class="topbar">
   <a class="brand" href="/">{{.site}}</a>
   <nav class="topnav">
-    <a class="topnav-guide" href="/manual" aria-label="使用手册" title="使用手册">
+    <a class="btn btn-ghost topnav-guide" href="/manual" aria-label="使用手册" title="使用手册">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>
       <span>使用手册</span>
     </a>
@@ -66,8 +67,9 @@ setTimeout(function () {
     {{end}}
   </nav>
 </header>
+{{end}}
 
-{{if and .androidWeb (ne .Page "pg_install")}}
+{{if and .androidWeb (ne .Page "pg_install") (ne .Page "pg_manual")}}
 <div class="app-recommend" id="app-recommend" data-app-recommend hidden>
   <img class="app-recommend-icon" src="/static/favicon-192x192.png?v={{.clvVersion}}" alt="姜中Pulse App">
   <div class="app-recommend-copy">
@@ -83,7 +85,7 @@ setTimeout(function () {
 {{pageContent .Page .}}
 </main>
 
-{{if ne .Page "pg_install"}}
+{{if and (ne .Page "pg_install") (ne .Page "pg_manual")}}
 <div class="capsule-wrap">
   <nav class="capsule-nav" aria-label="主导航">
     <a class="capsule-item {{if eq .Page "pg_index"}}is-active{{end}}" href="/" aria-label="首页">
@@ -111,16 +113,18 @@ setTimeout(function () {
 {{end}}
 
 {{$isFood := or (eq .Page "pg_food") (eq .Page "pg_food_detail")}}
-{{if and (or (not $isFood) .canFood) (ne .Page "pg_food_new") (ne .Page "pg_chat")}}
+{{if and (or (not $isFood) .canFood) (ne .Page "pg_food_new") (ne .Page "pg_chat") (ne .Page "pg_manual")}}
 <a class="fab" href="{{if $isFood}}/food/new{{else}}/compose{{end}}" aria-label="{{if $isFood}}添加店铺{{else}}发帖{{end}}" title="{{if $isFood}}添加店铺{{else}}发帖{{end}}">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
 </a>
 {{end}}
 
+{{if ne .Page "pg_manual"}}
 <footer class="site-footer">
   <p>© dina-jz</p>
   {{.footer_html}}
 </footer>
+{{end}}
 
 {{if .user}}{{template "tip_modal" .}}{{end}}
 
