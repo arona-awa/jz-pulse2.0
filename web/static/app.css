@@ -981,10 +981,10 @@ body.has-capsule-nav .fab { bottom: calc(82px + env(safe-area-inset-bottom)); }
 /* ---------------- 关于页 ---------------- */
 .about-page { max-width: 720px; margin: 22px auto 0; padding: 0 4px; }
 .about-card { text-align: center; padding: 44px 24px 40px; }
-.about-logo-link { display: inline-block; border-radius: 28px; }
+.about-logo-link { display: block; width: min(384px, 100%); margin: 0 auto; border-radius: 20px; }
 .about-logo {
-  width: 148px; height: 148px; border-radius: 28px; object-fit: contain;
-  padding: 5px; background: #fff; border: 1px solid var(--clv-border);
+  display: block; width: 100%; height: auto; border-radius: 20px; object-fit: contain;
+  padding: 14px 18px; background: #fff; border: 1px solid var(--clv-border);
   box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .35);
 }
 .about-kicker {

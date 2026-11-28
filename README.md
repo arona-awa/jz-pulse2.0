@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/static/dina-jz-logo.jpg" alt="dina-jz" width="120" />
+<img src="assets/dina-jz-logo-github.png" alt="dina-jz" width="140" />
 
 # 姜中Pulse校园墙 2.0
 
