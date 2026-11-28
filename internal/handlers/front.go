@@ -176,9 +176,10 @@ func fetchCards(before int64, limit int, topic string) []Card {
 	q := `
 		SELECT p.id,p.user_id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),IFNULL(t.name,''),
 		       p.like_count,p.comment_count,p.coin_count,IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
-		       IFNULL(u.avatar,''),IFNULL(u.exp,0)
+		       IFNULL(u.avatar, IFNULL(lu.avatar,'')),IFNULL(u.exp, IFNULL(lu.exp,0))
 		FROM posts p LEFT JOIN topics t ON t.id=p.topic_id
 		LEFT JOIN users u ON u.id=p.user_id
+		LEFT JOIN users lu ON IFNULL(p.user_id,0)=0 AND lu.username=p.nickname
 		WHERE p.status=1 AND (? <= 0 OR p.id < ?)`
 	args := []any{before, before}
 	if topic != "" {
@@ -351,6 +352,14 @@ func singleCard(id int64) *Card {
 	if p.UserID > 0 {
 		var exp int
 		if err := database.DB.QueryRow("SELECT IFNULL(avatar,''),IFNULL(exp,0) FROM users WHERE id=?", p.UserID).
+			Scan(&c.Avatar, &exp); err == nil {
+			c.Level = models.LevelForExp(exp).Num
+		}
+	} else if strings.TrimSpace(p.Nickname) != "" {
+		// 历史导入帖子可能丢失 user_id，但昵称仍与账号一致。
+		// 只用于显示等级/头像，不改变帖子归属，避免误认领。
+		var exp int
+		if err := database.DB.QueryRow("SELECT IFNULL(avatar,''),IFNULL(exp,0) FROM users WHERE username=?", p.Nickname).
 			Scan(&c.Avatar, &exp); err == nil {
 			c.Level = models.LevelForExp(exp).Num
 		}

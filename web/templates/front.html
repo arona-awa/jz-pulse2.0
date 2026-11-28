@@ -27,7 +27,7 @@
     <div class="meta">
       <div class="nick-row">
         {{if .UserID}}<a class="nickname" href="/u/{{.UserID}}">{{.Nickname}}</a>{{else}}<span class="nickname">{{.Nickname}}</span>{{end}}
-        {{if .UserID}}<span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>{{else}}<span class="level-badge anon">匿名</span>{{end}}
+        {{if gt .Level 0}}<span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>{{else if not .UserID}}<span class="level-badge anon">匿名</span>{{end}}
         {{range .Badges}}<span class="post-badge" title="该帖带有管理员或插件标识">{{.}}</span>{{end}}
       </div>
       <time>{{datefmt .CreatedAt}}</time>

@@ -512,9 +512,9 @@
     var nickRow = el('div', 'nick-row');
     nickRow.appendChild(nick);
     var levelNum = parseInt(p.level, 10) || 0;
-    if (p.user_id && levelNum > 0) {
+    if (levelNum > 0) {
       nickRow.appendChild(el('span', 'level-badge lv' + levelNum, 'Lv' + levelNum));
-    } else {
+    } else if (!p.user_id && (!p.nickname || p.nickname === '匿名')) {
       nickRow.appendChild(el('span', 'level-badge anon', '匿名'));
     }
     // 帖子标识（内置「管理员」+ 插件 badge 钩子写入）
