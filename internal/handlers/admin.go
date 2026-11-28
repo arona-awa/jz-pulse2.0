@@ -201,6 +201,308 @@ func addBan(btype, value string) {
 		btype, value, models.Now(), btype, value)
 }
 
+// ---------- 封禁 / 评论 / 聊天 / 饭评审核 ----------
+
+// AdminBans 封禁管理：展示后台自动或手动写入的 IP / 指纹封禁。
+func AdminBans(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	type banRow struct {
+		ID        int64
+		Type      string
+		Value     string
+		CreatedAt string
+	}
+	rows, err := database.DB.Query("SELECT id, btype, bvalue, IFNULL(created_at,'') FROM bans ORDER BY id DESC LIMIT 500")
+	if err != nil {
+		http.Error(w, "查询失败", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	var bans []banRow
+	for rows.Next() {
+		var it banRow
+		if rows.Scan(&it.ID, &it.Type, &it.Value, &it.CreatedAt) == nil {
+			bans = append(bans, it)
+		}
+	}
+	Render(w, r, "admin_layout.html", "pg_admin_bans", map[string]any{"bans": bans})
+}
+
+// AdminBanDelete 解除一条封禁。
+func AdminBanDelete(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	id := formInt64(r, "id")
+	if id <= 0 {
+		http.Error(w, "参数错误", http.StatusBadRequest)
+		return
+	}
+	_, _ = database.DB.Exec("DELETE FROM bans WHERE id=?", id)
+	http.Redirect(w, r, "/admin/bans", http.StatusSeeOther)
+}
+
+// adminStatusFilter 解析评论/饭评审核页的 status 查询参数。
+func adminStatusFilter(r *http.Request) string {
+	v := strings.TrimSpace(r.URL.Query().Get("status"))
+	if v == "0" || v == "1" {
+		return v
+	}
+	return ""
+}
+
+func adminPages(total int64, size int) int {
+	if total <= 0 {
+		return 1
+	}
+	return int((total + int64(size) - 1) / int64(size))
+}
+
+// AdminComments 评论审核：全部 / 可见 / 已隐藏，支持分页。
+func AdminComments(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	page := int(formInt64(r, "page"))
+	if page < 1 {
+		page = 1
+	}
+	const size = 20
+	status := adminStatusFilter(r)
+	where := ""
+	var args []any
+	if status != "" {
+		where = " WHERE c.status=?"
+		args = append(args, status)
+	}
+	total := models.QueryInt("SELECT COUNT(1) FROM comments c"+where, args...)
+	pages := adminPages(total, size)
+
+	type commentRow struct {
+		ID          int64
+		PostID      int64
+		Nickname    string
+		Content     string
+		IP          string
+		Status      int64
+		CreatedAt   string
+		PostContent string
+	}
+	queryArgs := append(append([]any{}, args...), size, (page-1)*size)
+	rows, err := database.DB.Query(`
+		SELECT c.id, CASE WHEN p.id IS NULL THEN 0 ELSE c.post_id END,
+		       IFNULL(c.nickname,'匿名'), IFNULL(c.content,''), IFNULL(c.ip,''), c.status,
+		       IFNULL(c.created_at,''), IFNULL(p.content,'')
+		FROM comments c LEFT JOIN posts p ON p.id=c.post_id`+where+`
+		ORDER BY c.id DESC LIMIT ? OFFSET ?`, queryArgs...)
+	if err != nil {
+		http.Error(w, "查询失败", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	var comments []commentRow
+	for rows.Next() {
+		var it commentRow
+		if rows.Scan(&it.ID, &it.PostID, &it.Nickname, &it.Content, &it.IP, &it.Status,
+			&it.CreatedAt, &it.PostContent) == nil {
+			comments = append(comments, it)
+		}
+	}
+	Render(w, r, "admin_layout.html", "pg_admin_comments", map[string]any{
+		"comments": comments, "total": total, "page": page, "pages": pages, "status": status,
+	})
+}
+
+// AdminCommentAction 隐藏 / 恢复 / 删除评论，并同步帖子评论计数。
+func AdminCommentAction(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	id := formInt64(r, "id")
+	action := strings.TrimSpace(r.FormValue("action"))
+	if id <= 0 || (action != "hide" && action != "show" && action != "delete") {
+		http.Error(w, "参数错误", http.StatusBadRequest)
+		return
+	}
+	var postID, oldStatus int64
+	if err := database.DB.QueryRow("SELECT post_id,status FROM comments WHERE id=?", id).Scan(&postID, &oldStatus); err != nil {
+		http.Error(w, "评论不存在", http.StatusNotFound)
+		return
+	}
+	switch action {
+	case "hide":
+		if oldStatus != 0 {
+			_, _ = database.DB.Exec("UPDATE comments SET status=0 WHERE id=?", id)
+			_, _ = database.DB.Exec("UPDATE posts SET comment_count=CASE WHEN comment_count>0 THEN comment_count-1 ELSE 0 END WHERE id=?", postID)
+		}
+	case "show":
+		if oldStatus == 0 {
+			_, _ = database.DB.Exec("UPDATE comments SET status=1 WHERE id=?", id)
+			_, _ = database.DB.Exec("UPDATE posts SET comment_count=comment_count+1 WHERE id=?", postID)
+		}
+	case "delete":
+		_, _ = database.DB.Exec("DELETE FROM comments WHERE id=?", id)
+		if oldStatus != 0 {
+			_, _ = database.DB.Exec("UPDATE posts SET comment_count=CASE WHEN comment_count>0 THEN comment_count-1 ELSE 0 END WHERE id=?", postID)
+		}
+	}
+	target := "/admin/comments?page=" + url.QueryEscape(r.FormValue("page"))
+	if status := r.FormValue("status"); status == "0" || status == "1" {
+		target += "&status=" + url.QueryEscape(status)
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
+// AdminChat 聊天审核：查看全部聊天消息（包括已隐藏），支持分页。
+func AdminChat(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	page := int(formInt64(r, "page"))
+	if page < 1 {
+		page = 1
+	}
+	const size = 30
+	total := models.QueryInt("SELECT COUNT(1) FROM chat_messages")
+	pages := adminPages(total, size)
+
+	type chatRow struct {
+		ID        int64
+		UserID    int64
+		Username  string
+		Content   string
+		Image     string
+		Status    int64
+		CreatedAt string
+	}
+	rows, err := database.DB.Query(`
+		SELECT m.id, m.user_id, IFNULL(u.username,'已删除用户'), IFNULL(m.content,''),
+		       IFNULL(m.image,''), m.status, IFNULL(m.created_at,'')
+		FROM chat_messages m LEFT JOIN users u ON u.id=m.user_id
+		ORDER BY m.id DESC LIMIT ? OFFSET ?`, size, (page-1)*size)
+	if err != nil {
+		http.Error(w, "查询失败", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	var messages []chatRow
+	for rows.Next() {
+		var it chatRow
+		if rows.Scan(&it.ID, &it.UserID, &it.Username, &it.Content, &it.Image, &it.Status, &it.CreatedAt) == nil {
+			messages = append(messages, it)
+		}
+	}
+	Render(w, r, "admin_layout.html", "pg_admin_chat", map[string]any{
+		"messages": messages, "total": total, "page": page, "pages": pages,
+	})
+}
+
+// AdminChatAction 隐藏 / 恢复 / 删除聊天消息。
+func AdminChatAction(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	id := formInt64(r, "id")
+	action := strings.TrimSpace(r.FormValue("action"))
+	if id <= 0 || (action != "hide" && action != "show" && action != "delete") {
+		http.Error(w, "参数错误", http.StatusBadRequest)
+		return
+	}
+	switch action {
+	case "hide":
+		_, _ = database.DB.Exec("UPDATE chat_messages SET status=0 WHERE id=?", id)
+	case "show":
+		_, _ = database.DB.Exec("UPDATE chat_messages SET status=1 WHERE id=?", id)
+	case "delete":
+		_, _ = database.DB.Exec("DELETE FROM chat_messages WHERE id=?", id)
+	}
+	http.Redirect(w, r, "/admin/chat?page="+url.QueryEscape(r.FormValue("page")), http.StatusSeeOther)
+}
+
+// AdminFoodReviews 饭评审核：全部 / 可见 / 已隐藏，支持分页。
+func AdminFoodReviews(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	page := int(formInt64(r, "page"))
+	if page < 1 {
+		page = 1
+	}
+	const size = 20
+	status := adminStatusFilter(r)
+	where := ""
+	var args []any
+	if status != "" {
+		where = " WHERE r.status=?"
+		args = append(args, status)
+	}
+	total := models.QueryInt("SELECT COUNT(1) FROM food_reviews r"+where, args...)
+	pages := adminPages(total, size)
+
+	type reviewRow struct {
+		ID        int64
+		PlaceID   int64
+		Shop      string
+		Nickname  string
+		Content   string
+		Status    int64
+		CreatedAt string
+	}
+	queryArgs := append(append([]any{}, args...), size, (page-1)*size)
+	rows, err := database.DB.Query(`
+		SELECT r.id, CASE WHEN p.id IS NULL THEN 0 ELSE r.place_id END,
+		       IFNULL(p.shop_name,'已删除店铺'),
+		       IFNULL(u.username, IFNULL(NULLIF(r.nickname,''),'匿名')),
+		       IFNULL(r.content,''), r.status, IFNULL(r.created_at,'')
+		FROM food_reviews r
+		LEFT JOIN food_places p ON p.id=r.place_id
+		LEFT JOIN users u ON u.id=r.user_id`+where+`
+		ORDER BY r.id DESC LIMIT ? OFFSET ?`, queryArgs...)
+	if err != nil {
+		http.Error(w, "查询失败", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+	var reviews []reviewRow
+	for rows.Next() {
+		var it reviewRow
+		if rows.Scan(&it.ID, &it.PlaceID, &it.Shop, &it.Nickname, &it.Content, &it.Status, &it.CreatedAt) == nil {
+			reviews = append(reviews, it)
+		}
+	}
+	Render(w, r, "admin_layout.html", "pg_admin_food_reviews", map[string]any{
+		"reviews": reviews, "total": total, "page": page, "pages": pages, "status": status,
+	})
+}
+
+// AdminFoodReviewAction 隐藏 / 恢复 / 删除饭评。
+func AdminFoodReviewAction(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	id := formInt64(r, "id")
+	action := strings.TrimSpace(r.FormValue("action"))
+	if id <= 0 || (action != "hide" && action != "show" && action != "delete") {
+		http.Error(w, "参数错误", http.StatusBadRequest)
+		return
+	}
+	switch action {
+	case "hide":
+		_, _ = database.DB.Exec("UPDATE food_reviews SET status=0 WHERE id=?", id)
+	case "show":
+		_, _ = database.DB.Exec("UPDATE food_reviews SET status=1 WHERE id=?", id)
+	case "delete":
+		_, _ = database.DB.Exec("DELETE FROM food_reviews WHERE id=?", id)
+	}
+	target := "/admin/food-reviews?page=" + url.QueryEscape(r.FormValue("page"))
+	if status := r.FormValue("status"); status == "0" || status == "1" {
+		target += "&status=" + url.QueryEscape(status)
+	}
+	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
 // ---------- 网站设置 ----------
 
 // AdminSettings 设置页（基本信息/主题/开关/SMTP/AI）

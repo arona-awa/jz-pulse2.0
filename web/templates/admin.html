@@ -86,6 +86,163 @@
 </div>
 {{end}}
 
+{{/* ============ 封禁管理 ============ */}}
+{{define "pg_admin_bans"}}
+<h1 class="page-title">封禁管理</h1>
+<div class="card table-card">
+  <p class="muted">封禁按 IP 或浏览器指纹生效，覆盖发帖、评论、聊天、举报、必吃榜等发布入口。请谨慎操作，避免误伤共享网络的用户。</p>
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th>ID</th><th>类型</th><th>值</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {{range .bans}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td>{{if eq .Type "ip"}}<span class="tag">IP</span>{{else}}<span class="tag warn">指纹</span>{{end}}</td>
+        <td class="mono">{{.Value}}</td>
+        <td class="mono">{{datefmt .CreatedAt}}</td>
+        <td class="ops">
+          <form method="post" action="/admin/bans/delete" class="inline-form" data-confirm="确定解除该封禁吗？">
+            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <button class="mini-btn" type="submit">解除</button>
+          </form>
+        </td>
+      </tr>
+      {{else}}<tr><td colspan="5" class="empty">暂无封禁记录</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}
+
+{{/* ============ 评论审核 ============ */}}
+{{define "pg_admin_comments"}}
+<h1 class="page-title">评论审核 <small>共 {{.total}} 条</small></h1>
+<p class="muted">
+  <a class="mini-btn{{if eq .status ""}} active{{end}}" href="/admin/comments">全部</a>
+  <a class="mini-btn{{if eq .status "1"}} active{{end}}" href="/admin/comments?status=1">可见</a>
+  <a class="mini-btn{{if eq .status "0"}} active{{end}}" href="/admin/comments?status=0">已隐藏</a>
+</p>
+<div class="card table-card">
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th>ID</th><th>帖子</th><th>评论者</th><th>内容</th><th>IP</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {{range .comments}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td>{{if .PostID}}<a href="/post/{{.PostID}}" target="_blank">#{{.PostID}}</a><br><small class="muted">{{snippet .PostContent 20}}</small>{{else}}<span class="muted">已删除</span>{{end}}</td>
+        <td>{{.Nickname}}</td>
+        <td class="cell-content">{{snippet .Content 80}}</td>
+        <td class="mono">{{.IP}}</td>
+        <td>{{if eq .Status 1}}<span class="tag ok">可见</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
+        <td class="mono">{{datefmt .CreatedAt}}</td>
+        <td class="ops">
+          <form method="post" action="/admin/comments/action" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="hidden" name="page" value="{{$.page}}">
+            <input type="hidden" name="status" value="{{$.status}}">
+            {{if eq .Status 1}}<button class="mini-btn" name="action" value="hide">隐藏</button>{{else}}<button class="mini-btn" name="action" value="show">恢复</button>{{end}}
+            <button class="mini-btn danger" name="action" value="delete" data-confirm="确定删除该评论吗？">删除</button>
+          </form>
+        </td>
+      </tr>
+      {{else}}<tr><td colspan="8" class="empty">暂无评论</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    {{if gt .page 1}}<a class="btn btn-ghost" href="/admin/comments?page={{.page | minus1}}{{if .status}}&status={{.status}}{{end}}">上一页</a>{{end}}
+    <span>第 {{.page}} / {{.pages}} 页</span>
+    {{if lt .page .pages}}<a class="btn btn-ghost" href="/admin/comments?page={{.page | plus1}}{{if .status}}&status={{.status}}{{end}}">下一页</a>{{end}}
+  </div>
+</div>
+{{end}}
+
+{{/* ============ 聊天审核 ============ */}}
+{{define "pg_admin_chat"}}
+<h1 class="page-title">聊天审核 <small>共 {{.total}} 条</small></h1>
+<div class="card table-card">
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th>ID</th><th>用户</th><th>内容</th><th>图片</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {{range .messages}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td>{{.Username}}{{if .UserID}} <small class="muted">#{{.UserID}}</small>{{end}}</td>
+        <td class="cell-content">{{snippet .Content 80}}</td>
+        <td>{{if .Image}}<a href="{{.Image}}" target="_blank" rel="noopener">查看</a>{{else}}-{{end}}</td>
+        <td>{{if eq .Status 1}}<span class="tag ok">可见</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
+        <td class="mono">{{datefmt .CreatedAt}}</td>
+        <td class="ops">
+          <form method="post" action="/admin/chat/action" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="hidden" name="page" value="{{$.page}}">
+            {{if eq .Status 1}}<button class="mini-btn" name="action" value="hide">隐藏</button>{{else}}<button class="mini-btn" name="action" value="show">恢复</button>{{end}}
+            <button class="mini-btn danger" name="action" value="delete" data-confirm="确定删除该聊天消息吗？">删除</button>
+          </form>
+        </td>
+      </tr>
+      {{else}}<tr><td colspan="7" class="empty">暂无聊天消息</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    {{if gt .page 1}}<a class="btn btn-ghost" href="/admin/chat?page={{.page | minus1}}">上一页</a>{{end}}
+    <span>第 {{.page}} / {{.pages}} 页</span>
+    {{if lt .page .pages}}<a class="btn btn-ghost" href="/admin/chat?page={{.page | plus1}}">下一页</a>{{end}}
+  </div>
+</div>
+{{end}}
+
+{{/* ============ 饭评审核 ============ */}}
+{{define "pg_admin_food_reviews"}}
+<h1 class="page-title">饭评审核 <small>共 {{.total}} 条</small></h1>
+<p class="muted">
+  <a class="mini-btn{{if eq .status ""}} active{{end}}" href="/admin/food-reviews">全部</a>
+  <a class="mini-btn{{if eq .status "1"}} active{{end}}" href="/admin/food-reviews?status=1">可见</a>
+  <a class="mini-btn{{if eq .status "0"}} active{{end}}" href="/admin/food-reviews?status=0">已隐藏</a>
+</p>
+<div class="card table-card">
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th>ID</th><th>店铺</th><th>用户</th><th>内容</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {{range .reviews}}
+      <tr>
+        <td>{{.ID}}</td>
+        <td>{{if .PlaceID}}<a href="/food/{{.PlaceID}}" target="_blank">{{.Shop}}</a>{{else}}{{.Shop}}{{end}}</td>
+        <td>{{.Nickname}}</td>
+        <td class="cell-content">{{snippet .Content 80}}</td>
+        <td>{{if eq .Status 1}}<span class="tag ok">可见</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
+        <td class="mono">{{datefmt .CreatedAt}}</td>
+        <td class="ops">
+          <form method="post" action="/admin/food-reviews/action" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="hidden" name="page" value="{{$.page}}">
+            <input type="hidden" name="status" value="{{$.status}}">
+            {{if eq .Status 1}}<button class="mini-btn" name="action" value="hide">隐藏</button>{{else}}<button class="mini-btn" name="action" value="show">恢复</button>{{end}}
+            <button class="mini-btn danger" name="action" value="delete" data-confirm="确定删除该评价吗？">删除</button>
+          </form>
+        </td>
+      </tr>
+      {{else}}<tr><td colspan="7" class="empty">暂无评价</td></tr>{{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="pager">
+    {{if gt .page 1}}<a class="btn btn-ghost" href="/admin/food-reviews?page={{.page | minus1}}{{if .status}}&status={{.status}}{{end}}">上一页</a>{{end}}
+    <span>第 {{.page}} / {{.pages}} 页</span>
+    {{if lt .page .pages}}<a class="btn btn-ghost" href="/admin/food-reviews?page={{.page | plus1}}{{if .status}}&status={{.status}}{{end}}">下一页</a>{{end}}
+  </div>
+</div>
+{{end}}
+
 {{/* ============ 网站设置 ============ */}}
 {{define "pg_admin_settings"}}
 <h1 class="page-title">网站设置</h1>
