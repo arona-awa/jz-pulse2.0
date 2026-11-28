@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " JZPulseApp/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " JZPulseApp/1.0.1");
 
         CookieManager.getInstance().setAcceptCookie(true);
 
