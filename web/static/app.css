@@ -2335,3 +2335,22 @@ body.tip-open { overflow: hidden; }
     transition: opacity 150ms ease;
   }
 }
+
+/* 帖子图片预览限高：竖图/长图不再占满整屏 */
+.post-card .media {
+  max-height: 420px;
+  object-fit: cover;
+}
+.post-card .media-grid:not(.media-1) .media {
+  height: 150px;
+  max-height: none;
+}
+.detail-card .media {
+  max-height: 70vh;
+  object-fit: contain;
+  background: var(--clv-border);
+}
+@media (max-width: 700px) {
+  .post-card .media { max-height: 46vh; }
+  .post-card .media-grid:not(.media-1) .media { height: 118px; }
+}
