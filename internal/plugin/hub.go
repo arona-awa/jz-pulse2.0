@@ -9,9 +9,17 @@ package plugin
 
 import (
 	"context"
+	"sync/atomic"
 
 	"clearlove/internal/models"
+	"clearlove/internal/util"
 )
+
+// maxEmitInflight 限制事件回调的并发数。插件在事件处理里再次 clv.emit
+// 同一事件会不断派生 goroutine；没有上限时一次自触发即可拖垮进程。
+const maxEmitInflight = 256
+
+var emitInflight atomic.Int64
 
 func withMeta(event string, payload map[string]any) map[string]any {
 	out := make(map[string]any, len(payload)+2)
@@ -33,7 +41,13 @@ func Emit(event string, payload map[string]any) {
 		if h.App == nil || h.App.Worker == nil || h.App.Worker.Closed() {
 			continue
 		}
+		if emitInflight.Load() >= maxEmitInflight {
+			util.Log("warn", "插件事件 %s 并发回调过多，已丢弃本次投递", event)
+			continue
+		}
+		emitInflight.Add(1)
 		go func() {
+			defer emitInflight.Add(-1)
 			ctx, cancel := context.WithTimeout(context.Background(), h.App.Plugin.Timeout())
 			defer cancel()
 			_, err := h.App.Worker.Do(ctx, func(rt *jsRuntime) (any, error) {
@@ -72,6 +86,17 @@ func ApplyFilterValue(name string, value any, extra map[string]any) any {
 		return value
 	}
 	return runFilterChain(name, value, extra)
+}
+
+// ApplyFilterValueForPerm 只允许声明了指定权限的插件参与过滤器。
+// 用于 filter.settings.save 这类会改写站点安全配置的钩子。
+func ApplyFilterValueForPerm(name string, value any, extra map[string]any, perm string) any {
+	if len(FilterHooks(name)) == 0 {
+		return value
+	}
+	return runFilterChainFiltered(name, value, extra, func(a *App) bool {
+		return a != nil && a.Plugin != nil && a.Plugin.HasPermission(perm)
+	})
 }
 
 // ApplyFilterBool 布尔过滤器（带上下文字段，如 filter.post.visible）
@@ -119,9 +144,16 @@ func FilterVeto(name string, allow bool) bool {
 }
 
 func runFilterChain(name string, value any, extra map[string]any) any {
+	return runFilterChainFiltered(name, value, extra, nil)
+}
+
+func runFilterChainFiltered(name string, value any, extra map[string]any, allow func(*App) bool) any {
 	cur := value
 	for _, h := range FilterHooks(name) {
 		if h.App == nil || h.App.Worker == nil || h.App.Worker.Closed() {
+			continue
+		}
+		if allow != nil && !allow(h.App) {
 			continue
 		}
 		h := h
@@ -195,11 +227,11 @@ func RunMiddlewareAfter(req map[string]any) {
 
 // MiddlewareResult http.before 中间件的短路指令
 type MiddlewareResult struct {
-	Abort   bool
-	Status  int
-	Headers map[string]string
-	Body    string
-	JSON    any
+	Abort    bool
+	Status   int
+	Headers  map[string]string
+	Body     string
+	JSON     any
 	Redirect string
 }
 
@@ -225,10 +257,10 @@ func RunMiddlewareBefore(req map[string]any) *MiddlewareResult {
 			continue
 		}
 		res := &MiddlewareResult{
-			Abort:   true,
-			Status:  intOf(m["status"]),
-			Body:    strOf(m["body"]),
-			JSON:    m["json"],
+			Abort:    true,
+			Status:   intOf(m["status"]),
+			Body:     strOf(m["body"]),
+			JSON:     m["json"],
 			Redirect: strOf(m["redirect"]),
 		}
 		if res.Status == 0 {

@@ -3,13 +3,17 @@
 package handlers
 
 import (
+	"crypto/subtle"
 	"database/sql"
 	"fmt"
+	"net"
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
-	_ "github.com/go-sql-driver/mysql"
+	mysql "github.com/go-sql-driver/mysql"
 	_ "modernc.org/sqlite"
 
 	"clearlove/internal/config"
@@ -18,13 +22,62 @@ import (
 	"clearlove/internal/util"
 )
 
+// buildMySQLDSN 用官方 Config 构造 DSN，自动转义用户名/密码中的特殊字符，
+// 并设置连接/读写超时，避免安装阶段因网络不可达长期挂起。
+func buildMySQLDSN(host, port, dbname, user, pass, tlsMode string) (string, error) {
+	cfg := mysql.NewConfig()
+	cfg.User = user
+	cfg.Passwd = pass
+	cfg.Net = "tcp"
+	cfg.Addr = net.JoinHostPort(strings.TrimSpace(host), strings.TrimSpace(port))
+	cfg.DBName = dbname
+	cfg.ParseTime = false
+	cfg.Loc = time.UTC
+	cfg.Timeout = 10 * time.Second
+	cfg.ReadTimeout = 30 * time.Second
+	cfg.WriteTimeout = 30 * time.Second
+	cfg.Params = map[string]string{"charset": "utf8mb4"}
+	switch strings.ToLower(strings.TrimSpace(tlsMode)) {
+	case "", "false":
+		// 不启用 TLS
+	case "true", "skip-verify", "preferred":
+		cfg.TLSConfig = strings.ToLower(strings.TrimSpace(tlsMode))
+	default:
+		return "", fmt.Errorf("不支持的 TLS 模式: %s", tlsMode)
+	}
+	return cfg.FormatDSN(), nil
+}
+
 // InstallPage 渲染安装引导页
 func InstallPage(w http.ResponseWriter, r *http.Request) {
-	Render(w, r, "layout.html", "pg_install", map[string]any{"version": config.Version})
+	Render(w, r, "layout.html", "pg_install", map[string]any{
+		"version": config.Version, "tokenRequired": config.Cfg.InstallToken != "",
+	})
 }
 
 // InstallSubmit 处理安装表单：校验数据库连接、建表、写入管理员与默认设置
+var installMu sync.Mutex
+
 func InstallSubmit(w http.ResponseWriter, r *http.Request) {
+	// 串行化安装：并发请求可能同时通过“尚无管理员”检查并重复写配置。
+	installMu.Lock()
+	defer installMu.Unlock()
+	if config.Cfg.Installed {
+		fail(w, http.StatusForbidden, "站点已完成安装")
+		return
+	}
+	// 公网暴露的未安装实例可被他人抢先安装。未设置环境变量时，
+	// main 会生成一次性令牌并打印到服务日志；这里始终强制校验。
+	if !util.RateAllow("install:"+util.ClientIP(r), 5, 10*time.Minute) {
+		fail(w, http.StatusTooManyRequests, "尝试次数过多，请稍后再试")
+		return
+	}
+	expected := config.Cfg.InstallToken
+	supplied := strings.TrimSpace(r.FormValue("install_token"))
+	if expected == "" || subtle.ConstantTimeCompare([]byte(supplied), []byte(expected)) != 1 {
+		fail(w, http.StatusForbidden, "安装令牌不正确（请查看服务启动日志中的一次性令牌）")
+		return
+	}
 	dbType := r.FormValue("db_type")
 	siteName := strings.TrimSpace(r.FormValue("site_name"))
 	adminUser := strings.TrimSpace(r.FormValue("admin_user"))
@@ -36,6 +89,10 @@ func InstallSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(adminUser) < 3 || len(adminPass) < 6 {
 		fail(w, 400, "管理员用户名至少3位、密码至少6位")
+		return
+	}
+	if len(adminPass) > util.MaxPasswordBytes {
+		fail(w, 400, "管理员密码最长 72 字节")
 		return
 	}
 
@@ -52,9 +109,19 @@ func InstallSubmit(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, "请完整填写 MySQL 连接信息")
 			return
 		}
-		dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?parseTime=false&loc=UTC&charset=utf8mb4", user, pass, host, port, name)
+		var err error
+		dsn, err = buildMySQLDSN(host, port, name, user, pass, "preferred")
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
 		db, err := sql.Open("mysql", dsn)
-		if err != nil || db.Ping() != nil {
+		if err != nil {
+			fail(w, 400, "MySQL 连接失败，请检查主机、端口、库名与账号密码")
+			return
+		}
+		if err := db.Ping(); err != nil {
+			db.Close()
 			fail(w, 400, "MySQL 连接失败，请检查主机、端口、库名与账号密码")
 			return
 		}
@@ -80,6 +147,12 @@ func InstallSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 数据库已有管理员时拒绝重新安装，避免配置丢失后覆盖已有站点。
+	if models.QueryInt("SELECT COUNT(1) FROM admins") > 0 {
+		fail(w, http.StatusConflict, "数据库中已存在管理员账号，已拒绝重新安装")
+		return
+	}
+
 	// 默认设置
 	defaults := map[string]string{
 		"site_name": siteName, "theme": "default", "allow_register": "1",
@@ -96,15 +169,21 @@ func InstallSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 创建超级管理员
+	hash := util.HashPassword(adminPass)
+	if hash == "" {
+		fail(w, 400, "密码处理失败，请更换密码后重试")
+		return
+	}
 	if _, err := database.DB.Exec(
 		"INSERT INTO admins(username,password,role,perms,created_at) VALUES(?,?,?,?,?)",
-		adminUser, util.HashPassword(adminPass), "super", "[]", models.Now()); err != nil {
+		adminUser, hash, "super", "[]", models.Now()); err != nil {
 		fail(w, 500, "管理员创建失败: "+err.Error())
 		return
 	}
 
 	// 标记安装完成并重启协程不需要：配置已生效
 	config.Cfg.Installed = true
+	config.Cfg.InstallToken = ""
 	if err := config.Save(); err != nil {
 		fail(w, 500, "配置写入失败: "+err.Error())
 		return

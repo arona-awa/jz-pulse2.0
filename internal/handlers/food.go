@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"clearlove/internal/database"
 	"clearlove/internal/models"
@@ -73,7 +74,8 @@ IFNULL((SELECT AVG(score) FROM food_ratings r WHERE r.place_id=p.id),0),
 (SELECT COUNT(1) FROM food_ratings r WHERE r.place_id=p.id)
 FROM food_places p WHERE p.status=1
 ORDER BY (SELECT IFNULL(AVG(r.score),0) FROM food_ratings r WHERE r.place_id=p.id) DESC,
-         (SELECT COUNT(1) FROM food_ratings r WHERE r.place_id=p.id) DESC, p.id DESC`)
+         (SELECT COUNT(1) FROM food_ratings r WHERE r.place_id=p.id) DESC, p.id DESC
+LIMIT 200`)
 	if err != nil {
 		return out
 	}
@@ -111,7 +113,7 @@ SELECT r.id,r.user_id,
 IFNULL(NULLIF(u.username,''), IFNULL(NULLIF(r.nickname,''),'匿名')),
 IFNULL(u.avatar,''),r.content,IFNULL(u.exp,0),r.created_at
 FROM food_reviews r LEFT JOIN users u ON u.id=r.user_id
-WHERE r.place_id=? AND r.status=1 ORDER BY r.id DESC`, placeID)
+WHERE r.place_id=? AND r.status=1 ORDER BY r.id DESC LIMIT 200`, placeID)
 	if err != nil {
 		return out
 	}
@@ -167,6 +169,10 @@ func FoodCreate(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/food?err="+url.QueryEscape("Lv2 起才能投稿必吃榜，继续获取经验解锁"), http.StatusSeeOther)
 		return
 	}
+	if !util.RateAllow("food-create:"+int64ToStr(u.ID), 5, time.Hour) {
+		http.Error(w, "投稿过于频繁，请稍后再试", http.StatusTooManyRequests)
+		return
+	}
 	multipart := strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/")
 	if multipart {
 		r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
@@ -215,6 +221,10 @@ func FoodCreate(w http.ResponseWriter, r *http.Request) {
 	if multipart {
 		if f, fh, err := r.FormFile("image"); err == nil {
 			defer f.Close()
+			if !util.AllowUploadBytes("up-user:"+int64ToStr(u.ID), fh.Size, util.MaxDailyUserUpload) {
+				failForm("今日上传额度已用完，请明天再试")
+				return
+			}
 			imagePath, err = util.SaveImage(fh)
 			if err != nil {
 				failForm("店铺图片：" + err.Error())
@@ -268,6 +278,10 @@ func FoodReviewSubmit(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if !util.RateAllow("food-review:"+int64ToStr(u.ID), 10, 10*time.Minute) {
+		http.Redirect(w, r, fmt.Sprintf("/food/%d?err=%s", id, url.QueryEscape("评价过于频繁，请稍后再试")), http.StatusSeeOther)
+		return
+	}
 	content := util.StripHTML(r.FormValue("content"))
 	if n := len([]rune(content)); n < 1 || n > 500 {
 		http.Redirect(w, r, fmt.Sprintf("/food/%d?err=%s", id, url.QueryEscape("评价需为 1-500 字")), http.StatusSeeOther)
@@ -292,6 +306,10 @@ func FoodRate(w http.ResponseWriter, r *http.Request) {
 	id := pathInt64(r, "id")
 	if loadFoodPlace(id, u.ID) == nil {
 		fail(w, http.StatusNotFound, "店铺不存在")
+		return
+	}
+	if !util.RateAllow("food-rate:"+int64ToStr(u.ID), 60, 10*time.Minute) {
+		fail(w, http.StatusTooManyRequests, "评分过于频繁，请稍后再试")
 		return
 	}
 	score := 0

@@ -184,7 +184,8 @@ clv.route("GET",  "/books/*", "bookDetail");   // 支持 /* 后缀通配
 
 | opts | 说明 |
 |---|---|
-| `auth` | `none`（默认）/ `user`（未登录跳转 `/login?next=...`）/ `admin`（非管理员 403） |
+| `auth` | `none`（默认）/ `user`（未登录跳转 `/login?next=...`）/ `admin`（需要管理员会话） |
+| `perm` | `auth:"admin"` 时要求的内核权限组，缺省 `plugins`；低权限管理员不能调用插件后台接口 |
 | `json` | `true` 时错误以 JSON 返回（前端 `fetch` 接口建议开启） |
 
 - 第 3 个参数可写**函数名字符串**或**直接传函数**
@@ -393,8 +394,8 @@ clv.db.exec("INSERT INTO " + T + "(user_id,day,points,created_at) VALUES(?,?,?,?
 
 | API | 权限 | 说明 |
 |---|---|---|
-| `clv.setting.get(key)` | `settings.read` | 读取站点设置（如 `site_name`） |
-| `clv.setting.all()` | `settings.read` | 读取全部设置（对象） |
+| `clv.setting.get(key)` | `settings.read` | 读取站点设置（如 `site_name`）；SMTP 密码、AI Key 等敏感项还需 `settings.secret` |
+| `clv.setting.all()` | `settings.read` | 读取全部设置（对象，敏感项会被过滤，除非声明 `settings.secret`） |
 | `clv.setting.set(key, value)` | `settings.write` | 写入设置 |
 
 常用设置键（值为字符串，开关用 `"1"` / `"0"`；未列出的键读取返回空串）：
@@ -525,7 +526,8 @@ var u2  = clv.media.saveVideo({ name: "a.mp4", data: base64str });
 |---|---|---|
 | `db` | `clv.db.*`、`clv.table`（写仅限本插件表） | 存取插件自己的数据 |
 | `db.admin` | 放开全库写（含内核表） | 数据修复类工具（谨慎） |
-| `settings.read` | `clv.setting.get/all` | 读取站名、AI 配置 |
+| `settings.read` | `clv.setting.get/all` | 读取站名等普通设置（不含密钥） |
+| `settings.secret` | `clv.setting.get/all` | 额外允许读取 SMTP 密码、AI Key 等敏感设置 |
 | `settings.write` | `clv.setting.set` | 修改站点设置 |
 | `site.read` | 帖子 / 评论 / 用户 / 统计读取 | 排行榜、报表 |
 | `site.write` | 发帖 / 改帖 / 删帖 / 评论 | 定时公告、内容机器人 |
@@ -625,6 +627,10 @@ clv.filter("filter.card", function (card) {
 
 在插件目录下新建 `templates/`，放入**与内核模板同名**的文件，用 `{{define "..."}}`
 重写对应片段。插件模板在启用 / 停用后自动重新解析，**后解析的覆盖先前的**。
+
+> 安全要求：模板覆盖能读取页面数据，必须在 `plugin.json` 的 `permissions` 中
+> 显式声明 `"ui.admin"` 才会生效。未声明该权限的插件即使带有 `templates/`
+> 目录也不会覆盖内核模板。应用型插件还需要超级管理员启用。
 
 ```
 templates/
@@ -947,7 +953,8 @@ tar -a -c -f ../plugin-signin.zip *    # Windows 10/11 自带命令
 
 安装验证清单：
 
-1. 后台「插件管理 → 上传并安装」选择 zip → 点「启用」→ 状态变为「运行中」
+1. 以**超级管理员**登录后台 →「插件管理 → 上传并安装」选择 zip → 点「启用」→ 状态变为「运行中」
+   （上传、安装与启用插件都只允许超级管理员操作）
 2. 登录用户访问 `/x/signin/` → 签到页；签到后再次访问显示"已签到"
 3. 访问 `/x/signin/rank` → JSON 排行榜
 4. 后台侧边栏出现「签到管理」→ 可看到累计统计与近 30 天数据
@@ -969,7 +976,7 @@ tar -a -c -f ../plugin-signin.zip *    # Windows 10/11 自带命令
 | 改了 main.js 不生效 | 脚本驻留内存，需重新启用插件（开发时可反复点停用/启用） |
 | 定时任务没跑 | 周期最小 `10s`；插件需在「运行中」；执行记录在 `plugin_logs`（`job:<name>`） |
 | 插件自动被停用 | 触发熔断（连续 20 次失败），查日志修好后再启用 |
-| 模板覆盖不生效 | 文件需在 `templates/` 下且用 `{{define "同名片段"}}`；启用/停用插件后自动重载 |
+| 模板覆盖不生效 | 文件需在 `templates/` 下且用 `{{define "同名片段"}}`；`plugin.json` 需声明 `ui.admin` 权限；启用/停用插件后自动重载 |
 | slot 不输出 | 仅当页面渲染时执行；返回空串不输出；确认 slot 名称拼写与生效页面 |
 | 数据库表名写错 | 用 `clv.db.table("log")` 取实际表名，不要硬编码 `pl_xxx_log`（slug 变化时表名会变） |
 
