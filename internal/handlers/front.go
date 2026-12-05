@@ -200,7 +200,8 @@ func latestNotice() (int64, string, string) {
 // cardColumns 卡片主查询的列清单（fetchCards / cardsByIDs 共用，避免两处漂移）。
 const cardColumns = `p.id,p.user_id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),IFNULL(t.name,''),
 	p.like_count,p.comment_count,p.coin_count,IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
-	IFNULL(u.avatar,''),IFNULL(u.exp,0)`
+	IFNULL(u.avatar, IFNULL((SELECT avatar FROM users WHERE username=p.nickname LIMIT 1),'')),
+	IFNULL(u.exp, IFNULL((SELECT exp FROM users WHERE username=p.nickname LIMIT 1),0))`
 
 // scanCards 扫描卡片主查询结果，返回按查询顺序的 ID 及索引。
 func scanCards(rows *sql.Rows) ([]int64, map[int64]*Card) {
@@ -442,6 +443,14 @@ func singleCard(id int64) *Card {
 	if p.UserID > 0 {
 		var exp int
 		if err := database.DB.QueryRow("SELECT IFNULL(avatar,''),IFNULL(exp,0) FROM users WHERE id=?", p.UserID).
+			Scan(&c.Avatar, &exp); err == nil {
+			c.Level = models.LevelForExp(exp).Num
+		}
+	} else if p.Nickname != "" && p.Nickname != "匿名" {
+		// 历史导入帖子可能丢失 user_id，但昵称仍与账号一致。
+		// 仅用于显示等级/头像，不改变帖子归属。
+		var exp int
+		if err := database.DB.QueryRow("SELECT IFNULL(avatar,''),IFNULL(exp,0) FROM users WHERE username=?", p.Nickname).
 			Scan(&c.Avatar, &exp); err == nil {
 			c.Level = models.LevelForExp(exp).Num
 		}

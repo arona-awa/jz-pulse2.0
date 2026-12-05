@@ -27,7 +27,7 @@
     <div class="meta">
       <div class="nick-row">
         {{if .UserID}}<a class="nickname" href="/u/{{.UserID}}">{{.Nickname}}</a>{{else}}<span class="nickname">{{.Nickname}}</span>{{end}}
-        {{if .UserID}}<span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>{{else}}<span class="level-badge anon">匿名</span>{{end}}
+        {{if gt .Level 0}}<span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>{{else if not .UserID}}<span class="level-badge anon">匿名</span>{{end}}
         {{range .Badges}}<span class="post-badge" title="该帖带有管理员或插件标识">{{.}}</span>{{end}}
       </div>
       <time>{{datefmt .CreatedAt}}</time>
@@ -775,7 +775,7 @@
 <section class="about-page">
   <div class="about-card card">
     <a class="about-logo-link" href="https://dina-jz.top" target="_blank" rel="noopener" aria-label="访问 dina-jz 官网">
-      <img class="about-logo" src="/static/dina-jz-logo.jpg?v={{.clvVersion}}" alt="江苏省姜堰中学数智网络协会（Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province）Logo" width="512" height="512">
+      <img class="about-logo" src="/static/dina-jz-logo-horizontal.png?v={{.clvVersion}}" alt="江苏省姜堰中学数智网络协会（Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province）Logo" width="1746" height="437">
     </a>
     <p class="about-kicker">dina-jz</p>
     <h1>江苏省姜堰中学数智网络协会</h1>
@@ -795,8 +795,9 @@
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
       dina-jz.top
     </a>
-    <a class="about-manual" href="/manual" title="使用手册" aria-label="使用手册">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>
+    <a class="btn btn-ghost about-manual" href="/manual" title="使用手册" aria-label="使用手册">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>
+      <span>使用手册</span>
     </a>
   </div>
 </section>
