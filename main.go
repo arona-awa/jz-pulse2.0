@@ -3,13 +3,20 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"path"
 	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
 
 	"clearlove/internal/ai"
 	"clearlove/internal/config"
@@ -17,7 +24,10 @@ import (
 	"clearlove/internal/handlers"
 	"clearlove/internal/middleware"
 	"clearlove/internal/migrate"
+	"clearlove/internal/models"
 	"clearlove/internal/plugin"
+	"clearlove/internal/sharedlimit"
+	"clearlove/internal/util"
 )
 
 // webFS 嵌入全部模板与静态资源，保证单文件部署
@@ -32,14 +42,44 @@ func main() {
 		runMigrate(os.Args[2:])
 		return
 	}
+	// 子命令：停止服务后从后台备份包恢复数据
+	//   ./clearlove restore data/pending-restore.zip
+	if len(os.Args) > 1 && os.Args[1] == "restore" {
+		config.Load()
+		if err := ensureDirs(); err != nil {
+			log.Fatalf("目录初始化失败: %v", err)
+		}
+		if len(os.Args) < 3 {
+			log.Fatal("用法: clearlove restore <备份.zip>")
+		}
+		if err := handlers.RestoreFromZip(os.Args[2]); err != nil {
+			log.Fatalf("恢复失败: %v", err)
+		}
+		log.Print("恢复完成；原数据库已备份为 *.before-restore-*，现在可以启动服务")
+		return
+	}
 
 	config.Load()
+	// 未安装实例默认拒绝任意网络访客接管：没有显式提供安装令牌时，
+	// 自动生成一次性令牌并打印到服务日志，安装表单必须携带它。
+	if !config.Cfg.Installed && config.Cfg.InstallToken == "" {
+		config.Cfg.InstallToken = util.RandomHex(32)
+		log.Printf("首次安装需要令牌（请勿公开）：%s", config.Cfg.InstallToken)
+		log.Printf("访问 /install 时填写该令牌；也可通过环境变量 CLEARLOVE_INSTALL_TOKEN 预先指定")
+	}
+	if config.Cfg.SharedRateLimit {
+		util.SetSharedRateLimiter(sharedlimit.Allow)
+	}
 	// 运行时目录（单二进制部署时自动创建，无需手工准备）
 	if err := ensureDirs(); err != nil {
 		log.Fatalf("目录初始化失败: %v\n提示：可通过环境变量 CLEARLOVE_DATA_DIR / CLEARLOVE_UPLOAD_DIR 指定可写目录", err)
 	}
 
 	if config.Cfg.Installed {
+		// 已安装但签名密钥为空（配置损坏/手工编辑）时，会话可被任意伪造，必须拒绝启动。
+		if len(config.Cfg.Secret) < 32 {
+			log.Fatal("配置中的会话密钥缺失或过短，请恢复 config.json 中的 secret（至少 32 字符）")
+		}
 		if err := database.Connect(); err != nil {
 			log.Fatalf("数据库连接失败: %v", err)
 		}
@@ -77,9 +117,91 @@ func main() {
 	} else {
 		log.Printf("检测到未安装，请访问 http://localhost%s/install 完成安装向导", addr)
 	}
-	if err := http.ListenAndServe(addr, middleware.Use(buildMux())); err != nil {
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           middleware.Use(buildMux()),
+		ReadHeaderTimeout: 10 * time.Second, // 防 Slowloris
+		ReadTimeout:       10 * time.Minute, // 兼容大视频上传
+		WriteTimeout:      10 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    1 << 20,
+	}
+	// 优雅退出：收到 SIGINT/SIGTERM 后停止接收新请求并等待进行中的请求完成。
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	go func() {
+		<-stop
+		log.Print("正在关闭服务…")
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+	}()
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("HTTP 服务启动失败: %v", err)
 	}
+}
+
+// uploadsHandler 支持 CDN：后台配置 cdn_base 后，/uploads/ 请求 301 到 CDN，
+// 站点无需修改数据库里保存的相对路径。
+func uploadsHandler() http.Handler {
+	local := http.StripPrefix("/uploads/", safeUploads(config.Cfg.UploadDir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if base := strings.TrimRight(strings.TrimSpace(models.GetSetting("cdn_base")), "/"); base != "" {
+			http.Redirect(w, r, base+r.URL.Path, http.StatusMovedPermanently)
+			return
+		}
+		local.ServeHTTP(w, r)
+	})
+}
+
+// uploadTypes 上传目录允许直接提供的文件类型（显式 Content-Type，禁止嗅探）。
+var uploadTypes = map[string]string{
+	".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+	".png": "image/png", ".gif": "image/gif",
+	".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/x-m4v",
+	".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac",
+	".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg",
+	".wav": "audio/wav", ".flac": "audio/flac",
+}
+
+// safeUploads 包装上传目录文件服务：禁止目录列表与隐藏文件，
+// 只提供已知媒体扩展名并强制显式 Content-Type + CSP sandbox。
+// 这样即使历史遗留/绕过校验的文件里是 HTML，也不会以 text/html 执行。
+func safeUploads(root string) http.Handler {
+	fsrv := http.FileServer(http.Dir(root))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		base := pathBase(r.URL.Path)
+		ext := strings.ToLower(path.Ext(base))
+		ctype, ok := uploadTypes[ext]
+		if !ok || strings.HasSuffix(r.URL.Path, "/") || strings.HasPrefix(base, ".") ||
+			strings.HasSuffix(base, ".") || strings.HasSuffix(base, " ") ||
+			strings.Contains(r.URL.Path, "\\") || strings.Contains(r.URL.Path, "\x00") {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", ctype)
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		fsrv.ServeHTTP(w, r)
+	})
+}
+
+// safeStatic 禁止目录列表与隐藏文件；静态资源本身由 embed 提供。
+func safeStatic(fsrv http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/") || strings.HasPrefix(pathBase(r.URL.Path), ".") {
+			http.NotFound(w, r)
+			return
+		}
+		fsrv.ServeHTTP(w, r)
+	})
+}
+
+func pathBase(p string) string {
+	p = strings.TrimSuffix(p, "/")
+	if i := strings.LastIndex(p, "/"); i >= 0 {
+		return p[i+1:]
+	}
+	return p
 }
 
 // runMigrate 执行旧版（PHP 1.x）数据迁移，迁移前需先完成新版安装
@@ -153,7 +275,7 @@ func ensureDirs() error {
 		filepath.Join(config.Cfg.DataDir, "plugins"),
 	}
 	for _, d := range dirs {
-		if err := os.MkdirAll(d, 0o755); err != nil {
+		if err := os.MkdirAll(d, 0o700); err != nil {
 			return err
 		}
 		probe := filepath.Join(d, ".write_test")
@@ -170,11 +292,11 @@ func buildMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// 静态资源与上传文件
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(handlers.StaticFS))))
+	mux.Handle("GET /static/", safeStatic(http.StripPrefix("/static/", http.FileServer(http.FS(handlers.StaticFS)))))
 	mux.HandleFunc("GET /favicon.svg", handlers.Favicon)
 	mux.HandleFunc("GET /favicon.ico", handlers.FaviconICO)
 	mux.HandleFunc("GET /theme.css", handlers.ThemeCSS)
-	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(config.Cfg.UploadDir))))
+	mux.Handle("GET /uploads/", uploadsHandler())
 	mux.HandleFunc("GET /download/jz-pulse.apk", handlers.AppDownload)
 
 	// 安装向导
@@ -194,8 +316,33 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /register", handlers.RegisterPage)
 	mux.HandleFunc("POST /register", handlers.RegisterSubmit)
 	mux.HandleFunc("POST /api/register-code", handlers.RegisterCode)
+	mux.HandleFunc("GET /forgot-password", handlers.ForgotPasswordPage)
+	mux.HandleFunc("POST /forgot-password", handlers.ForgotPasswordSubmit)
+	mux.HandleFunc("GET /reset-password", handlers.ResetPasswordPage)
+	mux.HandleFunc("POST /reset-password", handlers.ResetPasswordSubmit)
+	mux.HandleFunc("POST /profile/password", handlers.ProfilePasswordSave)
 	mux.HandleFunc("GET /logout", handlers.Logout)
 	mux.HandleFunc("GET /u/{id}", handlers.Profile)
+	mux.HandleFunc("POST /profile/school", handlers.ProfileSchoolSave)
+	mux.HandleFunc("GET /hot", handlers.HotPage)
+	mux.HandleFunc("GET /search", handlers.SearchPage)
+	mux.HandleFunc("GET /treehole", handlers.TreeHolePage)
+	mux.HandleFunc("GET /topic/{name}", handlers.TopicPage)
+	mux.HandleFunc("GET /favorites", handlers.MyFavoritesPage)
+	mux.HandleFunc("GET /messages", handlers.MessagesPage)
+	mux.HandleFunc("GET /messages/{id}", handlers.MessageThreadPage)
+	mux.HandleFunc("POST /messages/{id}", handlers.MessageSend)
+	mux.HandleFunc("GET /tasks", handlers.TasksPage)
+	mux.HandleFunc("GET /shop", handlers.ShopPage)
+	mux.HandleFunc("POST /shop/buy", handlers.ShopBuy)
+	mux.HandleFunc("GET /schools", handlers.SchoolsPage)
+	mux.HandleFunc("GET /poll", handlers.PollPage)
+	mux.HandleFunc("POST /poll/vote", handlers.PollVote)
+	mux.HandleFunc("GET /feed.xml", handlers.RSSFeed)
+	mux.HandleFunc("GET /post/{id}/poster.svg", handlers.PostPoster)
+	mux.HandleFunc("GET /manifest.webmanifest", handlers.WebManifest)
+	mux.HandleFunc("GET /sw.js", handlers.ServiceWorker)
+	mux.HandleFunc("GET /unsubscribe", handlers.UnsubscribePage)
 	mux.HandleFunc("GET /about", handlers.About)
 	mux.HandleFunc("GET /terms", handlers.TermsPage)
 	mux.HandleFunc("GET /privacy", handlers.PrivacyPage)
@@ -221,9 +368,13 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("POST /api/card/cover/remove", handlers.APICardCoverDelete)
 	mux.HandleFunc("GET /api/v1/posts", handlers.APIListPosts)
 	mux.HandleFunc("GET /api/v1/posts/{id}", handlers.APIGetPost)
+	mux.HandleFunc("GET /api/v1/posts/{id}/comments", handlers.APIComments)
 	mux.HandleFunc("POST /api/v1/posts", handlers.APICreatePost)
 	mux.HandleFunc("POST /api/v1/upload", handlers.APIUpload)
 	mux.HandleFunc("POST /api/v1/posts/{id}/like", handlers.APILike)
+	mux.HandleFunc("POST /api/v1/posts/{id}/favorite", handlers.APIToggleFavorite)
+	mux.HandleFunc("POST /api/v1/users/{id}/follow", handlers.APIToggleFollow)
+	mux.HandleFunc("GET /api/v1/search", handlers.APISearch)
 	mux.HandleFunc("GET /api/v1/coins", handlers.APICoins)
 	mux.HandleFunc("POST /api/v1/posts/{id}/tip", handlers.APITip)
 	mux.HandleFunc("POST /api/v1/comments", handlers.APIComment)
@@ -235,18 +386,12 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /admin/login", handlers.AdminLoginPage)
 	mux.HandleFunc("POST /admin/login", handlers.AdminLoginSubmit)
 	mux.HandleFunc("GET /admin/logout", handlers.AdminLogout)
+	mux.HandleFunc("GET /admin/password", handlers.AdminPasswordPage)
+	mux.HandleFunc("POST /admin/password", handlers.AdminPasswordSave)
 	mux.HandleFunc("GET /admin", handlers.AdminDashboard)
 	mux.HandleFunc("GET /admin/posts", handlers.AdminPosts)
 	mux.HandleFunc("POST /admin/posts/delete", handlers.AdminPostDelete)
 	mux.HandleFunc("POST /admin/posts/ban", handlers.AdminPostBan)
-	mux.HandleFunc("GET /admin/bans", handlers.AdminBans)
-	mux.HandleFunc("POST /admin/bans/delete", handlers.AdminBanDelete)
-	mux.HandleFunc("GET /admin/comments", handlers.AdminComments)
-	mux.HandleFunc("POST /admin/comments/action", handlers.AdminCommentAction)
-	mux.HandleFunc("GET /admin/chat", handlers.AdminChat)
-	mux.HandleFunc("POST /admin/chat/action", handlers.AdminChatAction)
-	mux.HandleFunc("GET /admin/food-reviews", handlers.AdminFoodReviews)
-	mux.HandleFunc("POST /admin/food-reviews/action", handlers.AdminFoodReviewAction)
 	mux.HandleFunc("GET /admin/settings", handlers.AdminSettings)
 	mux.HandleFunc("POST /admin/settings", handlers.AdminSettingsSave)
 	mux.HandleFunc("GET /admin/background", handlers.AdminBackground)
@@ -262,6 +407,23 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /admin/users", handlers.AdminUsers)
 	mux.HandleFunc("POST /admin/users/status", handlers.AdminUserStatus)
 	mux.HandleFunc("POST /admin/users/delete", handlers.AdminUserDelete)
+	mux.HandleFunc("POST /admin/users/school", handlers.AdminUserSchool)
+	mux.HandleFunc("GET /admin/comments", handlers.AdminComments)
+	mux.HandleFunc("POST /admin/comments/handle", handlers.AdminCommentHandle)
+	mux.HandleFunc("GET /admin/chat", handlers.AdminChat)
+	mux.HandleFunc("POST /admin/chat/delete", handlers.AdminChatDelete)
+	mux.HandleFunc("GET /admin/food", handlers.AdminFood)
+	mux.HandleFunc("POST /admin/food/handle", handlers.AdminFoodHandle)
+	mux.HandleFunc("GET /admin/bans", handlers.AdminBans)
+	mux.HandleFunc("POST /admin/bans/add", handlers.AdminBanAdd)
+	mux.HandleFunc("POST /admin/bans/delete", handlers.AdminBanDelete)
+	mux.HandleFunc("GET /admin/audit", handlers.AdminAuditPage)
+	mux.HandleFunc("GET /admin/backup", handlers.AdminBackupPage)
+	mux.HandleFunc("GET /admin/backup/download", handlers.AdminBackupDownload)
+	mux.HandleFunc("POST /admin/backup/restore", handlers.AdminBackupRestore)
+	mux.HandleFunc("GET /admin/shop", handlers.AdminShop)
+	mux.HandleFunc("POST /admin/shop/create", handlers.AdminShopCreate)
+	mux.HandleFunc("POST /admin/shop/delete", handlers.AdminShopDelete)
 	mux.HandleFunc("GET /admin/admins", handlers.AdminAdmins)
 	mux.HandleFunc("POST /admin/admins/create", handlers.AdminCreate)
 	mux.HandleFunc("POST /admin/admins/delete", handlers.AdminDelete)

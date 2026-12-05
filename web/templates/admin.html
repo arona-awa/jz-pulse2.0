@@ -13,6 +13,22 @@
 </div>
 {{end}}
 
+{{/* ============ 管理员修改密码 ============ */}}
+{{define "pg_admin_password"}}
+<div class="auth card">
+  <h2>修改管理员密码</h2>
+  {{if .ok}}<p class="muted">密码已更新，其它设备上的后台会话已失效。</p>{{end}}
+  {{with .err}}<p class="form-err">{{.}}</p>{{end}}
+  <form method="post" action="/admin/password">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
+    <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+    <label>确认新密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+    <button class="btn btn-primary btn-block" type="submit">保存新密码</button>
+  </form>
+</div>
+{{end}}
+
 {{/* ============ 仪表盘 ============ */}}
 {{define "pg_dashboard"}}
 <h1 class="page-title">仪表盘</h1>
@@ -24,13 +40,31 @@
   <div class="stat card"><span class="stat-num">{{.comments}}</span><span class="stat-label">评论总数</span></div>
   <div class="stat card"><span class="stat-num {{if gt .reports 0}}warn{{end}}">{{.reports}}</span><span class="stat-label">待处理举报</span></div>
 </div>
+<div class="grid2">
+  <div class="card">
+    <h3>近 7 天趋势</h3>
+    <div class="table-scroll"><table class="table">
+      <thead><tr><th>日期</th><th>帖子</th><th>评论</th><th>新用户</th></tr></thead>
+      <tbody>{{range .daily}}<tr><td>{{.Day}}</td><td>{{.Posts}}</td><td>{{.Comments}}</td><td>{{.Users}}</td></tr>{{end}}</tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h3>热门帖子</h3>
+    <div class="table-scroll"><table class="table">
+      <thead><tr><th>帖子</th><th>赞</th><th>评论</th></tr></thead>
+      <tbody>{{range .topPosts}}<tr><td><a href="/post/{{.ID}}">{{.Nickname}}：{{.Content}}</a></td><td>{{.Likes}}</td><td>{{.Comments}}</td></tr>{{else}}<tr><td colspan="3" class="empty">暂无数据</td></tr>{{end}}</tbody>
+    </table></div>
+  </div>
+</div>
 <div class="card">
   <h3>快捷操作</h3>
   <div class="btn-row">
     <a class="btn btn-ghost" href="/admin/posts">帖子管理</a>
+    <a class="btn btn-ghost" href="/admin/comments">评论管理</a>
     <a class="btn btn-ghost" href="/admin/reports">处理举报</a>
+    <a class="btn btn-ghost" href="/admin/bans">封禁管理</a>
     <a class="btn btn-ghost" href="/admin/settings">网站设置</a>
-    <a class="btn btn-ghost" href="/admin/settings#ai">AI 接入</a>
+    <a class="btn btn-ghost" href="/admin/backup">备份恢复</a>
   </div>
 </div>
 {{.admin_dashboard_after}}
@@ -86,163 +120,6 @@
 </div>
 {{end}}
 
-{{/* ============ 封禁管理 ============ */}}
-{{define "pg_admin_bans"}}
-<h1 class="page-title">封禁管理</h1>
-<div class="card table-card">
-  <p class="muted">封禁按 IP 或浏览器指纹生效，覆盖发帖、评论、聊天、举报、必吃榜等发布入口。请谨慎操作，避免误伤共享网络的用户。</p>
-  <div class="table-scroll">
-    <table class="table">
-      <thead><tr><th>ID</th><th>类型</th><th>值</th><th>时间</th><th>操作</th></tr></thead>
-      <tbody>
-      {{range .bans}}
-      <tr>
-        <td>{{.ID}}</td>
-        <td>{{if eq .Type "ip"}}<span class="tag">IP</span>{{else}}<span class="tag warn">指纹</span>{{end}}</td>
-        <td class="mono">{{.Value}}</td>
-        <td class="mono">{{datefmt .CreatedAt}}</td>
-        <td class="ops">
-          <form method="post" action="/admin/bans/delete" class="inline-form" data-confirm="确定解除该封禁吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
-            <input type="hidden" name="id" value="{{.ID}}">
-            <button class="mini-btn" type="submit">解除</button>
-          </form>
-        </td>
-      </tr>
-      {{else}}<tr><td colspan="5" class="empty">暂无封禁记录</td></tr>{{end}}
-      </tbody>
-    </table>
-  </div>
-</div>
-{{end}}
-
-{{/* ============ 评论审核 ============ */}}
-{{define "pg_admin_comments"}}
-<h1 class="page-title">评论审核 <small>共 {{.total}} 条</small></h1>
-<p class="muted">
-  <a class="mini-btn{{if eq .status ""}} active{{end}}" href="/admin/comments">全部</a>
-  <a class="mini-btn{{if eq .status "1"}} active{{end}}" href="/admin/comments?status=1">可见</a>
-  <a class="mini-btn{{if eq .status "0"}} active{{end}}" href="/admin/comments?status=0">已隐藏</a>
-</p>
-<div class="card table-card">
-  <div class="table-scroll">
-    <table class="table">
-      <thead><tr><th>ID</th><th>帖子</th><th>评论者</th><th>内容</th><th>IP</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
-      <tbody>
-      {{range .comments}}
-      <tr>
-        <td>{{.ID}}</td>
-        <td>{{if .PostID}}<a href="/post/{{.PostID}}" target="_blank">#{{.PostID}}</a><br><small class="muted">{{snippet .PostContent 20}}</small>{{else}}<span class="muted">已删除</span>{{end}}</td>
-        <td>{{.Nickname}}</td>
-        <td class="cell-content">{{snippet .Content 80}}</td>
-        <td class="mono">{{.IP}}</td>
-        <td>{{if eq .Status 1}}<span class="tag ok">可见</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
-        <td class="mono">{{datefmt .CreatedAt}}</td>
-        <td class="ops">
-          <form method="post" action="/admin/comments/action" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
-            <input type="hidden" name="id" value="{{.ID}}">
-            <input type="hidden" name="page" value="{{$.page}}">
-            <input type="hidden" name="status" value="{{$.status}}">
-            {{if eq .Status 1}}<button class="mini-btn" name="action" value="hide">隐藏</button>{{else}}<button class="mini-btn" name="action" value="show">恢复</button>{{end}}
-            <button class="mini-btn danger" name="action" value="delete" data-confirm="确定删除该评论吗？">删除</button>
-          </form>
-        </td>
-      </tr>
-      {{else}}<tr><td colspan="8" class="empty">暂无评论</td></tr>{{end}}
-      </tbody>
-    </table>
-  </div>
-  <div class="pager">
-    {{if gt .page 1}}<a class="btn btn-ghost" href="/admin/comments?page={{.page | minus1}}{{if .status}}&status={{.status}}{{end}}">上一页</a>{{end}}
-    <span>第 {{.page}} / {{.pages}} 页</span>
-    {{if lt .page .pages}}<a class="btn btn-ghost" href="/admin/comments?page={{.page | plus1}}{{if .status}}&status={{.status}}{{end}}">下一页</a>{{end}}
-  </div>
-</div>
-{{end}}
-
-{{/* ============ 聊天审核 ============ */}}
-{{define "pg_admin_chat"}}
-<h1 class="page-title">聊天审核 <small>共 {{.total}} 条</small></h1>
-<div class="card table-card">
-  <div class="table-scroll">
-    <table class="table">
-      <thead><tr><th>ID</th><th>用户</th><th>内容</th><th>图片</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
-      <tbody>
-      {{range .messages}}
-      <tr>
-        <td>{{.ID}}</td>
-        <td>{{.Username}}{{if .UserID}} <small class="muted">#{{.UserID}}</small>{{end}}</td>
-        <td class="cell-content">{{snippet .Content 80}}</td>
-        <td>{{if .Image}}<a href="{{.Image}}" target="_blank" rel="noopener">查看</a>{{else}}-{{end}}</td>
-        <td>{{if eq .Status 1}}<span class="tag ok">可见</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
-        <td class="mono">{{datefmt .CreatedAt}}</td>
-        <td class="ops">
-          <form method="post" action="/admin/chat/action" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
-            <input type="hidden" name="id" value="{{.ID}}">
-            <input type="hidden" name="page" value="{{$.page}}">
-            {{if eq .Status 1}}<button class="mini-btn" name="action" value="hide">隐藏</button>{{else}}<button class="mini-btn" name="action" value="show">恢复</button>{{end}}
-            <button class="mini-btn danger" name="action" value="delete" data-confirm="确定删除该聊天消息吗？">删除</button>
-          </form>
-        </td>
-      </tr>
-      {{else}}<tr><td colspan="7" class="empty">暂无聊天消息</td></tr>{{end}}
-      </tbody>
-    </table>
-  </div>
-  <div class="pager">
-    {{if gt .page 1}}<a class="btn btn-ghost" href="/admin/chat?page={{.page | minus1}}">上一页</a>{{end}}
-    <span>第 {{.page}} / {{.pages}} 页</span>
-    {{if lt .page .pages}}<a class="btn btn-ghost" href="/admin/chat?page={{.page | plus1}}">下一页</a>{{end}}
-  </div>
-</div>
-{{end}}
-
-{{/* ============ 饭评审核 ============ */}}
-{{define "pg_admin_food_reviews"}}
-<h1 class="page-title">饭评审核 <small>共 {{.total}} 条</small></h1>
-<p class="muted">
-  <a class="mini-btn{{if eq .status ""}} active{{end}}" href="/admin/food-reviews">全部</a>
-  <a class="mini-btn{{if eq .status "1"}} active{{end}}" href="/admin/food-reviews?status=1">可见</a>
-  <a class="mini-btn{{if eq .status "0"}} active{{end}}" href="/admin/food-reviews?status=0">已隐藏</a>
-</p>
-<div class="card table-card">
-  <div class="table-scroll">
-    <table class="table">
-      <thead><tr><th>ID</th><th>店铺</th><th>用户</th><th>内容</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
-      <tbody>
-      {{range .reviews}}
-      <tr>
-        <td>{{.ID}}</td>
-        <td>{{if .PlaceID}}<a href="/food/{{.PlaceID}}" target="_blank">{{.Shop}}</a>{{else}}{{.Shop}}{{end}}</td>
-        <td>{{.Nickname}}</td>
-        <td class="cell-content">{{snippet .Content 80}}</td>
-        <td>{{if eq .Status 1}}<span class="tag ok">可见</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
-        <td class="mono">{{datefmt .CreatedAt}}</td>
-        <td class="ops">
-          <form method="post" action="/admin/food-reviews/action" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
-            <input type="hidden" name="id" value="{{.ID}}">
-            <input type="hidden" name="page" value="{{$.page}}">
-            <input type="hidden" name="status" value="{{$.status}}">
-            {{if eq .Status 1}}<button class="mini-btn" name="action" value="hide">隐藏</button>{{else}}<button class="mini-btn" name="action" value="show">恢复</button>{{end}}
-            <button class="mini-btn danger" name="action" value="delete" data-confirm="确定删除该评价吗？">删除</button>
-          </form>
-        </td>
-      </tr>
-      {{else}}<tr><td colspan="7" class="empty">暂无评价</td></tr>{{end}}
-      </tbody>
-    </table>
-  </div>
-  <div class="pager">
-    {{if gt .page 1}}<a class="btn btn-ghost" href="/admin/food-reviews?page={{.page | minus1}}{{if .status}}&status={{.status}}{{end}}">上一页</a>{{end}}
-    <span>第 {{.page}} / {{.pages}} 页</span>
-    {{if lt .page .pages}}<a class="btn btn-ghost" href="/admin/food-reviews?page={{.page | plus1}}{{if .status}}&status={{.status}}{{end}}">下一页</a>{{end}}
-  </div>
-</div>
-{{end}}
-
 {{/* ============ 网站设置 ============ */}}
 {{define "pg_admin_settings"}}
 <h1 class="page-title">网站设置</h1>
@@ -289,8 +166,9 @@
     </div>
     <div class="grid2">
       <label>账号<input type="text" name="smtp_user" value="{{.s.smtp_user}}"></label>
-      <label>密码/授权码<input type="password" name="smtp_pass" value="{{.s.smtp_pass}}"></label>
+      <label>密码/授权码<input type="password" name="smtp_pass" value="" placeholder="{{if .smtpPassSet}}已设置，留空保持不变{{else}}未设置{{end}}" autocomplete="new-password"></label>
     </div>
+    <label class="check-row"><input type="checkbox" name="smtp_pass_clear" value="1"> 清除已保存的 SMTP 密码（关闭邮件功能时勾选）</label>
     <label>发件人地址<input type="text" name="smtp_from" value="{{.s.smtp_from}}" placeholder="与你邮箱一致"></label>
     <label class="check-row"><input type="checkbox" name="new_post_mail" value="1" {{if eq .s.new_post_mail "1"}}checked{{end}}> 新帖发布后邮件提醒所有注册用户（含作者本人）</label>
     <p class="muted">需要完整配置 SMTP。邮件在后台异步群发，自动跳过迁移占位邮箱，密送分批限速发送，不会阻塞发帖，也不会暴露收件人邮箱。</p>
@@ -305,7 +183,8 @@
       <label>模型名<input type="text" name="ai_model" value="{{.s.ai_model}}" placeholder="deepseek-flash"></label>
     </div>
     <p class="muted">只填 Base URL（例如 https://api.deepseek.com），不要带 /v4 或 /chat/completions。保存启用中的 AI 配置时，系统会先做一次最小请求校验地址、Key 和模型。</p>
-    <label>API Key<input type="password" name="ai_key" value="{{.s.ai_key}}"></label>
+    <label>API Key<input type="password" name="ai_key" value="" placeholder="{{if .aiKeySet}}已设置，留空保持不变{{else}}未设置{{end}}" autocomplete="new-password"></label>
+    <label class="check-row"><input type="checkbox" name="ai_key_clear" value="1"> 清除已保存的 AI API Key（停用 AI 时勾选）</label>
     <label class="check-row"><input type="checkbox" name="ai_autopatrol" value="1" {{if eq .s.ai_autopatrol "1"}}checked{{end}}> 开启 AI 智能体自动巡查（每10分钟一次，对未审过的帖子和评论执行保留/隐藏/删除并留痕）</label>
     <label class="check-row"><input type="checkbox" name="ai_precheck" value="1" {{if eq .s.ai_precheck "1"}}checked{{end}}> 发帖与评论自动审核（违规阻止发布并提示用户修改）</label>
     <label class="check-row"><input type="checkbox" name="ai_vision" value="1" {{if eq .s.ai_vision "1"}}checked{{end}}> 启用图片审核（需多模态模型，如 gpt-4o / qwen-vl；发帖与巡查时自动识别图片违规内容）</label>
@@ -318,8 +197,11 @@
   <div class="card">
     <h3>其他</h3>
     <label>检查更新接口地址<input type="text" name="update_url" value="{{.s.update_url}}"></label>
+    <label>更新签名公钥（Ed25519 十六进制，可选；填写后强制验签）<input type="text" name="update_pubkey" value="{{.s.update_pubkey}}" maxlength="64"></label>
     <label>插件商店云端地址<input type="text" name="cloud_api" value="{{.s.cloud_api}}" placeholder="https://clearlove.kazx.top"></label>
     <p class="muted">插件商店从该地址拉取插件市场数据，默认使用官方云端（https://clearlove.kazx.top）。</p>
+    <label>CDN 前缀（可选，配置后 /uploads/ 自动 301 到 CDN）<input type="text" name="cdn_base" value="{{.s.cdn_base}}" placeholder="https://cdn.example.com"></label>
+    <label class="check-row"><input type="checkbox" name="video_transcode" value="1" {{if eq .s.video_transcode "1"}}checked{{end}}> 上传视频自动转码为 720p MP4（服务器需安装 ffmpeg）</label>
     <label>管理员专享昵称（多个用逗号或换行分隔）
       <textarea name="admin_nicknames" rows="3" placeholder="例如：官方, 管理员, ClearLove">{{.s.admin_nicknames}}</textarea>
     </label>
@@ -488,7 +370,7 @@
 <div class="card table-card">
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>帖子数</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+      <thead><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>帖子数</th><th>学校 / 认证</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
       <tbody>
       {{range .users}}
       <tr>
@@ -496,6 +378,15 @@
         <td><a href="/u/{{.ID}}" target="_blank">{{.Username}}</a></td>
         <td>{{.Email}}</td>
         <td>{{.Posts}}</td>
+        <td>
+          <form method="post" action="/admin/users/school" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="text" name="school" value="{{.School}}" maxlength="40" placeholder="学校" style="width:8em">
+            <label class="check-row"><input type="checkbox" name="verified" value="1" {{if eq .SchoolVerified 1}}checked{{end}}> 认证</label>
+            <button class="mini-btn" type="submit">保存</button>
+          </form>
+        </td>
         <td>{{if eq .Status 1}}<span class="tag ok">正常</span>{{else}}<span class="tag warn">已禁用</span>{{end}}</td>
         <td class="mono">{{datefmt .CreatedAt}}</td>
         <td class="ops">
@@ -517,7 +408,7 @@
           </form>
         </td>
       </tr>
-      {{else}}<tr><td colspan="7" class="empty">暂无用户</td></tr>{{end}}
+      {{else}}<tr><td colspan="8" class="empty">暂无用户</td></tr>{{end}}
       </tbody>
     </table>
   </div>
@@ -567,7 +458,7 @@
     <label>角色
       <select name="role">
         <option value="custom">自定义权限</option>
-        <option value="super">超级管理员（全部权限）</option>
+        {{if eq .admin.Role "super"}}<option value="super">超级管理员（全部权限）</option>{{end}}
       </select>
     </label>
     <fieldset class="perm-fieldset">
@@ -619,6 +510,25 @@
   </div>
 </div>
 
+<div class="card">
+  <h3>站内投票</h3>
+  <form method="post" action="/admin/notices">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <input type="hidden" name="op" value="poll_create">
+    <label>问题<input type="text" name="question" maxlength="100" required></label>
+    <label>选项（每行一个，2-10 项）<textarea name="options" rows="4" required></textarea></label>
+    <button class="btn btn-primary" type="submit">发起投票</button>
+  </form>
+  <ul class="simple-list">
+    {{range .polls}}
+    <li><div><b>{{.question}}</b><small>{{if eq .active 1}}进行中{{else}}已结束{{end}}</small></div>
+      {{if eq .active 1}}<form method="post" action="/admin/notices" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{$.csrf}}"><input type="hidden" name="op" value="poll_close"><input type="hidden" name="id" value="{{.id}}">
+        <button class="mini-btn" type="submit">结束投票</button></form>{{end}}
+    </li>
+    {{else}}<li class="empty">暂无投票</li>{{end}}
+  </ul>
+</div>
 <div class="grid2-cards">
   <div class="card">
     <h3>话题管理</h3>

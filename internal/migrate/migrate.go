@@ -14,7 +14,9 @@
 package migrate
 
 import (
+	"crypto/sha1"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -118,7 +120,7 @@ func RunSource(src Source, oldUploads string, dryRun bool) (*Stats, error) {
 	// 评论数以实际记录为准重算
 	if !dry {
 		_, _ = database.DB.Exec(`UPDATE posts SET comment_count =
-			(SELECT COUNT(1) FROM comments WHERE comments.post_id = posts.id)`)
+			(SELECT COUNT(1) FROM comments WHERE comments.post_id = posts.id AND comments.status=1)`)
 	}
 	return st, nil
 }
@@ -146,7 +148,15 @@ func parseTime(s string) string {
 	}
 	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02T15:04:05Z07:00",
 		"2006-01-02T15:04:05", "2006-01-02"} {
-		if t, err := time.Parse(layout, s); err == nil {
+		var t time.Time
+		var err error
+		if layout == "2006-01-02T15:04:05Z07:00" {
+			t, err = time.Parse(layout, s) // 已带时区
+		} else {
+			// 旧版 MySQL DATETIME 无时区，按服务器本地时区解释（国内站点通常为 +08:00）
+			t, err = time.ParseInLocation(layout, s, time.Local)
+		}
+		if err == nil {
 			return t.UTC().Format(time.RFC3339)
 		}
 	}
@@ -277,23 +287,86 @@ func migratePosts(src Source, topicMap map[string]int64, oldUploads string, st *
 }
 
 // copyMedia 把旧版上传目录中的文件复制到新版 uploads/legacy/，返回目标文件名
+// sameFileContent 比较两个文件内容是否完全一致（流式读取，避免大视频占内存）。
+func sameFileContent(a, b string) bool {
+	fa, err := os.Open(a)
+	if err != nil {
+		return false
+	}
+	defer fa.Close()
+	fb, err := os.Open(b)
+	if err != nil {
+		return false
+	}
+	defer fb.Close()
+	ha, hb := sha1.New(), sha1.New()
+	if _, err := io.Copy(ha, fa); err != nil {
+		return false
+	}
+	if _, err := io.Copy(hb, fb); err != nil {
+		return false
+	}
+	return hex.EncodeToString(ha.Sum(nil)) == hex.EncodeToString(hb.Sum(nil))
+}
+
 func copyMedia(oldUploads, name string, st *Stats) string {
 	src := filepath.Join(oldUploads, name)
-	if fi, err := os.Stat(src); err != nil || fi.IsDir() {
+	fi, err := os.Stat(src)
+	if err != nil || fi.IsDir() || fi.Size() <= 0 || fi.Size() > 100<<20 {
 		st.Missing++
 		return ""
 	}
+	base := filepath.Base(name)
+	// 只复制扩展名与文件头都匹配的图片/视频。旧库中的媒体文件名完全由
+	// 上传的数据库控制；不做校验就会把 config.json、数据库等复制进公开目录。
+	ext := strings.ToLower(filepath.Ext(base))
+	isImage, isVideo := util.IsImageExt(ext), util.IsVideoExt(ext)
+	if !isImage && !isVideo {
+		st.Missing++
+		return ""
+	}
+	f, err := os.Open(src)
+	if err != nil {
+		st.Missing++
+		return ""
+	}
+	if isImage {
+		ok := util.ValidImageReader(f)
+		f.Close()
+		if !ok {
+			st.Missing++
+			return ""
+		}
+	} else {
+		head := make([]byte, 12)
+		n, _ := io.ReadFull(f, head)
+		f.Close()
+		if n < 12 || !util.VideoHeaderValid(head[:n], ext) {
+			st.Missing++
+			return ""
+		}
+	}
+	dstName := base
 	if dry {
-		return name
+		return dstName
 	}
 	dstDir := filepath.Join(config.Cfg.UploadDir, "legacy")
 	if err := os.MkdirAll(dstDir, 0o755); err != nil {
 		st.Missing++
 		return ""
 	}
-	dst := filepath.Join(dstDir, name)
+	dst := filepath.Join(dstDir, dstName)
 	if _, err := os.Stat(dst); err == nil {
-		return name // 已复制过
+		// 同名文件：内容一致视为已复制；内容不同则加哈希前缀，避免互相覆盖。
+		if sameFileContent(src, dst) {
+			return dstName
+		}
+		sum := sha1.Sum([]byte(name))
+		dstName = hex.EncodeToString(sum[:6]) + "-" + base
+		dst = filepath.Join(dstDir, dstName)
+		if _, err := os.Stat(dst); err == nil {
+			return dstName
+		}
 	}
 	in, err := os.Open(src)
 	if err != nil {
@@ -311,13 +384,13 @@ func copyMedia(oldUploads, name string, st *Stats) string {
 		st.Missing++
 		return ""
 	}
-	return name
+	return dstName
 }
 
 // migrateComments 迁移评论
 func migrateComments(src Source, st *Stats) error {
-	rows, err := src.Rows("comments", "id", "post_id", "nickname", "content",
-		"ip_address", "ip", "fingerprint", "created_at")
+	rows, err := src.Rows("comments", "id", "post_id", "user_id", "nickname", "content",
+		"ip_address", "ip", "fingerprint", "status", "created_at")
 	if err != nil {
 		return nil
 	}
@@ -335,15 +408,24 @@ func migrateComments(src Source, st *Stats) error {
 		if nickname == "" {
 			nickname = "匿名"
 		}
-		if _, err := exec(`INSERT INTO comments(id,post_id,user_id,nickname,content,ip,fingerprint,created_at)
-			VALUES(?,?,0,?,?,?,?,?)`,
+		// 旧版 status：0=正常、1=隐藏；新版：1=可见、0=隐藏，需要取反，
+		// 否则旧站被隐藏的评论会在迁移后全部重新出现。
+		status := 1
+		if s := strings.TrimSpace(field(row, "status")); s != "" && s != "0" {
+			status = 0
+		}
+		// 旧用户 ID 与新自增 ID 不保证一致，宁可不绑定账号也不误绑到他人。
+		if _, err := exec(`INSERT INTO comments(id,post_id,user_id,nickname,content,ip,fingerprint,status,created_at)
+			VALUES(?,?,0,?,?,?,?,?,?)`,
 			id, pid, nickname, field(row, "content"),
-			field(row, "ip_address", "ip"), field(row, "fingerprint"),
+			field(row, "ip_address", "ip"), field(row, "fingerprint"), status,
 			parseTime(field(row, "created_at"))); err != nil {
 			return fmt.Errorf("写入评论 #%d 失败: %w", id, err)
 		}
 		st.Comments++
 	}
+	// 迁移完成后按可见评论重算帖子评论数
+	_, _ = exec(`UPDATE posts SET comment_count=(SELECT COUNT(1) FROM comments WHERE comments.post_id=posts.id AND comments.status=1)`)
 	return nil
 }
 
@@ -367,6 +449,11 @@ func migrateNotices(src Source, st *Stats) error {
 		if len(title) > 20 {
 			title = title[:20]
 		}
+		// 重复执行迁移时不要重复插入同一条公告。
+		if exists("SELECT COUNT(1) FROM notices WHERE content=?", body) {
+			st.Skipped++
+			continue
+		}
 		if _, err := exec("INSERT INTO notices(title,content,created_at) VALUES(?,?,?)",
 			string(title), body, parseTime(field(row, "created_at"))); err != nil {
 			return fmt.Errorf("写入公告失败: %w", err)
@@ -381,7 +468,8 @@ func migrateUsers(src Source, st *Stats) error {
 	if !src.HasTable("users") {
 		return nil
 	}
-	rows, err := src.Rows("users", "id", "username", "password", "email", "created_at")
+	rows, err := src.Rows("users", "id", "username", "password", "email", "avatar",
+		"status", "exp", "coin_tenths", "created_at")
 	if err != nil {
 		return nil
 	}
@@ -401,8 +489,16 @@ func migrateUsers(src Source, st *Stats) error {
 		if email == "" || exists("SELECT COUNT(1) FROM users WHERE email=?", email) {
 			email = fmt.Sprintf("legacy_%d@migrated.local", id)
 		}
-		if _, err := exec("INSERT INTO users(username,email,password,avatar,status,created_at) VALUES(?,?,?,'',1,?)",
-			username, email, password, parseTime(field(row, "created_at"))); err != nil {
+		// 保留旧站的头像、禁用状态、经验与硬币，避免迁移后被“洗白”或丢失数据。
+		status := 1
+		if s := strings.TrimSpace(field(row, "status")); s == "0" {
+			status = 0
+		}
+		if _, err := exec(`INSERT INTO users(username,email,password,avatar,status,exp,coin_tenths,created_at)
+			VALUES(?,?,?,?,?,?,?,?)`,
+			username, email, password, strings.TrimSpace(field(row, "avatar")), status,
+			fieldInt(row, "exp"), fieldInt(row, "coin_tenths"),
+			parseTime(field(row, "created_at"))); err != nil {
 			return fmt.Errorf("写入用户 %s 失败: %w", username, err)
 		}
 		st.Users++
@@ -429,13 +525,13 @@ func migrateAdmins(src Source, st *Stats) error {
 			st.Skipped++
 			continue
 		}
-		// 旧版权限模型与新版权限组不同：非超管先以空权限导入，由管理员在后台重新分配
-		newRole, perms := "custom", "[]"
+		// 任何从上传文件导入的管理员都只给 custom/空权限，绝不导入 super。
+		// 旧文件的 role 字段不可信，否则上传一个构造的数据库即可创建超级管理员。
 		if field(row, "role") == "super" {
-			newRole = "super"
+			util.Log("warn", "迁移：忽略旧管理员 %s 的 super 角色，按自定义管理员导入", username)
 		}
 		if _, err := exec("INSERT INTO admins(username,password,role,perms,created_at) VALUES(?,?,?,?,?)",
-			username, password, newRole, perms, models.Now()); err != nil {
+			username, password, "custom", "[]", models.Now()); err != nil {
 			return fmt.Errorf("写入管理员 %s 失败: %w", username, err)
 		}
 		st.Admins++

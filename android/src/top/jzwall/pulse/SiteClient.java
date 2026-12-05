@@ -35,7 +35,7 @@ final class SiteClient {
             conn.setRequestMethod("GET");
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("Accept-Encoding", "identity");
-            conn.setRequestProperty("User-Agent", WebSettings.getDefaultUserAgent(context) + " JZPulseApp/1.0.1");
+            conn.setRequestProperty("User-Agent", WebSettings.getDefaultUserAgent(context) + " JZPulseApp/1.0");
             if (accept != null && !accept.isEmpty()) {
                 conn.setRequestProperty("Accept", accept);
             }
@@ -59,6 +59,11 @@ final class SiteClient {
     static boolean hasLogin(Context context) {
         String user = cookieValue("clv_user");
         return user != null && !user.isEmpty();
+    }
+
+    static boolean hasAdminSession(Context context) {
+        String admin = cookieValue("clv_admin");
+        return admin != null && !admin.isEmpty();
     }
 
     static String cacheKey(Context context, String url) {

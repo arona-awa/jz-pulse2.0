@@ -45,23 +45,25 @@ const maxSelfUpdateBytes = 256 << 20
 
 // updatePackage 单平台下载条目
 type updatePackage struct {
-	URL    string `json:"url"`
-	SHA256 string `json:"sha256"`
-	Size   int64  `json:"size"`
+	URL       string `json:"url"`
+	SHA256    string `json:"sha256"`
+	Signature string `json:"signature"`
+	Size      int64  `json:"size"`
 }
 
 // updateInfo 云端更新接口（update_url）返回的 JSON
 type updateInfo struct {
-	Version  string                   `json:"version"`
-	Notes    string                   `json:"notes"`
-	Download string                   `json:"download"`
-	SHA256   string                   `json:"sha256"`
-	Packages map[string]updatePackage `json:"packages"`
+	Version   string                   `json:"version"`
+	Notes     string                   `json:"notes"`
+	Download  string                   `json:"download"`
+	SHA256    string                   `json:"sha256"`
+	Signature string                   `json:"signature"` // 对 "sha256:<hex>" 的 Ed25519 签名（可选）
+	Packages  map[string]updatePackage `json:"packages"`
 }
 
 // AdminUpdateApply 执行一键更新（POST /admin/update/apply）
 func AdminUpdateApply(w http.ResponseWriter, r *http.Request) {
-	a := requireAdmin(w, r, models.PermSetting)
+	a := requireSuper(w, r, models.PermSetting)
 	if a == nil {
 		return
 	}
@@ -90,19 +92,34 @@ func applySelfUpdate(w http.ResponseWriter, r *http.Request, a *models.Admin) {
 		fail(w, http.StatusBadGateway, "更新接口未提供版本号")
 		return
 	}
-	if info.Version <= config.Version {
+	if compareVersions(info.Version, config.Version) <= 0 {
 		fail(w, http.StatusBadRequest, "当前已是最新版本（云端 "+info.Version+"）")
 		return
 	}
-	dlURL, wantSum := linuxAMD64Package(info)
+	dlURL, wantSum, wantSig := linuxAMD64Package(info)
 	if dlURL == "" {
 		fail(w, http.StatusBadGateway, "更新接口未提供 linux-amd64 下载地址")
+		return
+	}
+	if err := util.SecureRemoteURL(dlURL); err != nil {
+		fail(w, http.StatusBadGateway, "更新下载地址不安全："+err.Error())
 		return
 	}
 	wantSum = strings.ToLower(strings.TrimSpace(wantSum))
 	if wantSum == "" {
 		fail(w, http.StatusBadGateway, "更新接口未提供 SHA256 校验值，为安全起见拒绝自动更新")
 		return
+	}
+	// 配置了更新公钥则强制验签，防止更新通道被劫持后下发恶意二进制。
+	if pub := strings.TrimSpace(models.GetSetting("update_pubkey")); pub != "" {
+		if strings.TrimSpace(wantSig) == "" {
+			fail(w, http.StatusBadGateway, "更新接口未提供签名，已阻止自动更新")
+			return
+		}
+		if err := util.VerifyEd25519SHA256(pub, wantSum, wantSig); err != nil {
+			fail(w, http.StatusBadGateway, "更新包签名校验失败："+err.Error())
+			return
+		}
 	}
 
 	// 3) 下载到可执行文件同目录的临时文件（保证同分区，rename 原子生效）
@@ -119,7 +136,15 @@ func applySelfUpdate(w http.ResponseWriter, r *http.Request, a *models.Admin) {
 	tmpName := tmp.Name()
 	cleanup := func() { _ = tmp.Close(); _ = os.Remove(tmpName) }
 
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client := &http.Client{
+		Timeout: 10 * time.Minute,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if err := util.SecureRemoteURL(req.URL.String()); err != nil {
+				return err
+			}
+			return nil
+		},
+	}
 	resp, err := client.Get(dlURL)
 	if err != nil {
 		cleanup()
@@ -188,6 +213,7 @@ func applySelfUpdate(w http.ResponseWriter, r *http.Request, a *models.Admin) {
 		return
 	}
 	util.Log("info", "管理员 %s（#%d）执行一键更新：%s -> %s", a.Username, a.ID, config.Version, info.Version)
+	auditLog(r, "self_update", info.Version, "from="+config.Version+" sha256="+wantSum[:12])
 
 	// 8) 先应答，再原地换载新二进制（syscall.Exec，同 PID）
 	okJSON(w, map[string]any{
@@ -210,7 +236,18 @@ func fetchUpdateInfo() (*updateInfo, error) {
 	if url == "" {
 		return nil, errors.New("未配置更新接口地址（网站设置 → 更新接口地址）")
 	}
-	client := &http.Client{Timeout: 15 * time.Second}
+	if err := util.SecureRemoteURL(url); err != nil {
+		return nil, errors.New("更新接口地址不安全：" + err.Error())
+	}
+	client := &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if err := util.SecureRemoteURL(req.URL.String()); err != nil {
+				return err
+			}
+			return nil
+		},
+	}
 	resp, err := client.Get(url)
 	if err != nil {
 		return nil, errors.New("无法连接更新服务器")
@@ -226,14 +263,14 @@ func fetchUpdateInfo() (*updateInfo, error) {
 	return &info, nil
 }
 
-// linuxAMD64Package 取 linux-amd64 的下载地址与校验值；无 packages 时回退顶层字段
-func linuxAMD64Package(info *updateInfo) (url, sha string) {
+// linuxAMD64Package 取 linux-amd64 的下载地址、校验值与签名；无 packages 时回退顶层字段
+func linuxAMD64Package(info *updateInfo) (url, sha, sig string) {
 	if info.Packages != nil {
 		if p, ok := info.Packages["linux-amd64"]; ok {
-			return p.URL, p.SHA256
+			return p.URL, p.SHA256, p.Signature
 		}
 	}
-	return info.Download, info.SHA256
+	return info.Download, info.SHA256, info.Signature
 }
 
 // fileSHA256 计算文件 SHA256（十六进制小写）
