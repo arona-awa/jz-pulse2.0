@@ -392,6 +392,10 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/topics", handlers.APITopics)
 	mux.HandleFunc("GET /api/v1/events", handlers.APIEvents)
 	mux.HandleFunc("POST /api/v1/reports", handlers.APIReport)
+	mux.HandleFunc("GET /api/v1/music/playlists", handlers.MusicPlaylistsGet)
+	mux.HandleFunc("POST /api/v1/music/playlists", handlers.MusicPlaylistUpsert)
+	mux.HandleFunc("POST /api/v1/music/playlists/sync", handlers.MusicPlaylistSync)
+	mux.HandleFunc("DELETE /api/v1/music/playlists/{id}", handlers.MusicPlaylistDelete)
 
 	// 后台管理
 	mux.HandleFunc("GET /admin/login", handlers.AdminLoginPage)

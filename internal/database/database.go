@@ -214,6 +214,14 @@ CREATE TABLE IF NOT EXISTS oauth_identities (
 	avatar VARCHAR(255) DEFAULT '', created_at VARCHAR(40),
 	UNIQUE(provider, social_uid), UNIQUE(user_id, provider)
 );
+CREATE TABLE IF NOT EXISTS music_playlists (
+	id {PK}, user_id {I} NOT NULL, playlist_id VARCHAR(128) NOT NULL,
+	name VARCHAR(255) DEFAULT '', source VARCHAR(32) DEFAULT '',
+	edited {I} DEFAULT 0, track_ids {LT},
+	updated_at VARCHAR(40) NOT NULL DEFAULT '',
+	UNIQUE(user_id, playlist_id)
+);
+CREATE INDEX IF NOT EXISTS idx_music_playlists_user ON music_playlists(user_id);
 `
 
 // Migrate 安装时自动建表并创建索引，可重复执行（幂等）
@@ -376,6 +384,8 @@ func Migrate() error {
 		"CREATE INDEX idx_media_uploads_post ON media_uploads (post_id)",
 		"CREATE UNIQUE INDEX idx_poll_votes_uniq ON poll_votes (poll_id, user_id)",
 		"CREATE INDEX idx_users_school ON users (school)",
+		// MySQL 不支持 schemaDDL 里的 CREATE INDEX IF NOT EXISTS，这里补建（已存在时忽略）。
+		"CREATE INDEX idx_music_playlists_user ON music_playlists (user_id)",
 	}
 	for _, ix := range indexes {
 		_, _ = DB.Exec(ix)
