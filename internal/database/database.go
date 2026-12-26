@@ -141,7 +141,8 @@ CREATE TABLE IF NOT EXISTS plugin_logs (id {PK}, plugin_slug VARCHAR(64) DEFAULT
 CREATE TABLE IF NOT EXISTS user_prefs (
 	user_id {I} PRIMARY KEY, theme VARCHAR(16) DEFAULT 'dark',
 	cols {I} DEFAULT 1, font_scale {I} DEFAULT 100, updated_at VARCHAR(40),
-	email_new_post {I} DEFAULT 1, email_comment {I} DEFAULT 1, lang VARCHAR(8) DEFAULT 'zh'
+	email_new_post {I} DEFAULT 1, email_comment {I} DEFAULT 1, lang VARCHAR(8) DEFAULT 'zh',
+	bg VARCHAR(32) DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS user_cards (
 	user_id {I} PRIMARY KEY, title VARCHAR(40) DEFAULT '', bio VARCHAR(200) DEFAULT '',
@@ -196,13 +197,6 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE TABLE IF NOT EXISTS media_uploads (
 	id {PK}, user_id {I} DEFAULT 0, path VARCHAR(255) NOT NULL UNIQUE,
 	post_id {I} DEFAULT 0, created_at VARCHAR(40)
-);
-CREATE TABLE IF NOT EXISTS shop_items (
-	id {PK}, name VARCHAR(64) DEFAULT '', description {LT}, cost_tenths {I} DEFAULT 0,
-	badge VARCHAR(64) DEFAULT '', enabled {I} DEFAULT 1, created_at VARCHAR(40)
-);
-CREATE TABLE IF NOT EXISTS shop_purchases (
-	id {PK}, user_id {I} DEFAULT 0, item_id {I} DEFAULT 0, cost_tenths {I} DEFAULT 0, created_at VARCHAR(40)
 );
 CREATE TABLE IF NOT EXISTS polls (
 	id {PK}, question VARCHAR(200) DEFAULT '', options {LT}, active {I} DEFAULT 1, created_at VARCHAR(40)
@@ -292,10 +286,14 @@ func Migrate() error {
 		"ALTER TABLE user_prefs ADD COLUMN email_new_post " + aiType + " DEFAULT 1",
 		"ALTER TABLE user_prefs ADD COLUMN email_comment " + aiType + " DEFAULT 1",
 		"ALTER TABLE user_prefs ADD COLUMN lang VARCHAR(8) DEFAULT 'zh'",
+		"ALTER TABLE user_prefs ADD COLUMN bg VARCHAR(32) DEFAULT ''",
 		"ALTER TABLE bans ADD COLUMN expires_at VARCHAR(40) DEFAULT ''",
 	} {
 		_, _ = DB.Exec(stmt)
 	}
+	// 商城功能已移除：清理旧库遗留表（幂等）
+	_, _ = DB.Exec("DROP TABLE IF EXISTS shop_purchases")
+	_, _ = DB.Exec("DROP TABLE IF EXISTS shop_items")
 
 	// 兼容旧库：likes 去重后再建唯一索引，防止并发点赞产生重复行
 	_, _ = DB.Exec(`DELETE FROM likes WHERE id NOT IN (
@@ -313,8 +311,6 @@ func Migrate() error {
 		SELECT min_id FROM (SELECT MIN(id) AS min_id FROM favorites GROUP BY user_id, post_id) t)`)
 	_, _ = DB.Exec(`DELETE FROM poll_votes WHERE id NOT IN (
 		SELECT min_id FROM (SELECT MIN(id) AS min_id FROM poll_votes GROUP BY poll_id, user_id) t)`)
-	_, _ = DB.Exec(`DELETE FROM shop_purchases WHERE id NOT IN (
-		SELECT min_id FROM (SELECT MIN(id) AS min_id FROM shop_purchases GROUP BY user_id, item_id) t)`)
 
 	// 常用索引（忽略已存在错误）
 	indexes := []string{
@@ -360,9 +356,6 @@ func Migrate() error {
 		"CREATE INDEX idx_audit_created ON audit_logs (created_at)",
 		"CREATE INDEX idx_media_uploads_user ON media_uploads (user_id)",
 		"CREATE INDEX idx_media_uploads_post ON media_uploads (post_id)",
-		"CREATE INDEX idx_shop_items_enabled ON shop_items (enabled)",
-		"CREATE INDEX idx_shop_purchases_user ON shop_purchases (user_id)",
-		"CREATE UNIQUE INDEX idx_shop_purchases_uniq ON shop_purchases (user_id, item_id)",
 		"CREATE UNIQUE INDEX idx_poll_votes_uniq ON poll_votes (poll_id, user_id)",
 		"CREATE INDEX idx_users_school ON users (school)",
 	}

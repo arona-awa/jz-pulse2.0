@@ -198,10 +198,16 @@ func latestNotice() (int64, string, string) {
 }
 
 // cardColumns 卡片主查询的列清单（fetchCards / cardsByIDs 共用，避免两处漂移）。
+// 前两列带历史导入帖回填：user_id 丢失但昵称仍与账号一致时取该账号的头像/经验；
+// 最后一列标记该帖是否有可展示等级的真实账号（登录用户或昵称匹配到账号）。
 const cardColumns = `p.id,p.user_id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),IFNULL(t.name,''),
 	p.like_count,p.comment_count,p.coin_count,IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
 	IFNULL(u.avatar, IFNULL((SELECT avatar FROM users WHERE username=p.nickname LIMIT 1),'')),
-	IFNULL(u.exp, IFNULL((SELECT exp FROM users WHERE username=p.nickname LIMIT 1),0))`
+	IFNULL(u.exp, IFNULL((SELECT exp FROM users WHERE username=p.nickname LIMIT 1),0)),
+	CASE WHEN p.user_id > 0 THEN 1
+		WHEN p.nickname <> '' AND p.nickname <> '匿名'
+			AND EXISTS(SELECT 1 FROM users WHERE username=p.nickname) THEN 1
+		ELSE 0 END`
 
 // scanCards 扫描卡片主查询结果，返回按查询顺序的 ID 及索引。
 func scanCards(rows *sql.Rows) ([]int64, map[int64]*Card) {
@@ -209,11 +215,15 @@ func scanCards(rows *sql.Rows) ([]int64, map[int64]*Card) {
 	byID := map[int64]*Card{}
 	for rows.Next() {
 		c := Card{Images: []string{}, Videos: []string{}, Comments: []CommentItem{}}
-		var exp int
+		var exp, hasOwner int
 		if err := rows.Scan(&c.ID, &c.UserID, &c.Nickname, &c.Content, &c.Topic,
-			&c.Likes, &c.CommentCount, &c.Coins, &c.IsAdmin, &c.BadgesRaw, &c.CreatedAt, &c.Avatar, &exp); err == nil {
+			&c.Likes, &c.CommentCount, &c.Coins, &c.IsAdmin, &c.BadgesRaw, &c.CreatedAt, &c.Avatar, &exp, &hasOwner); err == nil {
 			c.OwnerID = c.UserID
-			c.Level = models.LevelForExp(exp).Num
+			// 游客帖（user_id=0 且昵称未匹配到账号）没有真实账号等级，保持 0 以显示「匿名」徽标；
+			// 登录用户（含匿名展示）与历史导入帖按账号经验计算真实等级。
+			if hasOwner > 0 {
+				c.Level = models.LevelForExp(exp).Num
+			}
 			order = append(order, c.ID)
 			byID[c.ID] = &c
 		}
@@ -323,7 +333,7 @@ func hydrateCards(order []int64, byID map[int64]*Card) []Card {
 	return out
 }
 
-// anonymizeCard 隐藏「匿名」帖子的真实账号、头像与等级。
+// anonymizeCard 隐藏「匿名」帖子的真实账号与头像；等级仍按作者真实经验展示。
 // 真实作者仍保存在 OwnerID 中，仅供服务端权限判断，不进入 JSON/模板。
 func anonymizeCard(c *Card) {
 	if c == nil || strings.TrimSpace(c.Nickname) != "匿名" {
@@ -331,7 +341,6 @@ func anonymizeCard(c *Card) {
 	}
 	c.UserID = 0
 	c.Avatar = ""
-	c.Level = 0
 }
 
 // buildIN 生成 "?,?,?" 占位符
@@ -347,9 +356,12 @@ func buildIN(ids []int64) (string, []any) {
 
 // Index 首页（支持 ?topic= 过滤，瀑布流首屏由前端加载）
 func Index(w http.ResponseWriter, r *http.Request) {
+	cur := r.URL.Query().Get("topic")
+	topics, topicsTop := topicsForIndex(cur)
 	data := map[string]any{
-		"topics": listTopics(),
-		"topic":  r.URL.Query().Get("topic"),
+		"topics":    topics,
+		"topicsTop": topicsTop,
+		"topic":     cur,
 	}
 	if id, title, content := latestNotice(); id > 0 {
 		data["notice"] = map[string]any{"id": id, "title": title, "content": content}
@@ -357,10 +369,42 @@ func Index(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_index", data)
 }
 
-// listTopics 全部话题
+// topicsForIndex 首页首屏话题：全量 + 热度最高的前 10 个（当前话题始终保留）。
+func topicsForIndex(cur string) ([]map[string]any, []map[string]any) {
+	topics := listTopics()
+	const topicPreview = 10
+	top := topics
+	if len(top) > topicPreview {
+		top = top[:topicPreview]
+	}
+	if cur != "" {
+		found := false
+		for _, t := range top {
+			if t["name"] == cur {
+				found = true
+				break
+			}
+		}
+		if !found {
+			for _, t := range topics {
+				if t["name"] == cur {
+					top = append(top, t)
+					break
+				}
+			}
+		}
+	}
+	return topics, top
+}
+
+// listTopics 全部话题（按帖子热度降序，同热度按 id 升序）
 func listTopics() []map[string]any {
 	out := []map[string]any{}
-	rows, err := database.DB.Query("SELECT id,name FROM topics ORDER BY id")
+	rows, err := database.DB.Query(`
+SELECT t.id, t.name FROM topics t
+LEFT JOIN posts p ON p.topic_id=t.id AND p.status=1
+GROUP BY t.id, t.name
+ORDER BY COUNT(p.id) DESC, t.id ASC`)
 	if err != nil {
 		return out
 	}
@@ -370,6 +414,24 @@ func listTopics() []map[string]any {
 		var name string
 		if rows.Scan(&id, &name) == nil {
 			out = append(out, map[string]any{"id": id, "name": name})
+		}
+	}
+	return out
+}
+
+// postMedia 帖子的图片/视频列表（用于编辑页勾选删除）
+func postMedia(postID int64) []map[string]any {
+	out := []map[string]any{}
+	rows, err := database.DB.Query("SELECT id,IFNULL(type,''),IFNULL(path,'') FROM medias WHERE post_id=? ORDER BY id", postID)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var typ, path string
+		if rows.Scan(&id, &typ, &path) == nil {
+			out = append(out, map[string]any{"id": id, "type": typ, "path": path})
 		}
 	}
 	return out
@@ -816,7 +878,11 @@ func PostEdit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "没有编辑权限", http.StatusForbidden)
 		return
 	}
-	Render(w, r, "layout.html", "pg_edit", map[string]any{"post": p})
+	Render(w, r, "layout.html", "pg_edit", map[string]any{
+		"post":   p,
+		"topics": listTopics(),
+		"media":  postMedia(id),
+	})
 }
 
 // PostEditSave 保存编辑（仅文字内容）。编辑与发帖走同一套内容过滤 + AI 审核。
@@ -831,10 +897,25 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "没有编辑权限", http.StatusForbidden)
 		return
 	}
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/") {
+		r.Body = http.MaxBytesReader(w, r.Body, 32<<20)
+		if err := r.ParseMultipartForm(16 << 20); err != nil {
+			http.Error(w, "上传内容过大或表单无效", http.StatusBadRequest)
+			return
+		}
+	} else {
+		_ = r.ParseForm()
+	}
 	content := plugin.ApplyFilterStr("filter.content", util.StripHTML(r.FormValue("content")))
 	if content == "" || len([]rune(content)) > 3000 {
 		http.Error(w, "内容需为 1-3000 字", http.StatusBadRequest)
 		return
+	}
+	topicID := formInt64(r, "topic_id")
+	if tn := strings.TrimSpace(util.StripHTML(r.FormValue("topic_new"))); tn != "" && len([]rune(tn)) <= 30 {
+		if tid := ensureTopic(tn); tid > 0 {
+			topicID = tid
+		}
 	}
 	// 编辑同样执行 AI 预审，防止“先发正常内容、再改成违规内容”绕过审核。
 	if models.GetSetting("ai_precheck") == "1" {
@@ -851,11 +932,52 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// ai_reviewed=0 让后台巡查重新审核编辑后的内容。
-	if _, err := database.DB.Exec("UPDATE posts SET content=?, ai_reviewed=0 WHERE id=?", content, id); err != nil {
+	if _, err := database.DB.Exec("UPDATE posts SET content=?, topic_id=?, ai_reviewed=0 WHERE id=?", content, topicID, id); err != nil {
 		http.Error(w, "保存失败", http.StatusInternalServerError)
 		return
 	}
-	plugin.Emit("post_updated", map[string]any{"post_id": id, "content": content})
+	// 删除勾选的旧图片/视频
+	if r.MultipartForm != nil {
+		for _, v := range r.MultipartForm.Value["del_media"] {
+			mid, err := strconv.ParseInt(v, 10, 64)
+			if err != nil || mid <= 0 {
+				continue
+			}
+			var mediaPath string
+			if err := database.DB.QueryRow("SELECT IFNULL(path,'') FROM medias WHERE id=? AND post_id=?", mid, id).Scan(&mediaPath); err != nil {
+				continue
+			}
+			if _, err := database.DB.Exec("DELETE FROM medias WHERE id=? AND post_id=?", mid, id); err == nil {
+				_, _ = database.DB.Exec("DELETE FROM media_uploads WHERE post_id=? AND path=?", id, mediaPath)
+				util.RemoveUpload(mediaPath)
+			}
+		}
+		// 追加新图片（管理员编辑时同样做体积/格式校验与 WebP 转换）
+		existing := models.QueryInt("SELECT COUNT(1) FROM medias WHERE post_id=?", id)
+		for _, fh := range r.MultipartForm.File["images"] {
+			if existing >= 15 {
+				break
+			}
+			upath, err := util.SaveImage(fh)
+			if err != nil {
+				http.Error(w, "图片保存失败："+err.Error(), http.StatusBadRequest)
+				return
+			}
+			if _, err := database.DB.Exec("INSERT INTO medias(post_id,type,path,created_at) VALUES(?,?,?,?)", id, "image", upath, models.Now()); err != nil {
+				util.RemoveUpload(upath)
+				continue
+			}
+			ownerID := p.UserID
+			if ownerID == 0 {
+				if a := CurrentAdmin(r); a != nil {
+					ownerID = a.ID
+				}
+			}
+			_, _ = database.DB.Exec("INSERT INTO media_uploads(user_id,path,post_id,created_at) VALUES(?,?,?,?)", ownerID, upath, id, models.Now())
+			existing++
+		}
+	}
+	plugin.Emit("post_updated", map[string]any{"post_id": id, "content": content, "topic_id": topicID})
 	http.Redirect(w, r, "/post/"+r.PathValue("id"), http.StatusSeeOther)
 }
 
@@ -964,6 +1086,21 @@ func AvatarUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 // Profile 个人主页：展示该用户发布的帖子
+// SettingsPage 独立设置页。
+func SettingsPage(w http.ResponseWriter, r *http.Request) {
+	u := CurrentUser(r)
+	if u == nil {
+		http.Redirect(w, r, "/login?next=/settings", http.StatusFound)
+		return
+	}
+	owner := *u
+	owner.Password = ""
+	Render(w, r, "layout.html", "pg_settings", map[string]any{
+		"owner": &owner,
+		"self":  true,
+	})
+}
+
 func Profile(w http.ResponseWriter, r *http.Request) {
 	uid := pathInt64(r, "id")
 	u := models.GetUserByID(uid)

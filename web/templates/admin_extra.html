@@ -1,4 +1,4 @@
-{{/* 后台内容中枢：评论 / 聊天 / 必吃榜 / 封禁 / 审计 / 备份 / 商城 */}}
+{{/* 后台内容中枢：评论 / 聊天 / 必吃榜 / 封禁 / 审计 / 备份 */}}
 
 {{define "pg_admin_comments"}}
 <h1 class="page-title">评论管理</h1>
@@ -59,6 +59,7 @@
     <td>{{if eq .Status 1}}<span class="tag ok">正常</span>{{else}}<span class="tag warn">已隐藏</span>{{end}}</td>
     <td>{{datefmt .CreatedAt}}</td>
     <td class="row-actions">
+      <a class="mini-btn" href="/admin/food/edit?id={{.ID}}">编辑</a>
       <form method="post" action="/admin/food/handle" class="inline-form">
         <input type="hidden" name="_csrf" value="{{$.csrf}}"><input type="hidden" name="id" value="{{.ID}}">
         <input type="hidden" name="action" value="{{if eq .Status 1}}hide{{else}}show{{end}}">
@@ -72,6 +73,24 @@
   </tr>
   {{else}}<tr><td colspan="7" class="empty">没有店铺</td></tr>{{end}}</tbody>
 </table></div></div>
+{{end}}
+
+{{define "pg_admin_food_edit"}}
+<h1 class="page-title">编辑店铺</h1>
+<form class="card" method="post" action="/admin/food/update" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  <input type="hidden" name="id" value="{{.place.ID}}">
+  <label>店名<input type="text" name="shop_name" maxlength="40" required value="{{.place.ShopName}}"></label>
+  <label>位置<input type="text" name="location" maxlength="80" required value="{{.place.Location}}"></label>
+  <label>描述<textarea name="description" maxlength="500" rows="4" required>{{.place.Description}}</textarea></label>
+  <label>标签<select name="tag">{{range .tags}}<option value="{{.}}" {{if eq $.place.Tag .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+  {{if .place.Image}}<p><img src="{{.place.Image}}" alt="店铺图片" style="max-width:240px;max-height:180px;border-radius:12px;object-fit:cover"></p>{{end}}
+  <label>更换图片（可选）<input type="file" name="image" accept="image/*"></label>
+  <div class="btn-row">
+    <a class="btn btn-ghost" href="/admin/food">取消</a>
+    <button class="btn btn-primary" type="submit">保存</button>
+  </div>
+</form>
 {{end}}
 
 {{define "pg_admin_bans"}}
@@ -137,29 +156,4 @@
     {{if .pending}}<p class="muted">已存在待恢复包：{{.pendingPath}}</p>{{end}}
   </div>
 </div>
-{{end}}
-
-{{define "pg_admin_shop"}}
-<h1 class="page-title">商城管理</h1>
-<div class="card">
-  <h3>新增物品</h3>
-  <form method="post" action="/admin/shop/create" class="grid2">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
-    <label>名称<input type="text" name="name" maxlength="30" required></label>
-    <label>价格（硬币）<input type="number" name="cost" min="0.1" step="0.1" required></label>
-    <label>徽章文字（可选）<input type="text" name="badge" maxlength="20" placeholder="例如：元老"></label>
-    <label>描述<input type="text" name="description" maxlength="200"></label>
-    <label>操作<button class="btn btn-primary" type="submit">上架</button></label>
-  </form>
-</div>
-<div class="card table-card"><div class="table-scroll"><table class="table">
-  <thead><tr><th>ID</th><th>名称</th><th>价格</th><th>徽章</th><th>状态</th><th>操作</th></tr></thead>
-  <tbody>{{range .items}}
-  <tr><td>{{.ID}}</td><td>{{.Name}}</td><td>{{coins .Cost}}</td><td>{{.Badge}}</td>
-    <td>{{if eq .Enabled 1}}<span class="tag ok">上架</span>{{else}}<span class="tag warn">下架</span>{{end}}</td>
-    <td><form method="post" action="/admin/shop/delete" class="inline-form" data-confirm="确定删除该物品吗？">
-      <input type="hidden" name="_csrf" value="{{$.csrf}}"><input type="hidden" name="id" value="{{.ID}}">
-      <button class="mini-btn danger" type="submit">删除</button></form></td></tr>
-  {{else}}<tr><td colspan="6" class="empty">商城为空</td></tr>{{end}}</tbody>
-</table></div></div>
 {{end}}

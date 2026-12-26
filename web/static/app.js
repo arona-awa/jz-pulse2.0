@@ -509,6 +509,7 @@
     var nickRow = el('div', 'nick-row');
     nickRow.appendChild(nick);
     var levelNum = parseInt(p.level, 10) || 0;
+    // 匿名帖 user_id=0，但仍按作者真实等级展示 Lv 徽标；无等级时才显示「匿名」。
     if (levelNum > 0) {
       nickRow.appendChild(el('span', 'level-badge lv' + levelNum, 'Lv' + levelNum));
     } else if (!p.user_id && (!p.nickname || p.nickname === '匿名')) {
@@ -635,7 +636,6 @@
     var state = document.getElementById('load-state');
     var sentinel = document.getElementById('sentinel');
     var topic = box.dataset.topic || '';
-    var sort = box.dataset.sort || (location.pathname === '/hot' ? 'hot' : '');
     var last = 0, loading = false, done = false;
     var io = null;
     var PAGE = 10;
@@ -676,8 +676,7 @@
       state.setAttribute('role', 'status');
       state.removeAttribute('tabindex');
       state.textContent = '加载中...';
-      api('/api/v1/posts?before=' + last + '&limit=' + PAGE + '&topic=' + encodeURIComponent(topic) +
-        (sort ? '&sort=' + encodeURIComponent(sort) : ''))
+      api('/api/v1/posts?before=' + last + '&limit=' + PAGE + '&topic=' + encodeURIComponent(topic))
         .then(function (r) {
           loading = false;
           state.classList.remove('is-loading');
@@ -690,7 +689,6 @@
           }
           var posts = r.posts || [];
           posts.forEach(function (p) { box.appendChild(cardEl(p)); });
-          if (sort === 'hot') { finish(posts.length ? '热榜已加载' : '热榜暂时没有内容'); return; }
           if (posts.length) last = posts[posts.length - 1].id;
           if (posts.length < PAGE) {
             finish(last ? '已经到底啦' : '还没有帖子，点击右下角发布第一条');
@@ -1490,7 +1488,9 @@
   function initPrefs() {
     var openBtn = document.getElementById('prefs-open');
     var modal = document.getElementById('prefs-modal');
-    if (!openBtn || !modal) return;
+    var page = document.getElementById('prefs-page');
+    if (!modal && !page) return;
+    var scope = page || modal;
     var root = document.documentElement;
     var closeBtn = document.getElementById('prefs-close');
     var font = document.getElementById('prefs-font');
@@ -1511,7 +1511,7 @@
     function setStatus(t) { if (status) status.textContent = t; }
 
     function mark() {
-      var groups = modal.querySelectorAll('.prefs-options');
+      var groups = scope.querySelectorAll('.prefs-options');
       for (var i = 0; i < groups.length; i++) {
         var g = groups[i];
         var name = g.getAttribute('data-group');
@@ -1557,31 +1557,35 @@
     }
 
     function open() {
+      if (!modal) return;
       mark();
       setStatus('设置会自动保存');
       modal.hidden = false;
       document.body.classList.add('modal-open');
     }
     function close() {
+      if (!modal) return;
       modal.hidden = true;
       document.body.classList.remove('modal-open');
     }
 
-    openBtn.addEventListener('click', open);
+    if (openBtn && modal) openBtn.addEventListener('click', open);
     // 账号资料入口：关闭设置面板后再打开名片/头像流程
     var accountCard = document.getElementById('card-edit');
     var accountAvatar = document.getElementById('avatar-pick');
     if (accountCard) accountCard.addEventListener('click', close);
     if (accountAvatar) accountAvatar.addEventListener('click', close);
     if (closeBtn) closeBtn.addEventListener('click', close);
-    modal.addEventListener('click', function (ev) {
-      if (ev.target === modal || ev.target.hasAttribute('data-prefs-close')) close();
-    });
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !modal.hidden) close();
-    });
+    if (modal) {
+      modal.addEventListener('click', function (ev) {
+        if (ev.target === modal || ev.target.hasAttribute('data-prefs-close')) close();
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !modal.hidden) close();
+      });
+    }
 
-    modal.addEventListener('click', function (ev) {
+    scope.addEventListener('click', function (ev) {
       var b = ev.target.closest('.prefs-options button');
       if (!b) return;
       var parent = b.parentNode;
@@ -1623,6 +1627,49 @@
         persist();
         setTimeout(function () { location.reload(); }, 500);
       });
+    }
+
+    // 个人背景：上传 / 清除。图片只存 data/userbg 私有目录，服务端按登录用户隔离。
+    var bgPick = document.getElementById('prefs-bg-pick');
+    var bgInput = document.getElementById('prefs-bg-input');
+    var bgReset = document.getElementById('prefs-bg-reset');
+    var bgStatus = document.getElementById('prefs-bg-status');
+    function setBgStatus(t) { if (bgStatus) bgStatus.textContent = t; }
+    if (bgPick && bgInput) {
+      bgPick.addEventListener('click', function () { bgInput.click(); });
+      bgInput.addEventListener('change', function () {
+        var f = bgInput.files && bgInput.files[0];
+        if (!f) return;
+        if (f.size > 10 * 1024 * 1024) { setBgStatus('图片不能超过 10MB'); bgInput.value = ''; return; }
+        var fd = new FormData();
+        fd.append('bg', f);
+        setBgStatus('上传中…');
+        bgPick.disabled = true;
+        api('/api/v1/me/background', { method: 'POST', body: fd }).then(function (r) {
+          bgPick.disabled = false;
+          if (r && r.ok) { setBgStatus('已保存，正在刷新…'); location.reload(); }
+          else { setBgStatus((r && r.msg) || '上传失败'); bgInput.value = ''; }
+        }).catch(function () { bgPick.disabled = false; setBgStatus('上传失败'); });
+      });
+    }
+    if (bgReset) {
+      bgReset.addEventListener('click', function () {
+        if (!window.confirm('恢复为站点背景？')) return;
+        api('/api/v1/me/background/delete', { method: 'POST' }).then(function (r) {
+          if (r && r.ok) location.reload();
+          else setBgStatus((r && r.msg) || '操作失败');
+        }).catch(function () { setBgStatus('操作失败'); });
+      });
+    }
+    mark();
+    if (page) setStatus('设置会自动保存');
+
+    // /u/{id}#card、#avatar：从设置页返回个人主页时自动打开名片/头像编辑
+    if (location.hash === '#card' || location.hash === '#avatar') {
+      setTimeout(function () {
+        var b = document.getElementById(location.hash === '#card' ? 'card-edit' : 'avatar-pick');
+        if (b) b.click();
+      }, 150);
     }
   }
 
@@ -2123,63 +2170,71 @@
     }
   }
 
-  /* ---------------- 首页话题栏：话题过多时收起为单行 ---------------- */
+  /* ---------------- 首页话题栏：首屏只显示热门话题，展开时按需加载其余 ---------------- */
   function initTopicBar() {
+    var bar = document.querySelector('.topic-bar');
     var chips = document.getElementById('topic-chips');
     var toggle = document.getElementById('topic-toggle');
-    if (!chips || !toggle) return;
-    var first = chips.firstElementChild;
-    if (!first) return;
-
-    // 先按默认样式渲染，若换行超过一行说明话题较多
-    var wrapped = false;
-    for (var i = 1; i < chips.children.length; i++) {
-      if (chips.children[i].offsetTop !== first.offsetTop) { wrapped = true; break; }
-    }
-    if (!wrapped) return; // 话题不多，保持原有的自动换行
-
-    chips.classList.add('collapsed');
+    if (!bar || !chips || !toggle) return;
+    var total = parseInt(bar.getAttribute('data-total'), 10) || 0;
+    var shown = chips.querySelectorAll('a.chip[data-topic]').length;
+    if (total <= shown) { toggle.hidden = true; return; }
     toggle.hidden = false;
     var label = toggle.querySelector('span');
+    var expanded = false, loaded = false, loading = false;
 
-    // 选中的话题可能被滚出可视区，居中显示它
-    function revealActive() {
-      var act = chips.querySelector('.chip.active');
-      if (!act) return;
-      chips.scrollLeft = act.offsetLeft - (chips.clientWidth - act.offsetWidth) / 2;
+    function addTopics(list) {
+      var known = {};
+      Array.prototype.forEach.call(chips.querySelectorAll('a.chip[data-topic]'), function (a) {
+        known[a.getAttribute('data-topic')] = 1;
+      });
+      (list || []).forEach(function (t) {
+        if (!t || !t.name || known[t.name]) return;
+        var a = document.createElement('a');
+        a.className = 'chip chip-extra';
+        a.setAttribute('data-topic', t.name);
+        a.href = '/topic/' + encodeURIComponent(t.name);
+        a.textContent = '# ' + t.name;
+        chips.appendChild(a);
+        known[t.name] = 1;
+      });
     }
-    revealActive();
+    function load() {
+      if (loaded || loading) return;
+      loading = true;
+      fetch('/api/v1/topics', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.topics) { addTopics(d.topics); loaded = true; } })
+        .catch(function () {})
+        .then(function () { loading = false; });
+    }
+    function expand() {
+      expanded = true;
+      chips.classList.add('expanded');
+      toggle.setAttribute('aria-expanded', 'true');
+      if (label) label.textContent = '收起';
+      load();
+    }
+    function collapse() {
+      expanded = false;
+      chips.classList.remove('expanded');
+      toggle.setAttribute('aria-expanded', 'false');
+      if (label) label.textContent = '展开';
+      chips.scrollLeft = 0;
+    }
+    toggle.addEventListener('click', function () { expanded ? collapse() : expand(); });
 
-    var rt = null;
-    window.addEventListener('resize', function () {
-      if (!chips.classList.contains('collapsed')) return;
-      clearTimeout(rt);
-      rt = setTimeout(revealActive, 150);
-    });
-
-    // PC 端：竖向滚轮转横向滚动
+    // PC 端：竖向滚轮转横向滚动（收起状态）
     chips.addEventListener('wheel', function (e) {
-      if (!chips.classList.contains('collapsed')) return;
+      if (expanded) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       e.preventDefault();
       chips.scrollLeft += e.deltaY;
     }, { passive: false });
 
-    toggle.addEventListener('click', function () {
-      if (chips.classList.contains('expanded')) {
-        chips.classList.remove('expanded');
-        chips.classList.add('collapsed');
-        toggle.setAttribute('aria-expanded', 'false');
-        if (label) label.textContent = '展开';
-        chips.scrollTop = 0;
-        revealActive();
-      } else {
-        chips.classList.remove('collapsed');
-        chips.classList.add('expanded');
-        toggle.setAttribute('aria-expanded', 'true');
-        if (label) label.textContent = '收起';
-      }
-    });
+    // 选中话题可能不在可视区域，加载时居中显示
+    var act = chips.querySelector('.chip.active');
+    if (act) chips.scrollLeft = Math.max(0, act.offsetLeft - (chips.clientWidth - act.offsetWidth) / 2);
   }
 
   /* ---------------- 旧版数据迁移（后台） ---------------- */

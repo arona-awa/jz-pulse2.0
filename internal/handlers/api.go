@@ -49,12 +49,7 @@ func APIListPosts(w http.ResponseWriter, r *http.Request) {
 	if limit <= 0 || limit > 30 {
 		limit = 10
 	}
-	var posts []Card
-	if r.URL.Query().Get("sort") == "hot" {
-		posts = hotCards(30)
-	} else {
-		posts = fetchCards(before, limit, r.URL.Query().Get("topic"))
-	}
+	posts := fetchCards(before, limit, r.URL.Query().Get("topic"))
 	// filter.post.visible 同样作用于列表，避免插件隐藏的内容仍出现在瀑布流。
 	posts = filterVisibleCards(posts)
 	okJSON(w, map[string]any{"posts": posts})

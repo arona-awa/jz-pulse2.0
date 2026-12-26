@@ -154,11 +154,6 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 	data["csrf"] = middleware.CSRFToken(r)
 	data["clvVersion"] = config.Version
 	data["site"] = models.GetSetting("site_name")
-	bg := models.GetSetting("theme_bg")
-	if !safeBackgroundURL(bg) {
-		bg = ""
-	}
-	data["bg"] = bg
 	data["donate"] = models.GetSetting("donate_img")
 	data["androidWeb"] = isAndroidWeb(r) && page != "pg_install"
 	data["androidDownload"] = isAndroidClient(r) && page != "pg_install"
@@ -188,12 +183,25 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 		}
 		data["tippedAuthors"] = ids
 	}
-	// 个性化设置：登录用户从服务端读取，未登录用默认值（每次进入页面自动同步）
+	// 个性化设置：登录用户从服务端读取；未登录固定浅色（访客不显示站点背景图）
 	prefs := models.DefaultPrefs()
 	if u != nil {
 		prefs = models.GetPrefs(u.ID)
+	} else {
+		prefs.Theme = "light"
 	}
 	data["prefs"] = prefs
+	// 站点背景：登录用户优先个人背景（仅本人可见），否则使用后台全站背景；
+	// 未登录访客固定无背景（与 layout.html 的 guest-plain 配合）。
+	bg := ""
+	if u != nil {
+		if prefs.Bg != "" {
+			bg = "/api/v1/me/background?v=" + prefs.Bg
+		} else if global := models.GetSetting("theme_bg"); safeBackgroundURL(global) {
+			bg = global
+		}
+	}
+	data["bg"] = bg
 	data["lang"] = prefs.Lang
 	// 轻量双语：模板中用 {{.T.Do "中文" "English"}}，按用户偏好切换。
 	data["T"] = translator{lang: prefs.Lang}

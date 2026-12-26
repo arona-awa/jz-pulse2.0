@@ -342,7 +342,7 @@ func isContentWritePath(p string) bool {
 		return true
 	}
 	switch p {
-	case "/shop/buy", "/poll/vote", "/api/card", "/profile/school":
+	case "/poll/vote", "/api/card", "/profile/school":
 		return true
 	}
 	if strings.HasPrefix(p, "/api/v1/posts/") {

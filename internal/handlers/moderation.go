@@ -1,4 +1,4 @@
-// 后台内容中枢：评论、聊天、必吃榜、封禁与商城管理。
+// 后台内容中枢：评论、聊天、必吃榜与封禁管理。
 package handlers
 
 import (
@@ -195,6 +195,114 @@ func AdminFoodHandle(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/food", http.StatusSeeOther)
 }
 
+// adminLoadFoodPlace 后台按 ID 读取店铺（包含已隐藏的店铺）。
+func adminLoadFoodPlace(id int64) *FoodPlace {
+	p := &FoodPlace{}
+	err := database.DB.QueryRow(`
+SELECT id,IFNULL(user_id,0),IFNULL(shop_name,''),IFNULL(location,''),IFNULL(description,''),
+       IFNULL(tag,''),IFNULL(image,''),IFNULL(created_at,'')
+FROM food_places WHERE id=?`, id,
+	).Scan(&p.ID, &p.UserID, &p.ShopName, &p.Location, &p.Description, &p.Tag, &p.Image, &p.CreatedAt)
+	if err != nil {
+		return nil
+	}
+	return p
+}
+
+// AdminFoodEdit 后台编辑店铺（图片、文案、标签）。
+func AdminFoodEdit(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	place := adminLoadFoodPlace(formInt64(r, "id"))
+	if place == nil {
+		http.NotFound(w, r)
+		return
+	}
+	Render(w, r, "admin_layout.html", "pg_admin_food_edit", map[string]any{
+		"place": place,
+		"tags":  foodTags,
+	})
+}
+
+// AdminFoodUpdate 保存店铺编辑。
+func AdminFoodUpdate(w http.ResponseWriter, r *http.Request) {
+	if a := requireAdmin(w, r, models.PermPosts); a == nil {
+		return
+	}
+	id := formInt64(r, "id")
+	place := adminLoadFoodPlace(id)
+	if place == nil {
+		http.NotFound(w, r)
+		return
+	}
+	multipart := strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/")
+	if multipart {
+		r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
+		if err := r.ParseMultipartForm(8 << 20); err != nil {
+			http.Error(w, "上传内容过大或表单无效", http.StatusBadRequest)
+			return
+		}
+	} else {
+		_ = r.ParseForm()
+	}
+	shop := util.StripHTML(strings.TrimSpace(r.FormValue("shop_name")))
+	loc := util.StripHTML(strings.TrimSpace(r.FormValue("location")))
+	desc := util.StripHTML(strings.TrimSpace(r.FormValue("description")))
+	tag := strings.TrimSpace(r.FormValue("tag"))
+	if n := len([]rune(shop)); n < 1 || n > 40 {
+		http.Error(w, "店名需为 1-40 字", http.StatusBadRequest)
+		return
+	}
+	if n := len([]rune(loc)); n < 1 || n > 80 {
+		http.Error(w, "位置需为 1-80 字", http.StatusBadRequest)
+		return
+	}
+	if n := len([]rune(desc)); n < 1 || n > 500 {
+		http.Error(w, "描述需为 1-500 字", http.StatusBadRequest)
+		return
+	}
+	if !validFoodTag(tag) {
+		http.Error(w, "请选择正确的标签", http.StatusBadRequest)
+		return
+	}
+	image := place.Image
+	changed := false
+	if multipart {
+		if f, fh, err := r.FormFile("image"); err == nil {
+			defer f.Close()
+			if !util.AllowUploadBytes("up-user:"+int64ToStr(place.UserID), fh.Size, util.MaxDailyUserUpload) {
+				http.Error(w, "今日上传额度已用完，请明天再试", http.StatusTooManyRequests)
+				return
+			}
+			up, err := util.SaveImage(fh)
+			if err != nil {
+				http.Error(w, "店铺图片："+err.Error(), http.StatusBadRequest)
+				return
+			}
+			image = up
+			changed = true
+		} else if err != http.ErrMissingFile {
+			http.Error(w, "店铺图片上传失败", http.StatusBadRequest)
+			return
+		}
+	}
+	if _, err := database.DB.Exec(
+		"UPDATE food_places SET shop_name=?,location=?,description=?,tag=?,image=? WHERE id=?",
+		shop, loc, desc, tag, image, id); err != nil {
+		if changed {
+			util.RemoveUpload(image)
+		}
+		http.Error(w, "保存失败", http.StatusInternalServerError)
+		return
+	}
+	if changed && place.Image != "" && place.Image != image {
+		util.RemoveUpload(place.Image)
+	}
+	auditLog(r, "food_update", int64ToStr(id), shop)
+	http.Redirect(w, r, "/admin/food", http.StatusSeeOther)
+}
+
 // ---------- 封禁管理 ----------
 
 // AdminBans 封禁列表。
@@ -295,78 +403,4 @@ func AdminUserSchool(w http.ResponseWriter, r *http.Request) {
 	_, _ = database.DB.Exec("UPDATE users SET school=?, school_verified=? WHERE id=?", school, verified, id)
 	auditLog(r, "user_school", int64ToStr(id), school)
 	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
-}
-
-// ---------- 商城管理 ----------
-
-// AdminShop 商城管理。
-func AdminShop(w http.ResponseWriter, r *http.Request) {
-	if a := requireAdmin(w, r, models.PermSetting); a == nil {
-		return
-	}
-	rows, err := database.DB.Query(
-		"SELECT id,name,IFNULL(description,''),cost_tenths,IFNULL(badge,''),IFNULL(enabled,1),IFNULL(created_at,'') FROM shop_items ORDER BY id DESC")
-	type item struct {
-		ID        int64
-		Name      string
-		Desc      string
-		Cost      int
-		Badge     string
-		Enabled   int64
-		CreatedAt string
-	}
-	var items []item
-	if err == nil {
-		for rows.Next() {
-			var it item
-			if rows.Scan(&it.ID, &it.Name, &it.Desc, &it.Cost, &it.Badge, &it.Enabled, &it.CreatedAt) == nil {
-				items = append(items, it)
-			}
-		}
-		rows.Close()
-	}
-	Render(w, r, "admin_layout.html", "pg_admin_shop", map[string]any{"items": items})
-}
-
-// AdminShopCreate 新增商城物品。
-func AdminShopCreate(w http.ResponseWriter, r *http.Request) {
-	if a := requireAdmin(w, r, models.PermSetting); a == nil {
-		return
-	}
-	name := util.StripHTML(r.FormValue("name"))
-	if name == "" || len([]rune(name)) > 30 {
-		http.Error(w, "名称需为 1-30 字", http.StatusBadRequest)
-		return
-	}
-	desc := util.StripHTML(r.FormValue("description"))
-	badge := util.StripHTML(r.FormValue("badge"))
-	if len([]rune(badge)) > 20 {
-		badge = string([]rune(badge)[:20])
-	}
-	coins, err := strconv.ParseFloat(strings.TrimSpace(r.FormValue("cost")), 64)
-	if err != nil || coins <= 0 || coins > 100000 {
-		http.Error(w, "价格无效", http.StatusBadRequest)
-		return
-	}
-	cost := int(coins*10 + 0.5)
-	_, _ = database.DB.Exec(
-		"INSERT INTO shop_items(name,description,cost_tenths,badge,enabled,created_at) VALUES(?,?,?,?,1,?)",
-		name, desc, cost, badge, models.Now())
-	auditLog(r, "shop_create", name, "")
-	http.Redirect(w, r, "/admin/shop", http.StatusSeeOther)
-}
-
-// AdminShopDelete 删除商城物品。
-func AdminShopDelete(w http.ResponseWriter, r *http.Request) {
-	if a := requireAdmin(w, r, models.PermSetting); a == nil {
-		return
-	}
-	id := formInt64(r, "id")
-	if id <= 0 {
-		http.Error(w, "物品 ID 无效", http.StatusBadRequest)
-		return
-	}
-	_, _ = database.DB.Exec("DELETE FROM shop_items WHERE id=?", id)
-	auditLog(r, "shop_delete", int64ToStr(id), "")
-	http.Redirect(w, r, "/admin/shop", http.StatusSeeOther)
 }

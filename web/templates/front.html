@@ -1,19 +1,19 @@
 {{/* ============ 首页：瀑布流 + 无限滚动 ============ */}}
 {{define "pg_index"}}
 <div class="page-head">
-  {{if .topics}}<div class="topic-bar">
+  {{if .topics}}<div class="topic-bar" data-total="{{len .topics}}">
     <div class="topic-chips" id="topic-chips">
       <a class="chip {{if not .topic}}active{{end}}" href="/">全部</a>
-      {{range .topics}}<a class="chip {{if eq $.topic .name}}active{{end}}" href="/topic/{{.name}}"># {{.name}}</a>{{end}}
+      {{range .topicsTop}}<a class="chip {{if eq $.topic .name}}active{{end}}" data-topic="{{.name}}" href="/topic/{{.name}}"># {{.name}}</a>{{end}}
     </div>
-    {{/* 话题较多时由脚本收起为单行，此处按钮用于展开全部 */}}
-    <button type="button" class="chip-toggle" id="topic-toggle" hidden aria-expanded="false" aria-controls="topic-chips">
+    {{/* 只展示热度最高的话题，点击展开时再通过 /api/v1/topics 加载其余话题 */}}
+    <button type="button" class="chip-toggle" id="topic-toggle" {{if le (len .topics) (len .topicsTop)}}hidden{{end}} aria-expanded="false" aria-controls="topic-chips">
       <span>展开</span>
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button>
   </div>{{end}}
 </div>
-<div class="masonry" id="masonry" data-topic="{{.topic}}" data-sort="{{.sort}}" aria-live="polite"></div>
+<div class="masonry" id="masonry" data-topic="{{.topic}}" aria-live="polite"></div>
 <div class="load-state" id="load-state">加载中...</div>
 <div id="sentinel" class="sentinel"></div>
 {{end}}
@@ -225,11 +225,34 @@
 
 {{/* ============ 编辑帖子 ============ */}}
 {{define "pg_edit"}}
-<form class="compose card" method="post" action="/post/{{.post.ID}}/edit">
+<form class="compose card" method="post" action="/post/{{.post.ID}}/edit" enctype="multipart/form-data">
   <h2>编辑帖子</h2>
   <input type="hidden" name="_csrf" value="{{.csrf}}">
   <label>内容（3000 字以内）
     <textarea name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
+  </label>
+  <label>话题（可选）
+    <select name="topic_id">
+      <option value="0">不选择话题</option>
+      {{range .topics}}<option value="{{.id}}" {{if eq $.post.TopicID .id}}selected{{end}}># {{.name}}</option>{{end}}
+    </select>
+  </label>
+  <label>或新建话题（可选）
+    <input type="text" name="topic_new" maxlength="30" placeholder="输入新话题名称">
+  </label>
+  {{if .media}}<div class="edit-media">
+    <p class="muted">现有图片 / 视频（勾选后保存即删除）</p>
+    <div class="media-grid">
+      {{range .media}}
+      <label class="media-item" title="勾选删除">
+        <input type="checkbox" name="del_media" value="{{.id}}">
+        {{if eq .type "video"}}<span class="media-file">视频</span>{{else}}<img src="{{.path}}" alt="帖子图片" loading="lazy">{{end}}
+      </label>
+      {{end}}
+    </div>
+  </div>{{end}}
+  <label>添加图片（可多选，最多 15 张）
+    <input type="file" name="images" accept="image/*" multiple>
   </label>
   <div class="btn-row">
     <a class="btn btn-ghost" href="/post/{{.post.ID}}">取消</a>
@@ -344,9 +367,9 @@
     </div>
     {{if .self}}
     <div class="profile-actions">
-      <button class="btn btn-ghost icon-btn" type="button" id="prefs-open" title="设置" aria-label="设置">
+      <a class="btn btn-ghost icon-btn" href="/settings" title="设置" aria-label="设置">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.5h.09A1.7 1.7 0 0 0 10.08 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.87z"/></svg>
-      </button>
+      </a>
       <a class="btn btn-ghost icon-btn" href="/logout" title="退出登录" aria-label="退出登录">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
       </a>
@@ -447,6 +470,21 @@
         <button type="button" data-value="violet">紫罗兰</button>
         <button type="button" data-value="sunset">暖阳</button>
       </div>
+    </div>
+    <div class="prefs-group">
+      <span class="prefs-label">个人背景图</span>
+      <p class="muted">仅自己可见，不会共享给其他用户；未设置时使用站点背景。</p>
+      {{if .prefs.Bg}}
+      <div class="prefs-bg-preview" id="prefs-bg-preview" style="background-image:url('/api/v1/me/background?v={{.prefs.Bg}}')"></div>
+      {{else}}
+      <div class="prefs-bg-preview is-empty" id="prefs-bg-preview"><span>未设置</span></div>
+      {{end}}
+      <div class="prefs-actions">
+        <button class="btn btn-ghost" type="button" id="prefs-bg-pick">上传背景图</button>
+        <button class="btn btn-ghost" type="button" id="prefs-bg-reset" {{if not .prefs.Bg}}hidden{{end}}>恢复站点背景</button>
+      </div>
+      <input type="file" id="prefs-bg-input" accept="image/jpeg,image/png,image/webp" hidden>
+      <p class="muted" id="prefs-bg-status"></p>
     </div>
     <div class="prefs-group">
       <span class="prefs-label">每行帖子数</span>
@@ -831,7 +869,7 @@
     <p>{{snippet .Content 120}}</p>
     <span class="muted">赞 {{.Likes}} · 评论 {{.CommentCount}}</span>
   </a>
-  {{else}}<p class="empty card">还没有收藏，去 <a href="/hot">热榜</a> 逛逛吧</p>{{end}}
+  {{else}}<p class="empty card">还没有收藏，去 <a href="/">首页</a> 逛逛吧</p>{{end}}
 </div>
 {{end}}
 
@@ -890,28 +928,6 @@
 </div>
 {{end}}
 
-{{/* ============ 商城 ============ */}}
-{{define "pg_shop"}}
-<div class="page-head"><h1 class="page-title">硬币商城</h1><span class="muted">余额：{{.balance}} 枚</span></div>
-{{if .msg}}<p class="muted">{{.msg}}</p>{{end}}
-{{if .badges}}<div class="card badge-wall"><strong>我的徽章：</strong>{{range .badges}}<span class="post-badge">{{.}}</span>{{end}}</div>{{end}}
-<div class="shop-grid">
-  {{range .items}}
-  <div class="card shop-item">
-    <strong>{{.Name}}</strong>
-    <p class="muted">{{.Desc}}</p>
-    <div class="shop-foot">
-      <span class="shop-price">🪙 {{coins .Cost}}</span>
-      {{if .Owned}}<span class="muted">已拥有</span>{{else}}<form method="post" action="/shop/buy" class="inline-form" data-confirm="确定花费硬币购买吗？">
-        <input type="hidden" name="_csrf" value="{{$.csrf}}"><input type="hidden" name="id" value="{{.ID}}">
-        <button class="btn btn-primary" type="submit">购买</button></form>{{end}}
-    </div>
-    {{if .Badge}}<p class="muted">购买后获得徽章「{{.Badge}}」</p>{{end}}
-  </div>
-  {{else}}<p class="empty card">商城暂未上架物品</p>{{end}}
-</div>
-{{end}}
-
 {{/* ============ 校际榜 ============ */}}
 {{define "pg_schools"}}
 <h1 class="page-title">校际榜</h1>
@@ -952,5 +968,104 @@
   <h2>邮件提醒设置</h2>
   {{if .ok}}<p>已关闭新帖邮件与评论邮件提醒。你仍可登录后在个人设置中重新开启。</p>{{else}}<p>退订链接无效或已过期。请登录后到个人设置 → 通知偏好中关闭邮件提醒。</p>{{end}}
   <p class="auth-alt"><a href="/">返回首页</a></p>
+</div>
+{{end}}
+
+{{/* ============ 独立设置页 ============ */}}
+{{define "pg_settings"}}
+<div class="settings-page card" id="prefs-page">
+  <div class="settings-head">
+    <h2 class="settings-title">设置</h2>
+    <a class="btn btn-ghost" href="/u/{{.owner.ID}}">返回个人主页</a>
+  </div>
+  <p class="muted">外观修改后立即生效，并自动保存到你的账号。</p>
+
+  <div class="prefs-group">
+    <span class="prefs-label">账号资料</span>
+    <div class="prefs-actions">
+      <a class="btn btn-ghost" href="/u/{{.owner.ID}}#card">编辑名片</a>
+      <a class="btn btn-ghost" href="/u/{{.owner.ID}}#avatar">更换头像</a>
+    </div>
+    <p class="muted">点击后会在个人主页打开对应的编辑窗口。</p>
+  </div>
+
+  <form class="prefs-group" method="post" action="/profile/password">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <input type="hidden" name="username" value="{{.owner.Username}}" autocomplete="username">
+    <span class="prefs-label">修改密码</span>
+    <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
+    <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+    <label>确认新密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+    <button class="btn btn-ghost" type="submit">保存新密码</button>
+    <p class="muted">修改后其它设备上的登录会立即失效。</p>
+  </form>
+
+  <form class="prefs-group" method="post" action="/profile/school">
+    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    <span class="prefs-label">学校 / 校园认证</span>
+    <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核">
+    <button class="btn btn-ghost" type="submit">保存学校</button>
+    <p class="muted">认证用户会出现在校际榜并显示校园认证徽章。</p>
+  </form>
+
+  <div class="prefs-group">
+    <span class="prefs-label">通知偏好</span>
+    <label class="check-row"><input type="checkbox" id="pref-email-post" {{if eq .prefs.EmailNewPost 1}}checked{{end}}> 新帖邮件提醒</label>
+    <label class="check-row"><input type="checkbox" id="pref-email-comment" {{if eq .prefs.EmailComment 1}}checked{{end}}> 评论 / @提醒邮件</label>
+    <label>界面语言
+      <select id="pref-lang">
+        <option value="zh" {{if eq .prefs.Lang "zh"}}selected{{end}}>中文</option>
+        <option value="en" {{if eq .prefs.Lang "en"}}selected{{end}}>English</option>
+      </select>
+    </label>
+    <button class="btn btn-ghost" type="button" id="notify-enable">开启浏览器通知</button>
+    <p class="muted" id="notify-status"></p>
+  </div>
+
+  <div class="prefs-group">
+    <span class="prefs-label">主题</span>
+    <div class="prefs-options" data-group="theme">
+      <button type="button" data-value="light">浅色</button>
+      <button type="button" data-value="dark">深色</button>
+      <button type="button" data-value="auto">跟随系统</button>
+      <button type="button" data-value="sakura">樱花</button>
+      <button type="button" data-value="mint">薄荷</button>
+      <button type="button" data-value="ocean">海洋</button>
+      <button type="button" data-value="violet">紫罗兰</button>
+      <button type="button" data-value="sunset">暖阳</button>
+    </div>
+  </div>
+
+  <div class="prefs-group">
+    <span class="prefs-label">个人背景图</span>
+    <p class="muted">仅自己可见，不会共享给其他用户；未设置时使用站点背景。</p>
+    {{if .prefs.Bg}}
+    <div class="prefs-bg-preview" id="prefs-bg-preview" style="background-image:url('/api/v1/me/background?v={{.prefs.Bg}}')"></div>
+    {{else}}
+    <div class="prefs-bg-preview is-empty" id="prefs-bg-preview"><span>未设置</span></div>
+    {{end}}
+    <div class="prefs-actions">
+      <button class="btn btn-ghost" type="button" id="prefs-bg-pick">上传背景图</button>
+      <button class="btn btn-ghost" type="button" id="prefs-bg-reset" {{if not .prefs.Bg}}hidden{{end}}>恢复站点背景</button>
+    </div>
+    <input type="file" id="prefs-bg-input" accept="image/jpeg,image/png,image/webp" hidden>
+    <p class="muted" id="prefs-bg-status"></p>
+  </div>
+
+  <div class="prefs-group">
+    <span class="prefs-label">每行帖子数</span>
+    <div class="prefs-options" data-group="columns">
+      <button type="button" data-value="1">1 列</button>
+      <button type="button" data-value="2">2 列</button>
+      <button type="button" data-value="3">3 列</button>
+    </div>
+  </div>
+
+  <div class="prefs-group">
+    <span class="prefs-label">字体大小 <b id="prefs-font-value">{{.prefs.FontScale}}%</b></span>
+    <input type="range" id="prefs-font" min="80" max="140" step="1" value="{{.prefs.FontScale}}" aria-label="字体大小">
+  </div>
+
+  <p class="prefs-status muted" id="prefs-status">设置会自动保存</p>
 </div>
 {{end}}

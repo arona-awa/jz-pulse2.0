@@ -1,0 +1,87 @@
+/* Liquid Glass (ported from rdev/liquid-glass-react, MIT) — sitewide enhancement.
+   The JS creates .lg-layer > .lg-warp + .lg-shine inside each .lg-host element.
+   Host backgrounds are made transparent so the refracted backdrop is visible. */
+
+.lg-host.lg-host.lg-host.lg-host {
+  position: relative;
+  isolation: isolate;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.lg-host > .lg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+}
+
+html[data-clv-theme="dark"] .lg-host > .lg-layer {
+  background: rgba(16, 21, 29, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-clv-theme="auto"] .lg-host > .lg-layer {
+    background: rgba(16, 21, 29, 0.62);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+}
+
+.lg-host > .lg-layer > .lg-warp {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--lg-blur, 11px)) saturate(var(--lg-sat, 155%));
+  backdrop-filter: blur(var(--lg-blur, 11px)) saturate(var(--lg-sat, 155%));
+  filter: none;
+  opacity: 1;
+}
+
+/* The refracted layer is only shown on photo-backed dark surfaces, at reduced
+   opacity so text and images keep full contrast. */
+html[data-clv-theme="dark"] .lg-host > .lg-layer > .lg-warp {
+  filter: url(#clv-lg-filter);
+  opacity: 0.36;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-clv-theme="auto"] .lg-host > .lg-layer > .lg-warp {
+    filter: url(#clv-lg-filter);
+    opacity: 0.36;
+  }
+}
+
+.lg-host > .lg-layer > .lg-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.72;
+  background: linear-gradient(
+    var(--lg-angle, 135deg),
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, var(--lg-a, 0.12)) 30%,
+    rgba(255, 255, 255, var(--lg-b, 0.34)) 58%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: background 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-host > .lg-layer > .lg-shine {
+    transition: none;
+  }
+}

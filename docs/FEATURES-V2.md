@@ -9,18 +9,18 @@
 - `@昵称` 提醒：评论内容中的 `@用户名` 会给对方写入 `mention` 事件。
 - 前台详情页支持「加载更早评论」与「回复」按钮。
 
-## 2. 关注 / 收藏 / 热榜 / 搜索
+## 2. 关注 / 收藏 / 搜索
 
 | 能力 | 接口 |
 | --- | --- |
 | 关注/取关 | `POST /api/v1/users/{id}/follow` |
 | 收藏/取消 | `POST /api/v1/posts/{id}/favorite` |
 | 我的收藏 | `GET /favorites` |
-| 热榜 | `GET /hot`、`GET /api/v1/posts?sort=hot` |
 | 搜索 | `GET /search?q=`、`GET /api/v1/search?q=` |
-| 树洞 / 专题 | `GET /treehole`、`GET /topic/{name}` |
+| 专题 | `GET /topic/{name}` |
 
-热榜分数：`点赞×3 + 评论×2 + 投币×5 + 近 7 天新帖加权`。
+- 话题按帖子热度降序排列（同热度按 ID 升序）；首页首屏展示热度前 10 的话题，当前话题始终保留。
+- 帖子编辑：`GET/POST /post/{id}/edit` 支持修改内容与话题，并可勾选删除旧图片/视频或追加新图片。
 
 ## 3. 私信
 
@@ -29,12 +29,10 @@
 - 发送：`POST /messages/{用户ID}`（登录、CSRF、每分钟 30 条限流）
 - 私信会写入 `message` 事件，供 Android 客户端与浏览器通知使用。
 
-## 4. 任务 / 徽章 / 商城
+## 4. 任务 / 徽章
 
 - 任务中心：`GET /tasks`（每日登录、发帖、点赞、评论）
-- 徽章墙：等级、校园认证、活跃创作者、人气作者 + 商城徽章
-- 商城：`GET /shop`、`POST /shop/buy`（扣除硬币、写入用户徽章）
-- 后台商城管理：`/admin/shop`
+- 徽章墙：等级、校园认证、活跃创作者、人气作者 + 用户徽章
 
 ## 5. 校园认证 / 校际榜 / 投票
 
@@ -52,6 +50,8 @@
 - 分享海报：`GET /post/{id}/poster.svg`
 - Open Graph 元信息自动注入帖子详情页。
 - 用户可在个人设置切换 `中文 / English (beta)`，导航与登录注册等核心文案会切换。
+- 独立设置页：`GET /settings`（未登录跳转登录）；个人背景：`GET /api/v1/me/background`、`POST /api/v1/me/background`、`POST /api/v1/me/background/delete`。背景仅登录用户可设、仅本人可见，保存在私有目录 `data/userbg/`。
+- 未登录访客固定浅色主题且不显示站点背景；登录用户优先使用个人背景，否则回退后台全站背景。
 
 ## 7. 后台内容中枢
 
@@ -59,13 +59,12 @@
 | --- | --- |
 | `/admin/comments` 评论管理 | posts |
 | `/admin/chat` 聊天管理 | posts |
-| `/admin/food` 必吃榜管理 | posts |
+| `/admin/food` 必吃榜管理（含 `/admin/food/edit`、`/admin/food/update` 编辑店铺） | posts |
 | `/admin/bans` 封禁管理（期限/解除） | users |
 | `/admin/audit` 审计日志 | admins |
 | `/admin/backup` 备份恢复 | 仅超级管理员（备份含会话密钥） |
 | `/admin/migrate` 旧版迁移 | 仅超级管理员 |
 | `/admin/update` 一键更新 | 仅超级管理员 |
-| `/admin/shop` 商城管理 | settings |
 
 插件上传/安装/启用、应用型插件重载与配置同样仅限超级管理员。
 关键管理操作会写入 `audit_logs`。
@@ -83,6 +82,7 @@
 ## 9. 媒体与 CDN
 
 - 上传媒体写入 `media_uploads` 归属表；API 发帖只能挂载当前账号上传且未绑定的媒体。
+- 帖子编辑支持媒体增删：`del_media` 删除已挂载媒体（同步清理 `media_uploads` 与文件），`images` 追加新图片（最多 15 个）。
 - 后台可配置 `cdn_base`，`/uploads/` 请求自动 301 到 CDN。
 - 后台可开启视频转码：服务器安装 `ffmpeg` 后，上传视频转为 720p H.264 MP4。
 

@@ -1,4 +1,4 @@
-// 社区增强功能：关注、收藏、热榜、搜索、树洞、私信、学校榜、任务、徽章与商城。
+// 社区增强功能：关注、收藏、搜索、私信、学校榜、任务与徽章。
 package handlers
 
 import (
@@ -124,56 +124,7 @@ func MyFavoritesPage(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_favorites", map[string]any{"posts": cards})
 }
 
-// ---------- 热榜 / 搜索 ----------
-
-// hotCache 缓存热榜 ID 列表：排序表达式无法走索引，每次请求都全表排序
-// 会被匿名请求放大成数据库 CPU DoS。60 秒内复用同一份前 50 名。
-var hotCache struct {
-	sync.Mutex
-	ids []int64
-	exp time.Time
-}
-
-// hotIDs 返回热榜前 limit 个帖子 ID（带 60 秒进程内缓存）。
-func hotIDs(limit int) []int64 {
-	hotCache.Lock()
-	defer hotCache.Unlock()
-	if hotCache.ids == nil || time.Now().After(hotCache.exp) {
-		recent := time.Now().Add(-7 * 24 * time.Hour).UTC().Format(time.RFC3339)
-		rows, err := database.DB.Query(`
-			SELECT id FROM posts
-			WHERE status=1
-			ORDER BY (IFNULL(like_count,0)*3 + IFNULL(comment_count,0)*2 + IFNULL(coin_count,0)*5
-			          + CASE WHEN created_at>=? THEN 10 ELSE 0 END) DESC, id DESC
-			LIMIT 50`, recent)
-		if err == nil {
-			ids := make([]int64, 0, 50)
-			for rows.Next() {
-				var id int64
-				if rows.Scan(&id) == nil {
-					ids = append(ids, id)
-				}
-			}
-			rows.Close()
-			hotCache.ids = ids
-		} else if hotCache.ids == nil {
-			hotCache.ids = []int64{}
-		}
-		hotCache.exp = time.Now().Add(time.Minute)
-	}
-	if limit > len(hotCache.ids) {
-		limit = len(hotCache.ids)
-	}
-	return append([]int64(nil), hotCache.ids[:limit]...)
-}
-
-// hotCards 按互动热度排序（近 7 天新帖加权）。
-func hotCards(limit int) []Card {
-	if limit <= 0 || limit > 50 {
-		limit = 20
-	}
-	return cardsByIDs(hotIDs(limit))
-}
+// ---------- 搜索 ----------
 
 // escapeLike 使用 '!' 作为 LIKE 转义符：MySQL 的字符串字面量会把反斜杠
 // 当作转义符（ESCAPE '\' 甚至会语法错误），'!' 在 SQLite/MySQL 行为一致。
@@ -282,14 +233,6 @@ func APISearch(w http.ResponseWriter, r *http.Request) {
 	okJSON(w, map[string]any{"posts": filterVisibleCards(cardsByIDs(ids)), "total": total})
 }
 
-// TreeHolePage 树洞频道（复用首页瀑布流，限定话题）。
-func TreeHolePage(w http.ResponseWriter, r *http.Request) {
-	ensureTopic("树洞")
-	Render(w, r, "layout.html", "pg_index", map[string]any{
-		"topics": listTopics(), "topic": "树洞", "treehole": true,
-	})
-}
-
 // TopicPage 话题/节日专题页（可分享的独立 URL）。
 func TopicPage(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.PathValue("name"))
@@ -297,15 +240,9 @@ func TopicPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusFound)
 		return
 	}
+	topics, topicsTop := topicsForIndex(name)
 	Render(w, r, "layout.html", "pg_index", map[string]any{
-		"topics": listTopics(), "topic": name,
-	})
-}
-
-// HotPage 热榜页（复用首页瀑布流，前端按 sort=hot 拉取）。
-func HotPage(w http.ResponseWriter, r *http.Request) {
-	Render(w, r, "layout.html", "pg_index", map[string]any{
-		"topics": listTopics(), "topic": r.URL.Query().Get("topic"), "sort": "hot",
+		"topics": topics, "topicsTop": topicsTop, "topic": name,
 	})
 }
 
@@ -581,7 +518,7 @@ func SchoolsPage(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_schools", map[string]any{"schools": list})
 }
 
-// ---------- 任务中心 / 徽章 / 商城 ----------
+// ---------- 任务中心 / 徽章 ----------
 
 // TaskItem 任务中心条目
 type TaskItem struct {
@@ -612,15 +549,15 @@ func TasksPage(w http.ResponseWriter, r *http.Request) {
 	tasks := []TaskItem{
 		{Name: "每日登录", Desc: "今天登录站点即可获得经验", Done: loginDay == today, Reward: "+5 经验", Link: "/"},
 		{Name: "发布一条帖子", Desc: "分享今天的心情或故事", Done: postDay == today, Reward: "+10 经验", Link: "/compose"},
-		{Name: "给喜欢的帖子点赞", Desc: "点赞 3 条帖子", Done: likeDay == today && likeCount >= 3, Reward: "+3 经验", Link: "/hot"},
-		{Name: "参与评论", Desc: "在任意帖子下留下评论", Done: todayComments > 0, Reward: "+5 经验", Link: "/hot"},
+		{Name: "给喜欢的帖子点赞", Desc: "点赞 3 条帖子", Done: likeDay == today && likeCount >= 3, Reward: "+3 经验", Link: "/"},
+		{Name: "参与评论", Desc: "在任意帖子下留下评论", Done: todayComments > 0, Reward: "+5 经验", Link: "/"},
 	}
 	Render(w, r, "layout.html", "pg_tasks", map[string]any{
 		"tasks": tasks, "todayPosts": todayPosts, "todayComments": todayComments,
 	})
 }
 
-// DisplayUserBadges 计算用户徽章墙（等级/认证/活跃/人气 + 商城徽章）。
+// DisplayUserBadges 计算用户徽章墙（等级/认证/活跃/人气 + 用户徽章）。
 func DisplayUserBadges(u *models.User) []string {
 	if u == nil {
 		return nil
@@ -642,111 +579,4 @@ func DisplayUserBadges(u *models.User) []string {
 		built = append(built, "人气作者")
 	}
 	return models.MergeBadges(built, models.ParseBadges(u.BadgesRaw))
-}
-
-// ShopPage 硬币商城。
-func ShopPage(w http.ResponseWriter, r *http.Request) {
-	u := CurrentUser(r)
-	if u == nil {
-		http.Redirect(w, r, "/login?next=/shop", http.StatusFound)
-		return
-	}
-	// 购买状态放进主查询，绝不能在 rows.Next() 循环内再查数据库：
-	// SQLite 只有 4 条连接，循环内查询会耗尽连接池并造成全站死锁。
-	rows, err := database.DB.Query(
-		`SELECT s.id,s.name,IFNULL(s.description,''),s.cost_tenths,IFNULL(s.badge,''),
-		        (SELECT COUNT(1) FROM shop_purchases p WHERE p.user_id=? AND p.item_id=s.id)
-		 FROM shop_items s WHERE s.enabled=1 ORDER BY s.cost_tenths, s.id`, u.ID)
-	type item struct {
-		ID    int64
-		Name  string
-		Desc  string
-		Cost  int
-		Badge string
-		Owned bool
-	}
-	var items []item
-	if err == nil {
-		for rows.Next() {
-			var it item
-			var owned int64
-			if rows.Scan(&it.ID, &it.Name, &it.Desc, &it.Cost, &it.Badge, &owned) == nil {
-				it.Owned = owned > 0
-				items = append(items, it)
-			}
-		}
-		rows.Close()
-	}
-	Render(w, r, "layout.html", "pg_shop", map[string]any{
-		"items": items, "balance": models.FormatCoins(u.CoinTenths), "badges": DisplayUserBadges(u),
-		"msg": r.URL.Query().Get("msg"),
-	})
-}
-
-// ShopBuy 购买商城物品（扣除硬币并写入徽章）。
-func ShopBuy(w http.ResponseWriter, r *http.Request) {
-	u := CurrentUser(r)
-	if u == nil {
-		http.Redirect(w, r, "/login?next=/shop", http.StatusFound)
-		return
-	}
-	id := formInt64(r, "id")
-	if id <= 0 {
-		http.Error(w, "物品不存在", http.StatusNotFound)
-		return
-	}
-	var name, badge string
-	var cost int
-	if err := database.DB.QueryRow(
-		"SELECT name,IFNULL(badge,''),cost_tenths FROM shop_items WHERE id=? AND enabled=1", id).
-		Scan(&name, &badge, &cost); err != nil || cost <= 0 {
-		http.Error(w, "物品不存在或已下架", http.StatusNotFound)
-		return
-	}
-	if models.QueryInt("SELECT COUNT(1) FROM shop_purchases WHERE user_id=? AND item_id=?", u.ID, id) > 0 {
-		http.Redirect(w, r, "/shop?msg="+urlQueryEscape("你已经拥有该物品"), http.StatusSeeOther)
-		return
-	}
-	tx, err := database.DB.Begin()
-	if err != nil {
-		http.Error(w, "购买失败", http.StatusInternalServerError)
-		return
-	}
-	defer tx.Rollback()
-	// 先原子占用购买记录再扣款：唯一索引 (user_id,item_id) 让并发请求只有
-	// 一个能插入成功，失败方回滚且不会重复扣币。
-	claim, err := tx.Exec(
-		`INSERT INTO shop_purchases(user_id,item_id,cost_tenths,created_at)
-		 SELECT ?,?,?,? WHERE NOT EXISTS (
-		   SELECT 1 FROM shop_purchases WHERE user_id=? AND item_id=?)`,
-		u.ID, id, cost, models.Now(), u.ID, id)
-	if err != nil {
-		http.Redirect(w, r, "/shop?msg="+urlQueryEscape("你已经拥有该物品"), http.StatusSeeOther)
-		return
-	}
-	if n, _ := claim.RowsAffected(); n == 0 {
-		http.Redirect(w, r, "/shop?msg="+urlQueryEscape("你已经拥有该物品"), http.StatusSeeOther)
-		return
-	}
-	res, err := tx.Exec(
-		"UPDATE users SET coin_tenths=coin_tenths-? WHERE id=? AND IFNULL(coin_tenths,0)>=?", cost, u.ID, cost)
-	if err != nil {
-		http.Error(w, "购买失败", http.StatusInternalServerError)
-		return
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		http.Redirect(w, r, "/shop?msg="+urlQueryEscape("硬币不足，先去互动赚取吧"), http.StatusSeeOther)
-		return
-	}
-	if badge != "" {
-		var raw string
-		_ = tx.QueryRow("SELECT IFNULL(badges,'') FROM users WHERE id=?", u.ID).Scan(&raw)
-		list := models.MergeBadges(models.ParseBadges(raw), []string{badge})
-		_, _ = tx.Exec("UPDATE users SET badges=? WHERE id=?", models.BadgesJSON(list), u.ID)
-	}
-	if err := tx.Commit(); err != nil {
-		http.Error(w, "购买失败", http.StatusInternalServerError)
-		return
-	}
-	http.Redirect(w, r, "/shop?msg="+urlQueryEscape("购买成功："+name), http.StatusSeeOther)
 }

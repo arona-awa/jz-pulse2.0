@@ -350,6 +350,9 @@ type Prefs struct {
 	EmailNewPost int    `json:"email_new_post"`
 	EmailComment int    `json:"email_comment"`
 	Lang         string `json:"lang"` // zh | en
+	// Bg 个人背景版本号（纯数字）；空字符串表示使用站点背景。
+	// 图片本身存放在 data/userbg/ 下，仅通过鉴权接口读取，不进入公开 uploads。
+	Bg string `json:"bg"`
 }
 
 // DefaultPrefs 未登录/未设置时的默认值
@@ -379,6 +382,18 @@ func (p Prefs) Normalize() Prefs {
 	if p.Lang != "en" && p.Lang != "zh" {
 		p.Lang = "zh"
 	}
+	// 背景版本号只允许纯数字，避免把任意字符串拼进 CSS url()。
+	if p.Bg != "" {
+		ok := len(p.Bg) <= 20
+		for i := 0; ok && i < len(p.Bg); i++ {
+			if p.Bg[i] < '0' || p.Bg[i] > '9' {
+				ok = false
+			}
+		}
+		if !ok {
+			p.Bg = ""
+		}
+	}
 	return p
 }
 
@@ -389,8 +404,8 @@ func GetPrefs(uid int64) Prefs {
 		return p
 	}
 	err := database.DB.QueryRow(
-		"SELECT theme,cols,font_scale,IFNULL(email_new_post,1),IFNULL(email_comment,1),IFNULL(lang,'zh') FROM user_prefs WHERE user_id=?", uid,
-	).Scan(&p.Theme, &p.Columns, &p.FontScale, &p.EmailNewPost, &p.EmailComment, &p.Lang)
+		"SELECT theme,cols,font_scale,IFNULL(email_new_post,1),IFNULL(email_comment,1),IFNULL(lang,'zh'),IFNULL(bg,'') FROM user_prefs WHERE user_id=?", uid,
+	).Scan(&p.Theme, &p.Columns, &p.FontScale, &p.EmailNewPost, &p.EmailComment, &p.Lang, &p.Bg)
 	if err != nil {
 		return DefaultPrefs()
 	}
@@ -403,17 +418,17 @@ func SavePrefs(uid int64, p Prefs) error {
 		return nil
 	}
 	p = p.Normalize()
-	q := `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,updated_at) VALUES(?,?,?,?,?,?,?,?)
+	q := `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,bg,updated_at) VALUES(?,?,?,?,?,?,?,?,?)
 ON CONFLICT(user_id) DO UPDATE SET theme=excluded.theme, cols=excluded.cols,
 font_scale=excluded.font_scale, email_new_post=excluded.email_new_post,
-email_comment=excluded.email_comment, lang=excluded.lang, updated_at=excluded.updated_at`
+email_comment=excluded.email_comment, lang=excluded.lang, bg=excluded.bg, updated_at=excluded.updated_at`
 	if database.Driver == "mysql" {
-		q = `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,updated_at) VALUES(?,?,?,?,?,?,?,?)
+		q = `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,bg,updated_at) VALUES(?,?,?,?,?,?,?,?,?)
 ON DUPLICATE KEY UPDATE theme=VALUES(theme), cols=VALUES(cols), font_scale=VALUES(font_scale),
-email_new_post=VALUES(email_new_post), email_comment=VALUES(email_comment), lang=VALUES(lang), updated_at=VALUES(updated_at)`
+email_new_post=VALUES(email_new_post), email_comment=VALUES(email_comment), lang=VALUES(lang), bg=VALUES(bg), updated_at=VALUES(updated_at)`
 	}
 	_, err := database.DB.Exec(q, uid, p.Theme, p.Columns, p.FontScale,
-		p.EmailNewPost, p.EmailComment, p.Lang, Now())
+		p.EmailNewPost, p.EmailComment, p.Lang, p.Bg, Now())
 	return err
 }
 

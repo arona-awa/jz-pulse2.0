@@ -1,5 +1,5 @@
 {{define "admin_layout.html"}}<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-clv-theme="light" data-clv-cz-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,8 +39,6 @@
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 8.5a3 3 0 1 1 0 6M18 20c0-2 .8-3.8 2-5"/></svg>用户管理</a>{{end}}
     {{if .admin.HasPerm "users"}}<a href="/admin/bans" class="{{if eq .Page "pg_admin_bans"}}active{{end}}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>封禁管理</a>{{end}}
-    {{if .admin.HasPerm "settings"}}<a href="/admin/shop" class="{{if eq .Page "pg_admin_shop"}}active{{end}}">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.3 11h11l2-8H6"/></svg>商城管理</a>{{end}}
     {{if .admin.HasPerm "admins"}}<a href="/admin/admins" class="{{if eq .Page "pg_admin_admins"}}active{{end}}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>管理员管理</a>{{end}}
     {{if .admin.HasPerm "notices"}}<a href="/admin/notices" class="{{if eq .Page "pg_admin_notices"}}active{{end}}">
