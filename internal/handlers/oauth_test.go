@@ -82,7 +82,11 @@ func TestOAuthSealOpenAndExpiry(t *testing.T) {
 	if _, ok := verifyOAuthState(sealed, st.State, "wx"); ok {
 		t.Fatal("type 不一致不应通过")
 	}
-	tampered := sealed[:len(sealed)-1] + "0"
+	repl := "0"
+	if strings.HasSuffix(sealed, "0") {
+		repl = "1"
+	}
+	tampered := sealed[:len(sealed)-1] + repl
 	if oauthOpen("state", tampered, &got) {
 		t.Fatal("篡改签名不应通过")
 	}
@@ -628,8 +632,8 @@ func TestOAuthPickLoginURL(t *testing.T) {
 		androidUA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 		iphoneUA  = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
 		ipadUA    = "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
-		appUA     = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/100.0.0.0 Mobile Safari/537.36 JZPulseApp/1.0.3"
-		appOnlyUA = "JZPulseApp/1.0.3"
+		appUA     = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/100.0.0.0 Mobile Safari/537.36 JZPulseApp/1.0.4"
+		appOnlyUA = "JZPulseApp/1.0.4"
 		urlV      = "https://login.mapay.cn/jump.php?client=0"
 		qrV       = "https://login.mapay.cn/jump.php?client=1"
 	)
@@ -712,7 +716,7 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 		desktopUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 		androidUA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 		iphoneUA  = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
-		appUA     = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/100.0.0.0 Mobile Safari/537.36 JZPulseApp/1.0.3"
+		appUA     = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/100.0.0.0 Mobile Safari/537.36 JZPulseApp/1.0.4"
 	)
 
 	loginLoc := func(providerType, ua string) string {

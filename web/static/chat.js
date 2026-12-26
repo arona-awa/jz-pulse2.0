@@ -220,7 +220,7 @@
       unread = 0;
       hideJump();
     }
-  });
+  }, { passive: true });
 
   // 图片加载完成后若仍停留在底部，保持贴底
   list.addEventListener('load', function (e) {

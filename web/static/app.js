@@ -725,7 +725,7 @@
       io.observe(sentinel);
     } else {
       // 兜底：滚动监听（首屏内容不足时同样需要主动续加载）
-      window.addEventListener('scroll', function () { if (nearBottom()) load(); });
+      window.addEventListener('scroll', function () { if (nearBottom()) load(); }, { passive: true });
     }
     load();
   }
@@ -1813,8 +1813,22 @@
     });
 
     // 拖拽移动
+    var dragRaf = 0, dragX = 0, dragY = 0, dragPending = false;
+    function applyDrag() {
+      dragRaf = 0;
+      if (!dragging || !img || !dragPending) return;
+      dragPending = false;
+      var rect = stage.getBoundingClientRect();
+      var k = VIEW / Math.max(1, rect.width);
+      ox = startOx + (dragX - startX) * k;
+      oy = startOy + (dragY - startY) * k;
+      clamp();
+      draw();
+    }
     stage.addEventListener('pointerdown', function (ev) {
       if (!img) return;
+      if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+      dragPending = false;
       dragging = true;
       stage.classList.add('dragging');
       startX = ev.clientX; startY = ev.clientY;
@@ -1826,15 +1840,14 @@
     });
     stage.addEventListener('pointermove', function (ev) {
       if (!dragging || !img) return;
-      var rect = stage.getBoundingClientRect();
-      var k = VIEW / Math.max(1, rect.width);
-      ox = startOx + (ev.clientX - startX) * k;
-      oy = startOy + (ev.clientY - startY) * k;
-      clamp();
-      draw();
-    });
+      dragX = ev.clientX; dragY = ev.clientY;
+      dragPending = true;
+      if (!dragRaf) dragRaf = requestAnimationFrame(applyDrag);
+    }, { passive: true });
     function endDrag() {
       if (!dragging) return;
+      if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+      if (dragPending) applyDrag();
       dragging = false;
       stage.classList.remove('dragging');
     }

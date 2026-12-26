@@ -2301,7 +2301,8 @@ body.guest-plain .site-bg{display:none !important}
   background-image:linear-gradient(135deg,var(--clv-accent),var(--clv-accent-2));
   box-shadow:0 4px 12px -4px color-mix(in srgb, var(--clv-accent) 55%, transparent);
   z-index:0;pointer-events:none;opacity:1;
-  transition:left .35s cubic-bezier(.4,.1,.2,1),width .35s cubic-bezier(.4,.1,.2,1);
+  transition:transform .35s cubic-bezier(.4,.1,.2,1),width .35s cubic-bezier(.4,.1,.2,1);
+  will-change:transform;
 }
 .capsule-item{
   position:relative;z-index:1;flex:0 0 auto;
@@ -2530,7 +2531,7 @@ html .admin-body select, html .admin-body textarea {
 html .admin-body .table th { background: #f6f7fb !important; color: #23262f !important; }
 
 /* 4. 胶囊滑块：更顺滑的跨页滑动 */
-.capsule-indicator { transition: left .42s cubic-bezier(.32,.72,.28,1), width .42s cubic-bezier(.32,.72,.28,1); }
+.capsule-indicator { transition: transform .42s cubic-bezier(.32,.72,.28,1), width .42s cubic-bezier(.32,.72,.28,1); }
 
 /* 5. 编辑帖子：现有媒体勾选删除网格 */
 .edit-media { margin: 12px 0; }

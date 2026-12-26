@@ -61,16 +61,30 @@
 
   function attachPointer(el) {
     if (reduce) return;
-    el.addEventListener('pointermove', function (e) {
+    var raf = 0, px = 0, py = 0, pending = false;
+    function apply() {
+      raf = 0;
+      if (!pending) return;
+      pending = false;
       var r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      var x = (e.clientX - (r.left + r.width / 2)) / r.width * 100;
-      var y = (e.clientY - (r.top + r.height / 2)) / r.height * 100;
+      var x = (px - (r.left + r.width / 2)) / r.width * 100;
+      var y = (py - (r.top + r.height / 2)) / r.height * 100;
       el.style.setProperty('--lg-angle', (135 + x * 1.2).toFixed(1) + 'deg');
       el.style.setProperty('--lg-a', (0.10 + Math.min(0.18, Math.abs(x) * 0.006)).toFixed(3));
       el.style.setProperty('--lg-b', (0.28 + Math.min(0.24, Math.abs(x) * 0.008)).toFixed(3));
+    }
+    el.addEventListener('pointermove', function (e) {
+      px = e.clientX;
+      py = e.clientY;
+      pending = true;
+      if (!raf) raf = requestAnimationFrame(apply);
     }, { passive: true });
     el.addEventListener('pointerleave', function () {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      pending = false;
+      px = 0;
+      py = 0;
       el.style.removeProperty('--lg-angle');
       el.style.removeProperty('--lg-a');
       el.style.removeProperty('--lg-b');

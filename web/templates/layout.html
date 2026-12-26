@@ -152,7 +152,7 @@ setTimeout(function () {
   function place(el, animate) {
     if (!el) return;
     ind.style.transition = animate ? '' : 'none';
-    ind.style.left = el.offsetLeft + 'px';
+    ind.style.transform = 'translate3d(' + el.offsetLeft + 'px, 0, 0)';
     ind.style.width = el.offsetWidth + 'px';
     if (!animate) {
       void ind.offsetWidth;
