@@ -108,8 +108,9 @@ func codeTryCount(key string) int {
 func LoginPage(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	Render(w, r, "layout.html", "pg_login", map[string]any{
-		"err":  r.URL.Query().Get("err"),
-		"next": r.URL.Query().Get("next"),
+		"err":          r.URL.Query().Get("err"),
+		"next":         r.URL.Query().Get("next"),
+		"oauthEnabled": oauthConfigured(),
 	})
 }
 
@@ -168,9 +169,10 @@ func Logout(w http.ResponseWriter, r *http.Request) {
 func RegisterPage(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	Render(w, r, "layout.html", "pg_register", map[string]any{
-		"err":      r.URL.Query().Get("err"),
-		"allow":    models.GetSetting("allow_register") == "1",
-		"needCode": models.GetSetting("smtp_host") != "",
+		"err":          r.URL.Query().Get("err"),
+		"allow":        models.GetSetting("allow_register") == "1",
+		"needCode":     models.GetSetting("smtp_host") != "",
+		"oauthEnabled": oauthConfigured(),
 	})
 }
 
@@ -222,7 +224,8 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		q("用户名已被占用")
 		return
 	}
-	// SMTP 已配置则强制校验验证码
+	// SMTP 已配置则强制校验验证码；验证通过才标记 email_verified=1。
+	emailVerified := 0
 	if models.GetSetting("smtp_host") != "" {
 		key := "vcode:" + email
 		var vid int64
@@ -247,6 +250,7 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		codeTryReset(key)
+		emailVerified = 1
 	}
 	hash := util.HashPassword(password)
 	if hash == "" {
@@ -255,8 +259,8 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	// 新用户注册即获得 30 经验；当天登录奖励视为已领取，避免重复 +5。
 	res, err := database.DB.Exec(
-		"INSERT INTO users(username,email,password,status,exp,exp_login_day,created_at) VALUES(?,?,?,1,30,?,?)",
-		username, email, hash, models.Today(), models.Now())
+		"INSERT INTO users(username,email,password,status,exp,exp_login_day,email_verified,created_at) VALUES(?,?,?,1,30,?,?,?)",
+		username, email, hash, models.Today(), emailVerified, models.Now())
 	if err != nil {
 		q("注册失败，请稍后重试")
 		return

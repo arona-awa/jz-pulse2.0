@@ -2702,3 +2702,96 @@ html .admin-body .table th { background: #f6f7fb !important; color: #23262f !imp
   .help-doc-top { margin-bottom: 12px; }
 }
 
+/* ===================================================================
+   QQ / 微信聚合登录与账号绑定
+   =================================================================== */
+
+/* 登录 / 注册：第三方登录入口（白字配深色品牌底，浅色与深色主题对比度均 ≥4.5） */
+.oauth-divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 0 10px; color: var(--clv-muted); font-size: 12px;
+}
+.oauth-divider::before, .oauth-divider::after {
+  content: ""; flex: 1; height: 1px; background: var(--clv-border);
+}
+.oauth-buttons { display: flex; flex-direction: column; gap: 8px; }
+.oauth-btn { width: 100%; font-weight: 600; border-color: transparent; }
+.oauth-btn.oauth-qq { background: #0077b3; color: #fff; }
+.oauth-btn.oauth-qq:hover { background: #006494; filter: none; }
+.oauth-btn.oauth-wx { background: #067a43; color: #fff; }
+.oauth-btn.oauth-wx:hover { background: #056436; filter: none; }
+.oauth-hint { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; }
+.oauth-welcome { margin: 0 0 6px; }
+
+/* 个人主页：账号与绑定 */
+.account-card { padding: 16px 18px; }
+.account-card h3 { margin: 0 0 4px; }
+.account-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 4px 0 10px;
+}
+.account-label { color: var(--clv-muted); font-size: 13px; flex: none; }
+.account-value { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.account-email { font-weight: 600; overflow-wrap: anywhere; }
+.account-tip { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; }
+.status-badge {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; line-height: 1.7; white-space: nowrap;
+  background: var(--clv-border); color: var(--clv-text);
+}
+.status-badge.ok { background: #e6f6ee; color: #146c43; }
+.status-badge.warn { background: #fff1d6; color: #8a5a14; }
+.bind-form { margin: 4px 0 0; }
+.bind-form .code-row .btn { flex: none; white-space: nowrap; }
+#bind-email-status { min-height: 18px; margin: 8px 0 0; font-size: 12.5px; }
+#bind-email-status.is-ok { color: #146c43; }
+#bind-email-status.is-err { color: var(--clv-danger-text); }
+.bind-list { margin-top: 12px; padding-top: 2px; border-top: 1px solid var(--clv-border); }
+.bind-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding: 10px 0;
+}
+.bind-row + .bind-row { border-top: 1px dashed var(--clv-border); }
+.bind-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.oauth-brand {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 46px; padding: 2px 8px; border-radius: 6px;
+  color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+}
+.oauth-brand.oauth-qq { background: #0077b3; }
+.oauth-brand.oauth-wx { background: #067a43; }
+.oauth-bind-btn { font-size: 13px; padding: 6px 12px; font-weight: 600; }
+.oauth-bind-btn.oauth-qq {
+  color: #075f8c;
+  border-color: color-mix(in srgb, #0077b3 40%, var(--clv-border));
+  background: color-mix(in srgb, #0077b3 8%, transparent);
+}
+.oauth-bind-btn.oauth-wx {
+  color: #06653a;
+  border-color: color-mix(in srgb, #067a43 40%, var(--clv-border));
+  background: color-mix(in srgb, #067a43 8%, transparent);
+}
+
+/* 深色模式：徽标、状态文字与绑定按钮使用浅色前景 */
+html[data-clv-theme="dark"] .status-badge.ok { background: rgba(110, 231, 168, .14); color: #6ee7a8; }
+html[data-clv-theme="dark"] .status-badge.warn { background: rgba(240, 179, 90, .14); color: #f0b35a; }
+html[data-clv-theme="dark"] #bind-email-status.is-ok { color: #6ee7a8; }
+html[data-clv-theme="dark"] .oauth-bind-btn.oauth-qq { color: #7dd3fc; }
+html[data-clv-theme="dark"] .oauth-bind-btn.oauth-wx { color: #6ee7a8; }
+html[data-clv-theme="dark"] .form-ok { color: #6ee7a8; background: rgba(110, 231, 168, .14); }
+@media (prefers-color-scheme: dark) {
+  html[data-clv-theme="auto"] .status-badge.ok { background: rgba(110, 231, 168, .14); color: #6ee7a8; }
+  html[data-clv-theme="auto"] .status-badge.warn { background: rgba(240, 179, 90, .14); color: #f0b35a; }
+  html[data-clv-theme="auto"] #bind-email-status.is-ok { color: #6ee7a8; }
+  html[data-clv-theme="auto"] .oauth-bind-btn.oauth-qq { color: #7dd3fc; }
+  html[data-clv-theme="auto"] .oauth-bind-btn.oauth-wx { color: #6ee7a8; }
+  html[data-clv-theme="auto"] .form-ok { color: #6ee7a8; background: rgba(110, 231, 168, .14); }
+}
+
+@media (max-width: 480px) {
+  .account-card { padding: 14px; }
+  .bind-form .code-row { flex-wrap: wrap; }
+  .bind-form .code-row .btn { width: 100%; }
+  .oauth-brand { min-width: 42px; }
+}
+

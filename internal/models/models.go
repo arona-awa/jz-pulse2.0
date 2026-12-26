@@ -26,6 +26,7 @@ type User struct {
 	BadgesRaw      string
 	School         string
 	SchoolVerified int
+	EmailVerified  int // 1 = 邮箱已通过验证码验证
 	CreatedAt      string
 }
 
@@ -257,8 +258,8 @@ func GetUserByID(id int64) *User {
 	}
 	u := &User{}
 	err := database.DB.QueryRow(
-		"SELECT id,username,email,password,IFNULL(avatar,''),status,IFNULL(exp,0),IFNULL(coin_tenths,0),IFNULL(session_version,0),IFNULL(badges,''),IFNULL(school,''),IFNULL(school_verified,0),IFNULL(created_at,'') FROM users WHERE id=?", id,
-	).Scan(&u.ID, &u.Username, &u.Email, &u.Password, &u.Avatar, &u.Status, &u.Exp, &u.CoinTenths, &u.SessionVersion, &u.BadgesRaw, &u.School, &u.SchoolVerified, &u.CreatedAt)
+		"SELECT id,username,email,password,IFNULL(avatar,''),status,IFNULL(exp,0),IFNULL(coin_tenths,0),IFNULL(session_version,0),IFNULL(badges,''),IFNULL(school,''),IFNULL(school_verified,0),IFNULL(email_verified,0),IFNULL(created_at,'') FROM users WHERE id=?", id,
+	).Scan(&u.ID, &u.Username, &u.Email, &u.Password, &u.Avatar, &u.Status, &u.Exp, &u.CoinTenths, &u.SessionVersion, &u.BadgesRaw, &u.School, &u.SchoolVerified, &u.EmailVerified, &u.CreatedAt)
 	if err != nil {
 		return nil
 	}

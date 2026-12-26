@@ -1933,6 +1933,75 @@
     });
   }
 
+  /* ---------------- 个人主页：绑定邮箱验证码 ---------------- */
+
+  function initBindEmail() {
+    var btn = document.getElementById('bind-email-send');
+    var input = document.getElementById('bind-email-input');
+    if (!btn || !input) return;
+    var status = document.getElementById('bind-email-status');
+    var original = btn.textContent || '发送验证码';
+    var timer = null;
+
+    function setStatus(msg, kind) {
+      if (!status) {
+        if (msg && kind === 'err') toast(msg);
+        return;
+      }
+      status.textContent = msg || '';
+      status.classList.remove('is-ok', 'is-err');
+      if (kind) status.classList.add('is-' + kind);
+    }
+
+    function startCooldown(seconds) {
+      var left = seconds;
+      btn.disabled = true;
+      btn.textContent = left + ' 秒后重发';
+      timer = setInterval(function () {
+        left--;
+        if (left <= 0) {
+          clearInterval(timer);
+          timer = null;
+          btn.disabled = false;
+          btn.textContent = original;
+          return;
+        }
+        btn.textContent = left + ' 秒后重发';
+      }, 1000);
+    }
+
+    btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      var email = (input.value || '').trim();
+      if (!email) {
+        setStatus('请先填写邮箱', 'err');
+        input.focus();
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setStatus('邮箱格式不正确，请检查后重试', 'err');
+        input.focus();
+        return;
+      }
+      btn.disabled = true;
+      setStatus('正在发送验证码…');
+      var fd = new FormData();
+      fd.append('email', email);
+      api('/profile/email/code', { method: 'POST', body: fd }).then(function (r) {
+        if (!r || !r.ok) {
+          setStatus((r && r.msg) || '发送失败', 'err');
+          btn.disabled = false;
+          return;
+        }
+        setStatus(r.msg || '验证码已发送，请查收邮箱', 'ok');
+        startCooldown(60);
+      }).catch(function () {
+        setStatus('发送失败，请检查网络后重试', 'err');
+        btn.disabled = false;
+      });
+    });
+  }
+
   /* ---------------- 安装向导 ---------------- */
 
   function initInstall() {
@@ -2444,6 +2513,7 @@
     initCommentForm();
     initCompose();
     initSendCode();
+    initBindEmail();
     initInstall();
     initPatrol();
     initAdmin();

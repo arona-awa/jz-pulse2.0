@@ -1096,8 +1096,9 @@ func SettingsPage(w http.ResponseWriter, r *http.Request) {
 	owner := *u
 	owner.Password = ""
 	Render(w, r, "layout.html", "pg_settings", map[string]any{
-		"owner": &owner,
-		"self":  true,
+		"owner":   &owner,
+		"self":    true,
+		"account": oauthAccountInfo(u),
 	})
 }
 
@@ -1148,11 +1149,18 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 	owner := *u
 	owner.Password = ""
 	owner.Email = ""
+	// 账号数据（邮箱/验证/第三方绑定）仅提供给本人主页，公开主页传空 map。
+	account := map[string]any{}
+	if isSelf {
+		account = oauthAccountInfo(u)
+	}
 	Render(w, r, "layout.html", "pg_profile", map[string]any{
 		"owner": &owner, "posts": posts,
 		"ownerLevel": models.LevelForExp(u.Exp),
 		"card":       models.GetCard(uid),
 		"self":       isSelf, "admin": a != nil,
+		"account":        account,
+		"accountNotice":  profileNotice(r.URL.Query().Get("ok")),
 		"following":      !isSelf && isFollowing(userIDOf(self), uid),
 		"followers":      followerCount(uid),
 		"followingCount": followingCount(uid),

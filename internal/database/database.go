@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS users (
 	coin_tip_day VARCHAR(10) DEFAULT '', coin_tip_exp {I} DEFAULT 0,
 	session_version {I} DEFAULT 0,
 	badges VARCHAR(512) DEFAULT '', school VARCHAR(80) DEFAULT '', school_verified {I} DEFAULT 0,
+	email_verified {I} DEFAULT 0,
 	created_at VARCHAR(40)
 );
 CREATE TABLE IF NOT EXISTS posts (
@@ -207,6 +208,12 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 CREATE TABLE IF NOT EXISTS rate_limits (
 	k VARCHAR(200) PRIMARY KEY, count {I} DEFAULT 0, reset VARCHAR(40)
 );
+CREATE TABLE IF NOT EXISTS oauth_identities (
+	id {PK}, user_id {I} NOT NULL, provider VARCHAR(16) NOT NULL,
+	social_uid VARCHAR(128) NOT NULL, nickname VARCHAR(128) DEFAULT '',
+	avatar VARCHAR(255) DEFAULT '', created_at VARCHAR(40),
+	UNIQUE(provider, social_uid), UNIQUE(user_id, provider)
+);
 `
 
 // Migrate 安装时自动建表并创建索引，可重复执行（幂等）
@@ -291,6 +298,17 @@ func Migrate() error {
 	} {
 		_, _ = DB.Exec(stmt)
 	}
+	// 历史账号：email_verified 列首次新增时视为已验证并回填。
+	// 仅在本次 ALTER 真正成功（列此前不存在）时执行，避免后续启动误标
+	// 无 SMTP 时注册的未验证账号，也避免每次启动重复回填。
+	emailVerifiedAlter := "ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0"
+	if Driver == "mysql" {
+		emailVerifiedAlter = "ALTER TABLE users ADD COLUMN email_verified INT DEFAULT 0"
+	}
+	if _, err := DB.Exec(emailVerifiedAlter); err == nil {
+		_, _ = DB.Exec("UPDATE users SET email_verified=1 WHERE email<>'' AND email NOT LIKE '%@oauth.local'")
+	}
+
 	// 商城功能已移除：清理旧库遗留表（幂等）
 	_, _ = DB.Exec("DROP TABLE IF EXISTS shop_purchases")
 	_, _ = DB.Exec("DROP TABLE IF EXISTS shop_items")

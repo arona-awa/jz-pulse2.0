@@ -316,6 +316,15 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /register", handlers.RegisterPage)
 	mux.HandleFunc("POST /register", handlers.RegisterSubmit)
 	mux.HandleFunc("POST /api/register-code", handlers.RegisterCode)
+	// 聚合登录（QQ/微信）：OAuth 登录、绑定与首次注册
+	mux.HandleFunc("GET /oauth/login", handlers.OAuthLogin)
+	mux.HandleFunc("GET /oauth/bind", handlers.OAuthBind)
+	mux.HandleFunc("GET /oauth/callback", handlers.OAuthCallback)
+	mux.HandleFunc("GET /oauth/complete", handlers.OAuthCompletePage)
+	mux.HandleFunc("POST /oauth/complete", handlers.OAuthCompleteSubmit)
+	// 个人主页邮箱绑定（验证码验证）
+	mux.HandleFunc("POST /profile/email/code", handlers.ProfileEmailCode)
+	mux.HandleFunc("POST /profile/email", handlers.ProfileEmailSave)
 	mux.HandleFunc("GET /forgot-password", handlers.ForgotPasswordPage)
 	mux.HandleFunc("POST /forgot-password", handlers.ForgotPasswordSubmit)
 	mux.HandleFunc("GET /reset-password", handlers.ResetPasswordPage)

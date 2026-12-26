@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " JZPulseApp/1.0.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " JZPulseApp/1.0.3");
 
         CookieManager.getInstance().setAcceptCookie(true);
 
@@ -246,6 +246,8 @@ public class MainActivity extends Activity {
             if (!SiteConfig.isSiteHost(uri.getHost())) return null;
 
             String path = uri.getPath() == null ? "/" : uri.getPath();
+            // OAuth 聚合登录/回调必须走 WebView 原生网络栈，保留 302 重定向与 Set-Cookie。
+            if (path.equals("/oauth") || path.startsWith("/oauth/")) return null;
             boolean api = path.startsWith("/api/");
             boolean mainFrame = request.isForMainFrame();
             boolean html = mainFrame || acceptsHtml(request);
@@ -340,6 +342,30 @@ public class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private static boolean isOAuthAppScheme(String scheme) {
+        return "weixin".equalsIgnoreCase(scheme)
+                || "mqq".equalsIgnoreCase(scheme)
+                || "mqqapi".equalsIgnoreCase(scheme)
+                || "mqqwpa".equalsIgnoreCase(scheme);
+    }
+
+    private void openOAuthApp(Uri uri, String scheme) {
+        if ("weixin".equalsIgnoreCase(scheme)) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                intent.setPackage("com.tencent.mm");
+                startActivity(intent);
+                return;
+            } catch (Exception ignored) {
+                // 未安装微信或包名不匹配时，退回系统解析重试。
+            }
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (Exception ignored) {
+        }
+    }
+
     private final class SiteWebViewClient extends WebViewClient {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -348,12 +374,27 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            Uri uri = request.getUrl();
-            if (uri != null && SiteConfig.isSiteHost(uri.getHost())) return false;
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, uri));
-            } catch (Exception ignored) {
+            Uri uri = request == null ? null : request.getUrl();
+            if (uri == null) return true;
+            String scheme = uri.getScheme();
+            boolean web = "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+            if (web) {
+                // 本站与 OAuth 第三方域名都留在 WebView 内加载，不交给外部浏览器。
+                if (SiteConfig.isSiteHost(uri.getHost()) || SiteConfig.isOAuthHost(uri.getHost())) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {
+                }
+                return true;
             }
+            // OAuth 页面用 weixin:// 等自定义 scheme 调起对应 App 授权。
+            if (isOAuthAppScheme(scheme)) {
+                openOAuthApp(uri, scheme);
+                return true;
+            }
+            // 其它非 http(s) scheme 一律不处理，避免打开外部浏览器或未知 Intent。
             return true;
         }
 

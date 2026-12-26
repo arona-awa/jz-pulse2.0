@@ -271,6 +271,13 @@
   <label>用户名<input type="text" name="username" required maxlength="20"></label>
   <label>密码<input type="password" name="password" required minlength="6"></label>
   <button class="btn btn-primary btn-block" type="submit">{{.T.Do "登录" "Log in"}}</button>
+  {{if .oauthEnabled}}
+  <div class="oauth-divider"><span>或使用第三方账号</span></div>
+  <div class="oauth-buttons">
+    <a class="btn oauth-btn oauth-qq" href="/oauth/login?type=qq&next={{urlquery .next}}">QQ 登录</a>
+    <a class="btn oauth-btn oauth-wx" href="/oauth/login?type=wx&next={{urlquery .next}}">微信登录</a>
+  </div>
+  {{end}}
   <p class="auth-alt"><a href="/forgot-password">{{.T.Do "忘记密码？" "Forgot password?"}}</a> · {{.T.Do "还没有账号？" "No account?"}} <a href="/register">{{.T.Do "立即注册" "Sign up"}}</a></p>
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
@@ -298,8 +305,33 @@
   {{else}}
   <p class="empty">本站已关闭注册</p>
   {{end}}
+  {{if .oauthEnabled}}
+  <div class="oauth-divider"><span>或使用第三方账号</span></div>
+  <div class="oauth-buttons">
+    <a class="btn oauth-btn oauth-qq" href="/oauth/login?type=qq">使用 QQ 注册</a>
+    <a class="btn oauth-btn oauth-wx" href="/oauth/login?type=wx">使用微信注册</a>
+  </div>
+  <p class="muted oauth-hint">首次使用 QQ / 微信登录后，需要设置本站用户名和密码（无需填写邮箱），之后可在个人主页绑定邮箱。</p>
+  {{end}}
   <p class="auth-alt">已有账号？<a href="/login">去登录</a></p>
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
+</form>
+{{end}}
+
+{{/* ============ 第三方登录：完善账号信息 ============ */}}
+{{define "pg_oauth_complete"}}
+<form class="auth card" method="post" action="/oauth/complete">
+  <h2>完善账号信息</h2>
+  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{with .err}}<p class="form-err">{{.}}</p>{{end}}
+  <p class="muted oauth-welcome">你正在使用 {{.providerName}} 登录{{if .nickname}}（第三方昵称：{{.nickname}}）{{end}}。</p>
+  <p class="muted">首次通过第三方登录需要设置本站用户名和密码，无需填写邮箱；注册后可在个人主页绑定邮箱。</p>
+  <label>用户名<input type="text" name="username" required minlength="3" maxlength="20" autocomplete="username" value="{{if .username}}{{.username}}{{end}}" placeholder="3-20 位中文、字母、数字或下划线"></label>
+  <label>密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+  <label>确认密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
+  <button class="btn btn-primary btn-block" type="submit">完成注册并登录</button>
+  <p class="auth-alt"><a href="/login">返回登录</a></p>
+  <p class="auth-legal">完成注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 {{end}}
 
@@ -338,6 +370,7 @@
 {{/* ============ 个人主页 ============ */}}
 {{define "pg_profile"}}
 {{with .err}}<p class="form-err">{{.}}</p>{{end}}
+{{if .self}}{{if .accountNotice}}<p class="form-ok" role="status">{{.accountNotice}}</p>{{end}}{{end}}
 {{if .pw}}<p class="muted">密码已更新，其它设备上的登录已失效。</p>{{end}}
 <div class="profile-card card" data-style="{{.card.Style}}" id="profile-card">
   <div class="profile-cover"{{if .card.Cover}} style="background-image:url('{{.card.Cover}}')"{{end}} aria-hidden="true"></div>
@@ -384,6 +417,66 @@
     {{end}}
   </div>
 </div>
+
+{{if .self}}
+{{with .account}}
+<section class="card account-card" id="account-bind" aria-labelledby="account-bind-title">
+  <h3 id="account-bind-title">账号与绑定</h3>
+  <div class="account-row">
+    <span class="account-label">邮箱</span>
+    <span class="account-value">
+      {{if .Email}}
+      <span class="account-email">{{.Email}}</span>
+      {{if .EmailVerified}}<span class="status-badge ok">已验证</span>{{else}}<span class="status-badge warn">未验证</span>{{end}}
+      {{else}}
+      <span class="muted">未绑定邮箱</span>
+      {{end}}
+    </span>
+  </div>
+  {{if .SMTPConfigured}}
+  <form id="bind-email-form" class="bind-form" method="post" action="/profile/email">
+    <input type="hidden" name="_csrf" value="{{$.csrf}}">
+    <label>邮箱地址
+      <input type="email" id="bind-email-input" name="email" value="{{.Email}}" maxlength="128" required autocomplete="email" placeholder="name@example.com">
+    </label>
+    <label>邮箱验证码
+      <div class="code-row">
+        <input type="text" id="bind-email-code" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required placeholder="6 位验证码">
+        <button class="btn btn-ghost" type="button" id="bind-email-send">发送验证码</button>
+      </div>
+    </label>
+    <button class="btn btn-primary" type="submit">保存并验证邮箱</button>
+    <p class="muted" id="bind-email-status" role="status"></p>
+    <p class="muted account-tip">邮箱用于找回密码与接收站内通知，也是绑定 QQ / 微信的前提。</p>
+  </form>
+  {{else}}
+  <p class="muted account-tip">站点未配置邮件服务，暂不能绑定邮箱。</p>
+  {{end}}
+
+  <div class="bind-list">
+    <div class="bind-row">
+      <div class="bind-info">
+        <span class="oauth-brand oauth-qq">QQ</span>
+        {{if .QQBound}}<span class="status-badge ok">QQ 已绑定</span>
+        {{else if not .OAuthEnabled}}<span class="muted">未启用 QQ 登录</span>
+        {{else if not .EmailVerified}}<span class="muted">验证邮箱后可绑定 QQ</span>
+        {{else}}<a class="btn btn-ghost oauth-bind-btn oauth-qq" href="/oauth/bind?type=qq">绑定 QQ</a>{{end}}
+      </div>
+    </div>
+    <div class="bind-row">
+      <div class="bind-info">
+        <span class="oauth-brand oauth-wx">微信</span>
+        {{if .WXBound}}<span class="status-badge ok">微信已绑定</span>
+        {{else if not .OAuthEnabled}}<span class="muted">未启用微信登录</span>
+        {{else if not .EmailVerified}}<span class="muted">验证邮箱后可绑定微信</span>
+        {{else}}<a class="btn btn-ghost oauth-bind-btn oauth-wx" href="/oauth/bind?type=wx">绑定微信</a>{{end}}
+      </div>
+    </div>
+  </div>
+  <p class="muted account-tip">绑定后可直接使用 QQ / 微信登录，也可继续使用用户名密码登录；每个平台只能绑定一个账号。</p>
+</section>
+{{end}}
+{{end}}
 
 {{if .self}}
 {{/* 头像裁剪弹窗：Canvas 原生实现，不引入任何第三方裁剪库 */}}
@@ -983,6 +1076,13 @@
       <a class="btn btn-ghost" href="/u/{{.owner.ID}}#avatar">更换头像</a>
     </div>
     <p class="muted">点击后会在个人主页打开对应的编辑窗口。</p>
+  </div>
+
+  <div class="prefs-group">
+    <span class="prefs-label">账号与绑定</span>
+    {{with .account}}<p class="muted">邮箱：{{if .Email}}{{.Email}}{{if .EmailVerified}}（已验证）{{else}}（未验证）{{end}}{{else}}未绑定邮箱{{end}}</p>{{end}}
+    <p class="muted">邮箱用于找回密码与接收通知，也是绑定 QQ / 微信的前提。</p>
+    <a class="btn btn-ghost" href="/u/{{.owner.ID}}#account-bind">前往个人主页管理邮箱与 QQ/微信绑定</a>
   </div>
 
   <form class="prefs-group" method="post" action="/profile/password">

@@ -316,17 +316,18 @@ func AdminSettings(w http.ResponseWriter, r *http.Request) {
 		"smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from",
 		"ai_enabled", "ai_base", "ai_key", "ai_model", "ai_autopatrol", "ai_precheck",
 		"ai_vision", "ai_precheck_fail", "ai_auto_delete", "ai_auto_ban",
-		"update_url", "update_pubkey", "cdn_base", "video_transcode", "donate_img", "cloud_api", "admin_nicknames"}
+		"update_url", "update_pubkey", "cdn_base", "video_transcode", "donate_img", "cloud_api", "admin_nicknames",
+		"oauth_appid", "oauth_appkey", "oauth_apiurl", "oauth_callback"}
 	s := map[string]string{}
 	for _, k := range keys {
 		s[k] = models.GetSetting(k)
 	}
 	// 密钥永不进入模板数据（插件模板覆盖也读不到），只传“是否已设置”。
-	smtpPassSet, aiKeySet := s["smtp_pass"] != "", s["ai_key"] != ""
-	s["smtp_pass"], s["ai_key"] = "", ""
+	smtpPassSet, aiKeySet, oauthKeySet := s["smtp_pass"] != "", s["ai_key"] != "", s["oauth_appkey"] != ""
+	s["smtp_pass"], s["ai_key"], s["oauth_appkey"] = "", "", ""
 	Render(w, r, "admin_layout.html", "pg_admin_settings", map[string]any{
 		"s": s, "themes": themeList(), "err": r.URL.Query().Get("err"),
-		"smtpPassSet": smtpPassSet, "aiKeySet": aiKeySet,
+		"smtpPassSet": smtpPassSet, "aiKeySet": aiKeySet, "oauthKeySet": oauthKeySet,
 	})
 }
 
@@ -339,7 +340,8 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	textKeys := []string{"site_name", "site_url", "theme_bg", "smtp_host", "smtp_port", "smtp_user",
 		"smtp_pass", "smtp_from", "ai_base", "ai_key", "ai_model", "update_url", "update_pubkey",
-		"cdn_base", "donate_img", "cloud_api", "admin_nicknames"}
+		"cdn_base", "donate_img", "cloud_api", "admin_nicknames",
+		"oauth_appid", "oauth_appkey", "oauth_apiurl", "oauth_callback"}
 	vals := map[string]string{}
 	for _, k := range textKeys {
 		// 以“表单是否包含该字段”为准，允许管理员清空输入框来关闭 SMTP/AI/更新源。
@@ -347,7 +349,7 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		v := r.FormValue(k)
-		if k == "smtp_pass" || k == "ai_key" {
+		if k == "smtp_pass" || k == "ai_key" || k == "oauth_appkey" {
 			// 密钥输入框留空表示保持原值；需要清除时勾选对应复选框。
 			if v == "" && r.FormValue(k+"_clear") != "1" {
 				continue
@@ -363,6 +365,9 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.FormValue("ai_key_clear") == "1" {
 		vals["ai_key"] = ""
+	}
+	if r.FormValue("oauth_appkey_clear") == "1" {
+		vals["oauth_appkey"] = ""
 	}
 	// 只有声明 settings.write 权限的插件才能参与改写设置，防止仅 settings.read 的插件篡改站点配置。
 	if plugin.HasApps() {
@@ -398,6 +403,26 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 			delete(vals, k)
 		}
 	}
+	// 聚合登录接口地址必须是 HTTPS 外网；回调地址可留空（按 site_url 派生），
+	// 非空时必须是合法 HTTPS URL。非法配置直接拒绝保存。
+	if v, ok := vals["oauth_apiurl"]; ok && strings.TrimSpace(v) != "" && util.SecureRemoteURL(strings.TrimSpace(v)) != nil {
+		msg := "聚合登录接口地址必须是合法的 HTTPS 外网地址"
+		if isAJAX(r) {
+			fail(w, http.StatusBadRequest, msg)
+			return
+		}
+		http.Redirect(w, r, "/admin/settings?err="+url.QueryEscape(msg), http.StatusSeeOther)
+		return
+	}
+	if v, ok := vals["oauth_callback"]; ok && strings.TrimSpace(v) != "" && !validOAuthCallbackURL(v) {
+		msg := "聚合登录回调地址必须是合法的 HTTPS 地址"
+		if isAJAX(r) {
+			fail(w, http.StatusBadRequest, msg)
+			return
+		}
+		http.Redirect(w, r, "/admin/settings?err="+url.QueryEscape(msg), http.StatusSeeOther)
+		return
+	}
 	valueOrCurrent := func(key string) string {
 		if v, ok := vals[key]; ok {
 			return v
@@ -419,6 +444,25 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 	if oldHost, newHost := models.GetSetting("smtp_host"), valueOrCurrent("smtp_host"); oldHost != newHost &&
 		r.FormValue("smtp_pass") == "" && r.FormValue("smtp_pass_clear") != "1" {
 		msg := "修改 SMTP 主机后需重新输入密码/授权码（不会把旧密码发送到新地址）"
+		if isAJAX(r) {
+			fail(w, http.StatusBadRequest, msg)
+			return
+		}
+		http.Redirect(w, r, "/admin/settings?err="+url.QueryEscape(msg), http.StatusSeeOther)
+		return
+	}
+	// 更换聚合登录接口地址时不得沿用旧 AppKey（否则可把已保存的 AppKey
+	// “验证”到攻击者服务器上完成窃取）。空地址等价于默认官方地址。
+	oauthEffective := func(v string) string {
+		v = strings.TrimRight(strings.TrimSpace(v), "/")
+		if v == "" {
+			v = strings.TrimRight(oauthDefaultAPIURL, "/")
+		}
+		return v
+	}
+	if oauthEffective(models.GetSetting("oauth_apiurl")) != oauthEffective(valueOrCurrent("oauth_apiurl")) &&
+		r.FormValue("oauth_appkey") == "" && r.FormValue("oauth_appkey_clear") != "1" {
+		msg := "修改聚合登录接口地址后需重新输入 AppKey（不会把旧 AppKey 发送到新地址）"
 		if isAJAX(r) {
 			fail(w, http.StatusBadRequest, msg)
 			return
@@ -1041,6 +1085,10 @@ func AdminUsers(w http.ResponseWriter, r *http.Request) {
 		var it row
 		_ = rows.Scan(&it.ID, &it.Username, &it.Email, &it.Status, &it.CreatedAt, &it.Posts,
 			&it.School, &it.SchoolVerified)
+		// OAuth 注册用户的占位邮箱在后台列表按空展示，真实邮箱不受影响。
+		if models.IsOAuthPlaceholderEmail(it.Email) {
+			it.Email = ""
+		}
 		users = append(users, it)
 	}
 	Render(w, r, "admin_layout.html", "pg_admin_users", map[string]any{"users": users})
