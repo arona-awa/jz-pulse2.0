@@ -28,12 +28,14 @@ import (
 )
 
 const (
-	oauthStateCookie   = "clv_oauth_state"
-	oauthPendingCookie = "clv_oauth_pending"
-	oauthStateTTL      = 10 * time.Minute
-	oauthPendingTTL    = 15 * time.Minute
-	oauthHTTPTimeout   = 10 * time.Second
-	oauthDefaultAPIURL = "https://login.az0.cn/"
+	oauthStateCookie     = "clv_oauth_state"
+	oauthPendingCookie   = "clv_oauth_pending"
+	oauthStateTTL        = 10 * time.Minute
+	oauthPendingTTL      = 15 * time.Minute
+	oauthHTTPTimeout     = 15 * time.Second
+	oauthLoginAttempts   = 3
+	oauthLoginRetryDelay = 600 * time.Millisecond
+	oauthDefaultAPIURL   = "https://login.az0.cn/"
 
 	oauthPurposeLogin = "login"
 	oauthPurposeBind  = "bind"
@@ -379,6 +381,32 @@ func oauthCall(r *http.Request, base, act string, params url.Values) (map[string
 	return m, nil
 }
 
+// oauthCallLogin 获取登录/绑定地址。聚合平台的 QQ 上游响应较慢且偶发返回
+// code!=0，这里在失败或超时时做有限重试，避免用户一次点击就落到失败页。
+func oauthCallLogin(r *http.Request, base string, params url.Values) (map[string]any, error) {
+	var lastResp map[string]any
+	var lastErr error
+	for attempt := 1; attempt <= oauthLoginAttempts; attempt++ {
+		resp, err := oauthCall(r, base, "login", params)
+		if err == nil && oauthMapInt(resp, "code") == 0 {
+			return resp, nil
+		}
+		lastResp, lastErr = resp, err
+		if attempt == oauthLoginAttempts {
+			break
+		}
+		select {
+		case <-r.Context().Done():
+			return nil, r.Context().Err()
+		case <-time.After(oauthLoginRetryDelay):
+		}
+	}
+	if lastErr != nil {
+		return nil, lastErr
+	}
+	return lastResp, nil
+}
+
 // oauthAuthParams 构造第三方请求的公共参数（含 appkey，仅用于请求，禁止日志输出）。
 func oauthAuthParams() url.Values {
 	params := url.Values{}
@@ -457,7 +485,7 @@ func OAuthLogin(w http.ResponseWriter, r *http.Request) {
 	params.Set("type", provider)
 	params.Set("redirect_uri", callback)
 	params.Set("state", st.State)
-	resp, err := oauthCall(r, base, "login", params)
+	resp, err := oauthCallLogin(r, base, params)
 	if err != nil {
 		clearOAuthCookie(w, r, oauthStateCookie)
 		util.Log("warn", "聚合登录获取地址失败(%s): %s", provider, oauthErrDetail(err))
@@ -525,7 +553,7 @@ func OAuthBind(w http.ResponseWriter, r *http.Request) {
 	params.Set("type", provider)
 	params.Set("redirect_uri", callback)
 	params.Set("state", st.State)
-	resp, err := oauthCall(r, base, "login", params)
+	resp, err := oauthCallLogin(r, base, params)
 	if err != nil {
 		clearOAuthCookie(w, r, oauthStateCookie)
 		util.Log("warn", "聚合绑定获取地址失败(%s): %s", provider, oauthErrDetail(err))

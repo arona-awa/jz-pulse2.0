@@ -782,3 +782,60 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 	}
 	atomic.StoreInt32(&mode, 0)
 }
+
+func TestOAuthLoginRetriesTransientProviderFailures(t *testing.T) {
+	setupOAuthTest(t)
+	_ = models.SetSetting("oauth_appid", "dummy-appid")
+	_ = models.SetSetting("oauth_appkey", "dummy-appkey-retry")
+	_ = models.SetSetting("site_url", "https://jz-wall.top")
+
+	var hits int32
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&hits, 1) < oauthLoginAttempts {
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": -1, "msg": "上游暂时失败"})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"code": 0, "type": "qq", "url": "https://example.com/qq/authorize",
+		})
+	}))
+	defer provider.Close()
+	_ = models.SetSetting("oauth_apiurl", provider.URL)
+
+	req := httptest.NewRequest(http.MethodGet, "/oauth/login?type=qq", nil)
+	w := httptest.NewRecorder()
+	OAuthLogin(w, req)
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "https://example.com/qq/authorize" {
+		t.Fatalf("重试后应成功跳转: code=%d loc=%q", w.Code, w.Header().Get("Location"))
+	}
+	if n := atomic.LoadInt32(&hits); n != oauthLoginAttempts {
+		t.Fatalf("应尝试 %d 次，实际 %d", oauthLoginAttempts, n)
+	}
+
+	// 所有尝试都失败时，应返回友好错误且清理 state Cookie。
+	atomic.StoreInt32(&hits, 0)
+	failProvider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&hits, 1)
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": -1, "msg": "上游暂时失败"})
+	}))
+	defer failProvider.Close()
+	_ = models.SetSetting("oauth_apiurl", failProvider.URL)
+	req2 := httptest.NewRequest(http.MethodGet, "/oauth/login?type=qq", nil)
+	w2 := httptest.NewRecorder()
+	OAuthLogin(w2, req2)
+	if w2.Code != http.StatusFound || !strings.HasPrefix(w2.Header().Get("Location"), "/login?err=") {
+		t.Fatalf("持续失败应跳转登录错误: code=%d loc=%q", w2.Code, w2.Header().Get("Location"))
+	}
+	if n := atomic.LoadInt32(&hits); n != oauthLoginAttempts {
+		t.Fatalf("持续失败应尝试 %d 次，实际 %d", oauthLoginAttempts, n)
+	}
+	var lastState *http.Cookie
+	for _, c := range w2.Result().Cookies() {
+		if c.Name == oauthStateCookie {
+			lastState = c
+		}
+	}
+	if lastState == nil || lastState.MaxAge >= 0 {
+		t.Fatalf("失败后应清理 state Cookie: %+v", lastState)
+	}
+}
