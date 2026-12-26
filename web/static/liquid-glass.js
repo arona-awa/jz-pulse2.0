@@ -10,6 +10,12 @@
   var MAX = 40;
   var coarse = window.matchMedia('(max-width: 700px)').matches;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var observer = null;
+  var mutationObserver = null;
+  var enhancedCount = 0;
+  var stopped = false;
+  var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var meta = typeof WeakMap === 'function' ? new WeakMap() : null;
 
   var DESKTOP = [
     ['.topbar', 14, 160],
@@ -91,9 +97,29 @@
     }, { passive: true });
   }
 
+  function isPending(el) {
+    return seen ? seen.has(el) : el.dataset.clvLgSeen === '1';
+  }
+
+  function markPending(el, blur, sat) {
+    if (seen) seen.add(el);
+    else el.dataset.clvLgSeen = '1';
+    if (meta) meta.set(el, [blur, sat]);
+    else {
+      el.dataset.clvLgBlur = blur;
+      el.dataset.clvLgSat = sat;
+    }
+  }
+
+  function pendingParams(el) {
+    if (meta) return meta.get(el) || [0, 0];
+    return [Number(el.dataset.clvLgBlur) || 0, Number(el.dataset.clvLgSat) || 0];
+  }
+
   function enhance(el, blur, sat) {
-    if (!el || el.dataset.clvLg === '1') return;
+    if (!el || el.dataset.clvLg === '1' || enhancedCount >= MAX) return false;
     el.dataset.clvLg = '1';
+    enhancedCount++;
     el.classList.add('lg-host');
     el.style.setProperty('--lg-blur', blur + 'px');
     el.style.setProperty('--lg-sat', sat + '%');
@@ -111,36 +137,93 @@
     layer.appendChild(shine);
     el.insertBefore(layer, el.firstChild);
     attachPointer(el);
+    return true;
+  }
+
+  function stopWatching() {
+    if (stopped) return;
+    stopped = true;
+    if (observer) { observer.disconnect(); observer = null; }
+    if (mutationObserver) { mutationObserver.disconnect(); mutationObserver = null; }
+  }
+
+  function onIntersect(entries) {
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+      if (!entry.isIntersecting) continue;
+      var el = entry.target;
+      if (observer) observer.unobserve(el);
+      if (el.dataset.clvLg === '1') continue;
+      if (stopped || enhancedCount >= MAX) { stopWatching(); return; }
+      var params = pendingParams(el);
+      enhance(el, params[0], params[1]);
+      if (enhancedCount >= MAX) { stopWatching(); return; }
+    }
+  }
+
+  // 观察所有尚未增强/尚未观察的候选；真正 enhance 延迟到进入视口附近
+  function observeCandidates() {
+    var targets = coarse ? MOBILE : DESKTOP;
+    for (var i = 0; i < targets.length; i++) {
+      var nodes = document.querySelectorAll(targets[i][0]);
+      for (var j = 0; j < nodes.length; j++) {
+        var node = nodes[j];
+        if (node.dataset.clvLg === '1' || isPending(node)) continue;
+        markPending(node, targets[i][1], targets[i][2]);
+        observer.observe(node);
+      }
+    }
+  }
+
+  // IntersectionObserver 不可用时的原扫描逻辑（同样尊重 MAX）
+  function scanDirect() {
+    var targets = coarse ? MOBILE : DESKTOP;
+    for (var i = 0; i < targets.length && enhancedCount < MAX; i++) {
+      var nodes = document.querySelectorAll(targets[i][0]);
+      for (var j = 0; j < nodes.length && enhancedCount < MAX; j++) {
+        if (nodes[j].dataset.clvLg === '1') continue;
+        enhance(nodes[j], targets[i][1], targets[i][2]);
+      }
+    }
+    if (enhancedCount >= MAX) stopWatching();
   }
 
   function scan() {
-    var count = document.querySelectorAll('.lg-host').length;
-    if (count >= MAX) return;
-    var targets = coarse ? MOBILE : DESKTOP;
-    for (var i = 0; i < targets.length && count < MAX; i++) {
-      var nodes = document.querySelectorAll(targets[i][0]);
-      for (var j = 0; j < nodes.length && count < MAX; j++) {
-        if (nodes[j].dataset.clvLg === '1') continue;
-        enhance(nodes[j], targets[i][1], targets[i][2]);
-        count++;
-      }
+    if (stopped) return;
+    if (enhancedCount >= MAX) { stopWatching(); return; }
+    if (observer) observeCandidates();
+    else scanDirect();
+  }
+
+  function scheduleScan() {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(scan, { timeout: 1500 });
+    } else {
+      setTimeout(scan, 250);
     }
   }
 
   function start() {
     addFilter();
-    scan();
+    enhancedCount = document.querySelectorAll('.lg-host').length;
+    if (typeof window.IntersectionObserver === 'function') {
+      observer = new IntersectionObserver(onIntersect, { rootMargin: '200px' });
+    }
+    scheduleScan();
     try {
       if (window.CLV && window.CLV.hooks && window.CLV.hooks.afterRender) {
         window.CLV.hooks.afterRender.push(scan);
       }
     } catch (e) { /* ignore */ }
     var pending = 0;
-    var mo = new MutationObserver(function () {
-      clearTimeout(pending);
-      pending = setTimeout(scan, 260);
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
+    if (document.body) {
+      mutationObserver = new MutationObserver(function () {
+        if (stopped) return;
+        clearTimeout(pending);
+        pending = setTimeout(scan, 350);
+      });
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === 'loading') {

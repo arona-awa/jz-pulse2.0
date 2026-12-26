@@ -31,22 +31,34 @@ setTimeout(function () {
 </script>
 <noscript><style>#site-splash{display:none!important}</style></noscript>
 <title>{{.site}}</title>
-<link rel="icon" href="/static/favicon.ico?v={{.clvVersion}}" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png?v={{.clvVersion}}">
-<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16x16.png?v={{.clvVersion}}">
-<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192x192.png?v={{.clvVersion}}">
-<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v={{.clvVersion}}">
-<link rel="stylesheet" href="/static/app.css?v={{.clvVersion}}">
-<link rel="stylesheet" href="/theme.css?v={{.clvVersion}}">
+<link rel="icon" href="/static/favicon.ico?v={{.assetVer}}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png?v={{.assetVer}}">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16x16.png?v={{.assetVer}}">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192x192.png?v={{.assetVer}}">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/app.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/theme.css?v={{.assetVer}}">
+{{if and (eq .Page "pg_index") (not .topic)}}
+<script>
+(function () {
+  try {
+    window.__clvFeedPrefetch = fetch('/api/v1/posts?limit=10', {
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (r) { return r && r.ok ? r.text() : ''; }).catch(function () { return ''; });
+  } catch (e) {}
+})();
+</script>
+{{end}}
 {{.head_end}}
-<link rel="stylesheet" href="/static/liquid-glass.css?v={{.clvVersion}}">
-<script src="/static/liquid-glass.js?v={{.clvVersion}}" defer></script>
+<link rel="stylesheet" href="/static/liquid-glass.css?v={{.assetVer}}">
+<script src="/static/liquid-glass.js?v={{.assetVer}}" defer></script>
 </head>
 <body class="{{if and (ne .Page "pg_install") (ne .Page "pg_manual")}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
 {{if and (ne .Page "pg_install") (ne .Page "pg_terms") (ne .Page "pg_privacy") (ne .Page "pg_child_privacy") (ne .Page "pg_manual")}}
 <div id="site-splash" role="img" aria-label="{{.site}} 开屏">
-  <img src="/static/splash.webp?v={{.clvVersion}}" alt="" width="1200" height="1200" decoding="async" fetchpriority="high">
+  <img src="/static/splash.webp?v={{.assetVer}}" alt="" width="1200" height="1200" decoding="async" fetchpriority="high">
 </div>
 {{end}}
 {{if .bg}}<div class="site-bg" style="background-image:url('{{.bg}}')"></div>{{end}}
@@ -102,7 +114,7 @@ setTimeout(function () {
 
 {{if and .androidWeb (ne .Page "pg_install") (ne .Page "pg_manual")}}
 <div class="app-recommend" id="app-recommend" data-app-recommend hidden>
-  <img class="app-recommend-icon" src="/static/favicon-192x192.png?v={{.clvVersion}}" alt="姜中Pulse App">
+  <img class="app-recommend-icon" src="/static/favicon-192x192.png?v={{.assetVer}}" alt="姜中Pulse App">
   <div class="app-recommend-copy">
     <strong>用 App 浏览更顺畅</strong>
     <span>支持离线查看、新帖与互动通知</span>
@@ -232,7 +244,7 @@ setTimeout(function () {
 
 {{if .user}}{{template "tip_modal" .}}{{end}}
 
-<script src="/static/app.js?v={{.clvVersion}}" defer></script>
+<script src="/static/app.js?v={{.assetVer}}" defer></script>
 {{.body_end}}
 </body>
 </html>{{end}}

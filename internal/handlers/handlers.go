@@ -4,9 +4,12 @@ package handlers
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"html/template"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -35,6 +38,50 @@ var tmplFuncs template.FuncMap
 
 // StaticFS 嵌入式静态资源（由 main 注入）
 var StaticFS fs.FS
+
+// AssetVersion 静态资源 URL 的缓存刷新版本：config.Version + "-" + 内容哈希前缀。
+// 版本号不变时，靠内容哈希让浏览器/CDN 重新拉取改动过的 CSS/JS。
+// 仅在 SetupTemplates 中计算并赋值，请求处理只读。
+var AssetVersion string
+
+const assetVersionHashLen = 12
+
+// computeAssetVersion 按路径字典序遍历 web/static（fs.WalkDir 保证顺序），
+// 把每个文件的相对路径与内容写入 sha256，取十六进制前 12 位。
+// efs 无内容或计算失败时回退为 config.Version。
+func computeAssetVersion(efs fs.FS) string {
+	h := sha256.New()
+	files := 0
+	err := fs.WalkDir(efs, "web/static", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		f, err := efs.Open(p)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		if _, err := io.WriteString(h, strings.TrimPrefix(p, "web/static/")+"\x00"); err != nil {
+			return err
+		}
+		if _, err := io.Copy(h, f); err != nil {
+			return err
+		}
+		if _, err := h.Write([]byte{0}); err != nil {
+			return err
+		}
+		files++
+		return nil
+	})
+	if err != nil || files == 0 {
+		return config.Version
+	}
+	sum := hex.EncodeToString(h.Sum(nil))
+	return config.Version + "-" + sum[:assetVersionHashLen]
+}
 
 // translator 轻量模板翻译器：模板调用 {{.T.Do "中文" "English"}}。
 type translator struct{ lang string }
@@ -102,6 +149,7 @@ func SetupTemplates(efs embed.FS) {
 	tmplFuncs = funcs
 	webTemplatesFS = efs
 	hasWebTemplates = true
+	AssetVersion = computeAssetVersion(efs)
 	RebuildTemplates()
 	// 把模板能力反向注入插件运行时（应用型插件的页面渲染依赖它）
 	plugin.SetViewProvider(pluginViewProvider{})
@@ -153,6 +201,11 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 	data["Page"] = page
 	data["csrf"] = middleware.CSRFToken(r)
 	data["clvVersion"] = config.Version
+	assetVer := AssetVersion
+	if assetVer == "" {
+		assetVer = config.Version
+	}
+	data["assetVer"] = assetVer
 	data["site"] = models.GetSetting("site_name")
 	data["donate"] = models.GetSetting("donate_img")
 	data["androidWeb"] = isAndroidWeb(r) && page != "pg_install"

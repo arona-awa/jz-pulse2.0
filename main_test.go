@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -414,3 +415,56 @@ func TestPluginFiltersTemplateAndLogs(t *testing.T) {
 
 // TestAppPluginHTTPIntegration 端到端验证应用型插件：
 // 完整路由链（中间件 + 插件分发 + 鉴权）与站点模板渲染。
+
+// TestAssetVersionAndIndexPrefetch 验证：静态资源 URL 使用带内容哈希的 assetVer，
+// 版本展示仍是 config.Version；仅无话题首页注入 API 预取脚本。
+func TestAssetVersionAndIndexPrefetch(t *testing.T) {
+	setupSite(t)
+	srv := middleware.Use(buildMux())
+	get := func(path string) string {
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("GET %s = %d", path, w.Code)
+		}
+		return w.Body.String()
+	}
+
+	av := handlers.AssetVersion
+	if !regexp.MustCompile(`^` + regexp.QuoteMeta(config.Version) + `-[0-9a-f]{12}$`).MatchString(av) {
+		t.Fatalf("AssetVersion = %q", av)
+	}
+
+	home := get("/")
+	if !strings.Contains(home, "?v="+av) {
+		t.Fatalf("首页静态资源未使用 assetVer: %q 中找不到 ?v=%s", "home", av)
+	}
+	if strings.Contains(home, `?v=`+config.Version+`"`) {
+		t.Fatalf("首页仍存在旧版本号静态资源 URL")
+	}
+	if !strings.Contains(home, `<meta name="clv-version" content="`+config.Version+`">`) {
+		t.Fatalf("clv-version meta 应保持 %s", config.Version)
+	}
+	if !strings.Contains(home, `window.CLV.version='`+config.Version+`'`) {
+		t.Fatalf("CLV.version 应保持 %s", config.Version)
+	}
+	if !strings.Contains(home, "window.__clvFeedPrefetch = fetch('/api/v1/posts?limit=10'") {
+		t.Fatalf("无话题首页缺少 API 预取脚本")
+	}
+
+	topicHome := get("/?topic=test")
+	if strings.Contains(topicHome, "__clvFeedPrefetch") {
+		t.Fatalf("带 topic 的首页不应注入预取脚本")
+	}
+	if !strings.Contains(topicHome, "?v="+av) {
+		t.Fatalf("带 topic 的首页静态资源应使用 assetVer")
+	}
+
+	login := get("/login")
+	if strings.Contains(login, "__clvFeedPrefetch") {
+		t.Fatalf("非首页不应注入预取脚本")
+	}
+	if !strings.Contains(login, "?v="+av) {
+		t.Fatalf("登录页静态资源应使用 assetVer")
+	}
+}

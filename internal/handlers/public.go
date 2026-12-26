@@ -232,17 +232,17 @@ func ServiceWorker(w http.ResponseWriter, r *http.Request) {
 }
 
 const serviceWorkerJS = `
-const CACHE = 'clv-shell-v3';
+const CACHE = 'clv-shell-v4';
 // 绝不预缓存 "/"：首页按会话/CSRF/用户状态动态渲染，预缓存会把
 // 某个用户的页面（含 CSRF 令牌）离线提供给之后的使用者。
-const SHELL = ['/static/app.css', '/static/app.js', '/static/theme-default.css',
-  '/static/favicon-32x32.png', '/static/favicon-192x192.png'];
+// 也不预缓存 /static/ 下的无版本 URL：页面实际请求的是带内容哈希的
+// "?v=2.4.2-<hash>"，install 预取无版本 URL 只会造成重复下载。
+// 静态资源改为在 fetch 处理器中按实际请求 URL 运行时缓存（cache-first 回填）。
 const OFFLINE_HTML = '<!doctype html><html><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<title>离线</title></head><body style="font-family:sans-serif;padding:40px;text-align:center">' +
   '<h2>当前处于离线状态</h2><p>网络恢复后刷新页面即可继续浏览。</p></body></html>';
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))));
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {

@@ -300,6 +300,7 @@
         coin.className = 'tip-coin-pop';
         coin.src = '/static/coin.svg?v=' + ((window.CLV && window.CLV.version) || '');
         coin.alt = '';
+        coin.decoding = 'async';
         coin.style.left = (45 + Math.random() * 10) + '%';
         coin.style.top = '27%';
         coin.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
@@ -595,6 +596,7 @@
     var coinImg = el('img');
     coinImg.src = coinIconSrc(tipped);
     coinImg.alt = '';
+    coinImg.decoding = 'async';
     coinEl.appendChild(coinImg);
     var coinNum = el('span', 'coin-count', coinCount);
     coinNum.dataset.post = p.id;
@@ -676,7 +678,28 @@
       state.setAttribute('role', 'status');
       state.removeAttribute('tabindex');
       state.textContent = '加载中...';
-      api('/api/v1/posts?before=' + last + '&limit=' + PAGE + '&topic=' + encodeURIComponent(topic))
+      var url = '/api/v1/posts?before=' + last + '&limit=' + PAGE + '&topic=' + encodeURIComponent(topic);
+      var req;
+      if (last === 0 && !topic && window.__clvFeedPrefetch) {
+        // 首页首屏预取：取走即清空，避免重试/后续加载重复使用；解析失败静默回退 api(url)
+        var prefetched = window.__clvFeedPrefetch;
+        window.__clvFeedPrefetch = null;
+        req = Promise.resolve(prefetched).then(function (text) {
+          var data = null;
+          if (typeof text === 'string' && text) {
+            try { data = JSON.parse(text); } catch (e) { data = null; }
+          }
+          if (data && typeof data === 'object' && ('ok' in data || Array.isArray(data.posts))) {
+            return data;
+          }
+          return api(url);
+        }, function () {
+          return api(url);
+        });
+      } else {
+        req = api(url);
+      }
+      req
         .then(function (r) {
           loading = false;
           state.classList.remove('is-loading');
@@ -989,6 +1012,7 @@
           var im = el('img');
           im.src = it.url;
           im.alt = it.file.name;
+          im.decoding = 'async';
           item.appendChild(im);
         } else {
           item.appendChild(el('div', 'media-file-icon', '视频'));
@@ -1774,6 +1798,8 @@
           big.id = 'avatar-current';
           big.src = url;
           big.alt = cur.textContent || '';
+          big.loading = 'lazy';
+          big.decoding = 'async';
           cur.parentNode.replaceChild(big, cur);
         }
       }
@@ -1784,6 +1810,8 @@
         var top = el('img', 'avatar');
         top.src = url;
         top.alt = alt;
+        top.loading = 'lazy';
+        top.decoding = 'async';
         link.innerHTML = '';
         link.appendChild(top);
       }
@@ -1794,6 +1822,8 @@
         var ni = el('img', 'avatar');
         ni.src = url;
         ni.alt = node.textContent || '';
+        ni.loading = 'lazy';
+        ni.decoding = 'async';
         node.parentNode.replaceChild(ni, node);
       }
       var meta = document.querySelector('meta[name="clv-user-avatar"]');
@@ -2164,6 +2194,8 @@
     }
 
     function poll() {
+      // 页面不可见时跳过后台巡查轮询，恢复可见后下一轮自然继续
+      if (document.hidden) return;
       api('/admin/reports/patrol/status').then(function (r) {
         if (!r || !r.ok || !r.progress) return;
         var p = r.progress;
