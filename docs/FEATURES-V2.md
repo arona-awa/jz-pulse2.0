@@ -105,3 +105,16 @@
 | `CLEARLOVE_INSTALL_TOKEN` | 一次性安装令牌 |
 | `CLEARLOVE_SHARED_RATE_LIMIT` | `1` 启用数据库共享限流 |
 | `PORT` / `CLEARLOVE_PORT` | 监听端口 |
+
+## 12. 法律与帮助页面
+
+| 页面 | 路由 | 模板 | 说明 |
+| --- | --- | --- | --- |
+| 用户协议 | `GET /terms` | `pg_terms` | 服务内容、账号、行为规范、内容授权、虚拟权益、必吃榜、聊天/私信/邮件、违规申诉、未成年人条款等 |
+| 隐私政策 | `GET /privacy` | `pg_privacy` | 信息收集分类、使用目的与依据、匿名与安全记录、Cookie/本地存储、委托处理与共享、存储与安全、用户权利、儿童保护 |
+| 儿童隐私政策 | `GET /child-privacy` | `pg_child_privacy` | 适用于未满 14 周岁儿童；如实说明当前无独立监护人身份验证/在线同意系统，列明监护人同意方式与权利 |
+| 使用手册 | `GET /manual` | `pg_manual` | 当前版本功能说明、等级/硬币规则、设置、必吃榜、PWA/Android App、常见问题；入口位于顶部导航 |
+
+- 页面处理函数位于 `internal/handlers/legal.go`（`TermsPage`、`PrivacyPage`、`ChildPrivacyPage`、`ManualPage`），由 `layout.html` 渲染。
+- 使用手册保留 `#coin` 锚点（投币面板“如何获取硬币”链接），并提供 `#terms`、`#privacy`、`#child-privacy` 章节锚点。
+- 关于页不再提供使用手册入口；登录/注册页提示框链接至《用户协议》《隐私政策》《儿童隐私政策》。

@@ -272,7 +272,7 @@
   <label>密码<input type="password" name="password" required minlength="6"></label>
   <button class="btn btn-primary btn-block" type="submit">{{.T.Do "登录" "Log in"}}</button>
   <p class="auth-alt"><a href="/forgot-password">{{.T.Do "忘记密码？" "Forgot password?"}}</a> · {{.T.Do "还没有账号？" "No account?"}} <a href="/register">{{.T.Do "立即注册" "Sign up"}}</a></p>
-  <p class="auth-legal">登录或注册即默认同意 <a href="/terms" target="_blank" rel="noopener">《用户协议》</a> 和 <a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a></p>
+  <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 {{end}}
 
@@ -299,7 +299,7 @@
   <p class="empty">本站已关闭注册</p>
   {{end}}
   <p class="auth-alt">已有账号？<a href="/login">去登录</a></p>
-  <p class="auth-legal">登录或注册即默认同意 <a href="/terms" target="_blank" rel="noopener">《用户协议》</a> 和 <a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a></p>
+  <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 {{end}}
 
@@ -832,10 +832,6 @@
     <a class="about-site" href="https://dina-jz.top" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
       dina-jz.top
-    </a>
-    <a class="btn btn-ghost about-manual" href="/manual" title="使用手册" aria-label="使用手册">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h6"/></svg>
-      <span>使用手册</span>
     </a>
   </div>
 </section>

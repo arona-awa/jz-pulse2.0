@@ -1,4 +1,4 @@
-// 用户协议、隐私政策与使用手册页面。
+// 用户协议、隐私政策、儿童隐私政策与使用手册页面。
 package handlers
 
 import "net/http"
@@ -11,6 +11,11 @@ func TermsPage(w http.ResponseWriter, r *http.Request) {
 // PrivacyPage 隐私政策
 func PrivacyPage(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_privacy", nil)
+}
+
+// ChildPrivacyPage 儿童隐私政策
+func ChildPrivacyPage(w http.ResponseWriter, r *http.Request) {
+	Render(w, r, "layout.html", "pg_child_privacy", nil)
 }
 
 // ManualPage 使用手册

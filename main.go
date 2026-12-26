@@ -343,6 +343,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /about", handlers.About)
 	mux.HandleFunc("GET /terms", handlers.TermsPage)
 	mux.HandleFunc("GET /privacy", handlers.PrivacyPage)
+	mux.HandleFunc("GET /child-privacy", handlers.ChildPrivacyPage)
 	mux.HandleFunc("GET /manual", handlers.ManualPage)
 	mux.HandleFunc("GET /chat", handlers.ChatPage)
 	mux.HandleFunc("POST /chat/send", handlers.ChatSend)
