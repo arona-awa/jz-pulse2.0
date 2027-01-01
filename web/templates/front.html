@@ -1,3 +1,6 @@
+{{/* 微信、QQ、支付宝、GitHub 和抖音音符取自 Simple Icons v13.21.0 (CC0)。Google 图标来自 www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg。 */}}
+{{define "oauth_icon"}}<img class="oauth-icon" src="/static/oauth/{{.ID}}.svg" width="20" height="20" alt="">{{end}}
+
 {{/* ============ 首页：瀑布流 + 无限滚动 ============ */}}
 {{define "pg_index"}}
 <h1 class="sr-only">首页</h1>
@@ -284,7 +287,7 @@
   <div class="oauth-divider"><span>或使用第三方账号</span></div>
   <p class="muted oauth-hint">登录服务已更换。已有账号请先用密码登录，再到个人主页重新绑定。</p>
   <div class="oauth-buttons">
-    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{.Name}} 登录</a>{{end}}
+    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{template "oauth_icon" .}}{{.Name}} 登录</a>{{end}}
   </div>
   {{end}}
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
@@ -322,9 +325,9 @@
   <div class="oauth-divider"><span>或使用第三方账号</span></div>
   <p class="muted oauth-hint">登录服务已更换。已有账号请先用密码登录，再到个人主页重新绑定。</p>
   <div class="oauth-buttons">
-    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{.Name}} 注册</a>{{end}}
+    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{template "oauth_icon" .}}{{.Name}} 注册</a>{{end}}
   </div>
-  <p class="muted oauth-hint">首次使用 第三方账号登录后，需要设置本站用户名和密码（无需填写邮箱），之后可在个人主页绑定邮箱。</p>
+  <p class="muted oauth-hint">首次使用第三方账号登录后，需要设置本站用户名和密码（无需填写邮箱），之后可在个人主页绑定邮箱。</p>
   {{end}}
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
@@ -475,7 +478,7 @@
     {{$acct := .}}{{range .Methods}}
     <div class="bind-row">
       <div class="bind-info">
-        <span class="oauth-brand oauth-{{.ID}}">{{.Name}}</span>
+        <span class="oauth-brand oauth-{{.ID}}">{{template "oauth_icon" .}}{{.Name}}</span>
         {{if index $acct.Bound .ID}}<span class="status-badge ok">已绑定</span>
         {{else if not $acct.OAuthEnabled}}<span class="muted">未启用</span>
         {{else if not $acct.EmailVerified}}<span class="muted">验证邮箱后可绑定</span>

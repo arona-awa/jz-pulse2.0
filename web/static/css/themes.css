@@ -183,8 +183,6 @@ html:is([data-clv-theme="sakura"], [data-clv-theme="mint"], [data-clv-theme="oce
 html[data-clv-theme="dark"] .status-badge.ok { background: var(--clv-success-soft); color: var(--clv-success-text); }
 html[data-clv-theme="dark"] .status-badge.warn { background: var(--clv-warning-soft); color: var(--clv-warn-text); }
 html[data-clv-theme="dark"] #bind-email-status.is-ok { color: var(--clv-success-text); }
-html[data-clv-theme="dark"] .oauth-bind-btn.oauth-qq { color: var(--clv-info-text); }
-html[data-clv-theme="dark"] .oauth-bind-btn.oauth-wx { color: var(--clv-success-text); }
 html[data-clv-theme="dark"] .form-ok { color: var(--clv-success-text); background: var(--clv-success-soft); }
 
 /* 深色帮助文档玻璃表面：白高光叠加会把表面提亮到 muted/accent 文字不达标；深色下改用更实的卡片底并压低高光 */
@@ -201,8 +199,6 @@ html[data-clv-theme="dark"] .help-tag { background: color-mix(in srgb, var(--clv
   html[data-clv-theme="auto"] .status-badge.ok { background: var(--clv-success-soft); color: var(--clv-success-text); }
   html[data-clv-theme="auto"] .status-badge.warn { background: var(--clv-warning-soft); color: var(--clv-warn-text); }
   html[data-clv-theme="auto"] #bind-email-status.is-ok { color: var(--clv-success-text); }
-  html[data-clv-theme="auto"] .oauth-bind-btn.oauth-qq { color: var(--clv-info-text); }
-  html[data-clv-theme="auto"] .oauth-bind-btn.oauth-wx { color: var(--clv-success-text); }
   html[data-clv-theme="auto"] .form-ok { color: var(--clv-success-text); background: var(--clv-success-soft); }
   html[data-clv-theme="auto"] .help-paper {
     background:

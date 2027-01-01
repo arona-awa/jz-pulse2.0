@@ -667,10 +667,10 @@
 .help-qa p { margin-top: 0; color: var(--clv-muted); }
 
 /* ===================================================================
-   QQ / 微信聚合登录与账号绑定
+   素颜聚合登录与账号绑定
    =================================================================== */
 
-/* 登录 / 注册：第三方登录入口（白字配深色品牌底，浅色与深色主题对比度均 ≥4.5） */
+/* 登录 / 注册：第三方登录入口 */
 .oauth-divider {
   display: flex; align-items: center; gap: 10px;
   margin: 16px 0 10px; color: var(--clv-muted); font-size: 12px;
@@ -678,21 +678,27 @@
 .oauth-divider::before, .oauth-divider::after {
   content: ""; flex: 1; height: 1px; background: var(--clv-border);
 }
-.oauth-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 8px; margin-top: 10px; }
-.oauth-btn.oauth-alipay, .oauth-brand.oauth-alipay { background: #0866bb; color: #fff; }
-.oauth-btn.oauth-github, .oauth-brand.oauth-github { background: #24292f; color: #fff; }
-.oauth-btn.oauth-google, .oauth-brand.oauth-google { background: #3158ad; color: #fff; }
-.oauth-btn.oauth-douyin, .oauth-brand.oauth-douyin { background: #191922; color: #fff; }
-.oauth-btn.oauth-microsoft, .oauth-brand.oauth-microsoft { background: #006a84; color: #fff; }
-.oauth-btn { width: 100%; font-weight: 600; border-color: transparent; }
-.oauth-btn.oauth-qq { background: #0077b3; color: #fff; }
-
-    @media (hover: hover) and (pointer: fine) {  .oauth-btn.oauth-qq:hover { background: #006494; filter: none; }}
-
-.oauth-btn.oauth-wx { background: #067a43; color: #fff; }
-
-    @media (hover: hover) and (pointer: fine) {  .oauth-btn.oauth-wx:hover { background: #056436; filter: none; }}
-
+.oauth-buttons {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 10px; margin-top: 12px;
+}
+.oauth-buttons > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.oauth-wx { --brand-bg: #087d43; }
+.oauth-qq { --brand-bg: #0076b6; }
+.oauth-alipay { --brand-bg: #1261db; }
+.oauth-github { --brand-bg: #24292f; }
+.oauth-douyin { --brand-bg: #08080b; }
+.oauth-google, .oauth-microsoft { --brand-bg: #fff; --brand-fg: #1f1f1f; --brand-line: #a8adb5; }
+.oauth-btn, .oauth-brand, .btn.oauth-bind-btn {
+  color: var(--brand-fg, #fff); background: var(--brand-bg);
+  border: 1px solid var(--brand-line, rgb(255 255 255 / 22%));
+}
+.oauth-btn { width: 100%; min-height: 44px; gap: 9px; padding: 9px 8px; font-weight: 600; }
+.oauth-icon { display: block; width: 20px; height: 20px; flex: none; }
+.oauth-brand .oauth-icon { width: 17px; height: 17px; }
+@media (hover: hover) and (pointer: fine) {
+  .oauth-btn:hover, .btn.oauth-bind-btn:hover { filter: brightness(.92); }
+}
 .oauth-hint { margin: 8px 0 0; font-size: 12.5px; line-height: 1.7; }
 .oauth-welcome { margin: 0 0 6px; }
 
@@ -727,32 +733,18 @@
 .bind-row + .bind-row { border-top: 1px dashed var(--clv-border); }
 .bind-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .oauth-brand {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 46px; padding: 2px 8px; border-radius: 6px;
-  color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 92px; padding: 5px 9px; border-radius: 8px; font-size: 13px; font-weight: 600;
 }
-.oauth-brand.oauth-qq { background: #0077b3; }
-.oauth-brand.oauth-wx { background: #067a43; }
 .oauth-bind-btn { font-size: 13px; padding: 6px 12px; font-weight: 600; }
-.oauth-bind-btn.oauth-qq {
-  color: #075f8c;
-  border-color: color-mix(in srgb, #0077b3 40%, var(--clv-border));
-  background: color-mix(in srgb, #0077b3 8%, transparent);
-}
-.oauth-bind-btn.oauth-wx {
-  color: #06653a;
-  border-color: color-mix(in srgb, #067a43 40%, var(--clv-border));
-  background: color-mix(in srgb, #067a43 8%, transparent);
-}
 
-/* 深色语义覆盖（status-badge / oauth-bind / form-ok 等）已迁移至 themes.css，dark 与 auto 同源维护 */
+/* 深色语义覆盖（status-badge / form-ok 等）已迁移至 themes.css，dark 与 auto 同源维护 */
 
 /* 小屏微调（≤480）：账号卡片与绑定按钮换行 */
 @media (max-width: 480px) {
   .account-card { padding: 14px; }
   .bind-form .code-row { flex-wrap: wrap; }
   .bind-form .code-row .btn { width: 100%; }
-  .oauth-brand { min-width: 42px; }
 }
 
 

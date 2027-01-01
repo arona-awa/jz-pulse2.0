@@ -488,6 +488,9 @@ func TestSuyanEntryPoints(t *testing.T) {
 				t.Fatalf("%s status %d", path, w.Code)
 			}
 			for _, id := range []string{"wx", "qq", "alipay", "github", "google", "douyin", "microsoft"} {
+				if strings.Contains(w.Body.String(), "/static/oauth/"+id+".svg") != (prefix == "suyan_") {
+					t.Errorf("%s %s %s icon", prefix, path, id)
+				}
 				if strings.Contains(w.Body.String(), "/oauth/login?type="+id+"&") != (prefix == "suyan_") {
 					t.Errorf("%s %s %s", prefix, path, id)
 				}
