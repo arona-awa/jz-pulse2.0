@@ -678,7 +678,12 @@
 .oauth-divider::before, .oauth-divider::after {
   content: ""; flex: 1; height: 1px; background: var(--clv-border);
 }
-.oauth-buttons { display: flex; flex-direction: column; gap: 8px; }
+.oauth-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 8px; margin-top: 10px; }
+.oauth-btn.oauth-alipay, .oauth-brand.oauth-alipay { background: #0866bb; color: #fff; }
+.oauth-btn.oauth-github, .oauth-brand.oauth-github { background: #24292f; color: #fff; }
+.oauth-btn.oauth-google, .oauth-brand.oauth-google { background: #3158ad; color: #fff; }
+.oauth-btn.oauth-douyin, .oauth-brand.oauth-douyin { background: #191922; color: #fff; }
+.oauth-btn.oauth-microsoft, .oauth-brand.oauth-microsoft { background: #006a84; color: #fff; }
 .oauth-btn { width: 100%; font-weight: 600; border-color: transparent; }
 .oauth-btn.oauth-qq { background: #0077b3; color: #fff; }
 

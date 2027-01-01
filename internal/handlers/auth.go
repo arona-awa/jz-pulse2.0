@@ -110,7 +110,7 @@ func LoginPage(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_login", map[string]any{
 		"err":          r.URL.Query().Get("err"),
 		"next":         safeNextPath(r.URL.Query().Get("next")),
-		"oauthEnabled": oauthConfigured(),
+		"oauthMethods": enabledOAuthMethods(),
 	})
 }
 
@@ -121,7 +121,7 @@ func LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	username := strings.TrimSpace(r.PostFormValue("username"))
 	password := r.PostFormValue("password")
 	fail := func(msg string) {
-		Render(w, r, "layout.html", "pg_login", map[string]any{"err": msg, "formUsername": username, "next": safeNextPath(r.PostFormValue("next")), "oauthEnabled": oauthConfigured()})
+		Render(w, r, "layout.html", "pg_login", map[string]any{"err": msg, "formUsername": username, "next": safeNextPath(r.PostFormValue("next")), "oauthMethods": enabledOAuthMethods()})
 	}
 	// IP + 用户名双维度限流，防在线爆破。用户名维度加入 IP，避免任意访客
 	// 用 10 次错误尝试把别人的账号全局锁死（账号锁定 DoS）。
@@ -176,7 +176,7 @@ func RegisterPage(w http.ResponseWriter, r *http.Request) {
 		"next":         safeNextPath(r.URL.Query().Get("next")),
 		"allow":        models.GetSetting("allow_register") == "1",
 		"needCode":     models.GetSetting("smtp_host") != "",
-		"oauthEnabled": oauthConfigured(),
+		"oauthMethods": enabledOAuthMethods(),
 	})
 }
 
@@ -198,7 +198,7 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	code := strings.TrimSpace(r.PostFormValue("code"))
 	q := func(msg string) {
 		Render(w, r, "layout.html", "pg_register", map[string]any{
-			"err": msg, "allow": true, "needCode": models.GetSetting("smtp_host") != "", "oauthEnabled": oauthConfigured(),
+			"err": msg, "allow": true, "needCode": models.GetSetting("smtp_host") != "", "oauthMethods": enabledOAuthMethods(),
 			"formUsername": username, "formEmail": email, "next": safeNextPath(r.PostFormValue("next")),
 		})
 	}

@@ -1,5 +1,5 @@
-// 聚合登录（QQ / 微信）：OAuth 登录、绑定第三方账号与首次 OAuth 注册。
-// 凭据仅从 settings（oauth_appid/oauth_appkey/oauth_apiurl/oauth_callback）读取，
+// 素颜聚合登录：OAuth 登录、绑定第三方账号与首次 OAuth 注册。
+// 凭据仅从 settings（suyan_appid/suyan_appkey/suyan_apiurl/oauth_callback）读取，
 // 任何日志、错误与重定向都不得输出 appkey 或含 appkey 的请求 URL。
 package handlers
 
@@ -35,7 +35,7 @@ const (
 	oauthHTTPTimeout     = 15 * time.Second
 	oauthLoginAttempts   = 3
 	oauthLoginRetryDelay = 600 * time.Millisecond
-	oauthDefaultAPIURL   = "https://login.az0.cn/"
+	oauthDefaultAPIURL   = "https://u.suyanw.cn/"
 
 	oauthPurposeLogin = "login"
 	oauthPurposeBind  = "bind"
@@ -63,28 +63,40 @@ type oauthPendingPayload struct {
 
 // ---------- 配置读取 ----------
 
-// validOAuthProvider 仅允许 qq（QQ）与 wx（微信）。
-func validOAuthProvider(p string) bool { return p == "qq" || p == "wx" }
+type oauthMethod struct{ ID, Name string }
+
+var oauthMethods = []oauthMethod{
+	{"wx", "微信"}, {"qq", "QQ"}, {"alipay", "支付宝"}, {"github", "GitHub"},
+	{"google", "谷歌"}, {"douyin", "抖音"}, {"microsoft", "微软"},
+}
+
+func validOAuthProvider(p string) bool { return oauthProviderName(p) != "" }
 
 func oauthProviderName(p string) string {
-	switch p {
-	case "qq":
-		return "QQ"
-	case "wx":
-		return "微信"
+	for _, m := range oauthMethods {
+		if m.ID == p {
+			return m.Name
+		}
 	}
 	return ""
 }
 
+func enabledOAuthMethods() []oauthMethod {
+	if !oauthConfigured() {
+		return nil
+	}
+	return oauthMethods
+}
+
 // oauthConfigured appid 与 appkey 均已配置时才启用聚合登录。
 func oauthConfigured() bool {
-	return strings.TrimSpace(models.GetSetting("oauth_appid")) != "" &&
-		strings.TrimSpace(models.GetSetting("oauth_appkey")) != ""
+	return strings.TrimSpace(models.GetSetting("suyan_appid")) != "" &&
+		strings.TrimSpace(models.GetSetting("suyan_appkey")) != ""
 }
 
 // oauthAPIBase 返回聚合登录 API 基础地址（以 / 结尾）。空则默认官方地址。
 func oauthAPIBase() (string, error) {
-	raw := strings.TrimSpace(models.GetSetting("oauth_apiurl"))
+	raw := strings.TrimSpace(models.GetSetting("suyan_apiurl"))
 	if raw == "" {
 		raw = oauthDefaultAPIURL
 	}
@@ -154,11 +166,11 @@ func oauthClientUsesQRCode(r *http.Request) bool {
 }
 
 // oauthPickLoginURL 从 act=login 响应中选择跳转地址。
-// 仅微信（wx）在桌面网页且 qrcode 非空并通过 validOAuthRedirectURL 校验时使用
+// 微信和支付宝在桌面网页且 qrcode 非空并通过 validOAuthRedirectURL 校验时使用
 // qrcode（扫码页）；QQ、移动端、App WebView 以及 qrcode 缺失/非法时一律回退 url。
 func oauthPickLoginURL(r *http.Request, provider string, resp map[string]any) string {
 	urlStr := oauthMapStr(resp, "url")
-	if provider != "wx" || !oauthClientUsesQRCode(r) {
+	if (provider != "wx" && provider != "alipay") || !oauthClientUsesQRCode(r) {
 		return urlStr
 	}
 	qrcode := oauthMapStr(resp, "qrcode")
@@ -171,7 +183,7 @@ func oauthPickLoginURL(r *http.Request, provider string, resp map[string]any) st
 // ---------- 签名 Cookie ----------
 
 func oauthCookieMAC(purpose, payload string) string {
-	mac := hmac.New(sha256.New, []byte(config.Cfg.Secret+"|clearlove-oauth|"+purpose))
+	mac := hmac.New(sha256.New, []byte(config.Cfg.Secret+"|clearlove-suyan|"+purpose))
 	mac.Write([]byte(payload))
 	return hex.EncodeToString(mac.Sum(nil))
 }
@@ -431,8 +443,8 @@ func oauthCallLogin(r *http.Request, base string, params url.Values) (map[string
 // oauthAuthParams 构造第三方请求的公共参数（含 appkey，仅用于请求，禁止日志输出）。
 func oauthAuthParams() url.Values {
 	params := url.Values{}
-	params.Set("appid", strings.TrimSpace(models.GetSetting("oauth_appid")))
-	params.Set("appkey", strings.TrimSpace(models.GetSetting("oauth_appkey")))
+	params.Set("appid", strings.TrimSpace(models.GetSetting("suyan_appid")))
+	params.Set("appkey", strings.TrimSpace(models.GetSetting("suyan_appkey")))
 	return params
 }
 
@@ -473,7 +485,7 @@ func sanitizeOAuthAvatar(raw string) string {
 
 // ---------- 登录入口 ----------
 
-// OAuthLogin GET /oauth/login?type=qq|wx&next=/path
+// OAuthLogin GET /oauth/login?type=<provider>&next=/path
 func OAuthLogin(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	provider := strings.TrimSpace(r.URL.Query().Get("type"))
@@ -530,7 +542,7 @@ func oauthLoginErr(w http.ResponseWriter, r *http.Request, msg string) {
 	http.Redirect(w, r, "/login?"+q.Encode(), http.StatusFound)
 }
 
-// OAuthBind GET /oauth/bind?type=qq|wx
+// OAuthBind GET /oauth/bind?type=<provider>
 // 已登录且邮箱已验证的用户发起第三方绑定。
 func OAuthBind(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
@@ -644,7 +656,7 @@ func OAuthCallback(w http.ResponseWriter, r *http.Request) {
 		oauthFail("获取第三方账号信息失败，请稍后再试")
 		return
 	}
-	if oauthMapInt(resp, "code") != 0 {
+	if oauthMapInt(resp, "code") != 0 || (oauthMapStr(resp, "type") != "" && oauthMapStr(resp, "type") != provider) {
 		util.Log("warn", "聚合登录用户信息返回异常(%s): code=%d", provider, oauthMapInt(resp, "code"))
 		oauthFail("获取第三方账号信息失败，请稍后再试")
 		return
@@ -880,7 +892,7 @@ func OAuthCompleteSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := tx.Exec(
 		"INSERT INTO oauth_identities(user_id,provider,social_uid,nickname,avatar,created_at) VALUES(?,?,?,?,?,?)",
-		uid, p.Provider, p.SocialUID, p.Nickname, p.Avatar, models.Now()); err != nil {
+		uid, models.SuyanProvider(p.Provider), p.SocialUID, p.Nickname, p.Avatar, models.Now()); err != nil {
 		_ = tx.Rollback()
 		if models.GetOAuthIdentity(p.Provider, p.SocialUID) != nil {
 			renderOAuthComplete(w, r, p, "该"+pname+"已绑定其他账号", username)
@@ -918,10 +930,9 @@ func oauthAccountInfo(u *models.User) map[string]any {
 		providers = models.GetUserOAuthProviders(u.ID)
 	}
 	return map[string]any{
-		"Email":          email,
-		"EmailVerified":  verified,
-		"QQBound":        providers["qq"],
-		"WXBound":        providers["wx"],
+		"Email":         email,
+		"EmailVerified": verified,
+		"Methods":       oauthMethods, "Bound": providers,
 		"OAuthEnabled":   oauthConfigured(),
 		"SMTPConfigured": strings.TrimSpace(models.GetSetting("smtp_host")) != "",
 	}
@@ -932,10 +943,11 @@ func profileNotice(ok string) string {
 	switch ok {
 	case "email":
 		return "邮箱已验证并绑定成功"
-	case "bind-qq":
-		return "QQ 已绑定"
-	case "bind-wx":
-		return "微信已绑定"
+	}
+	if strings.HasPrefix(ok, "bind-") {
+		if name := oauthProviderName(strings.TrimPrefix(ok, "bind-")); name != "" {
+			return name + " 已绑定"
+		}
 	}
 	return ""
 }

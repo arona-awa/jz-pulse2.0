@@ -8,10 +8,15 @@ final class SiteConfig {
     static final String WWW_HOST = "www.jz-wall.top";
     static final String EVENTS_URL = BASE_URL + "/api/v1/events";
 
-    // 聚合登录（QQ/微信）涉及的第三方域名，这些导航必须留在 WebView 内完成。
+    // 素颜聚合登录涉及的第三方域名，这些导航必须留在 WebView 内完成。
     private static final String[] OAUTH_HOSTS = {
-            "az0.cn",
-            "mapay.cn",
+            "u.suyanw.cn",
+            "openauth.alipay.com",
+            "github.com",
+            "accounts.google.com",
+            "open.douyin.com",
+            "login.live.com",
+            "login.microsoftonline.com",
             "qq.com",
             "weixin.qq.com",
             "wx.qq.com",

@@ -181,16 +181,16 @@
   </div>
 
   <div class="card" id="oauth">
-    <h3>QQ / 微信聚合登录 <small>第三方登录与账号绑定</small></h3>
+    <h3>素颜聚合登录 <small>第三方登录与账号绑定</small></h3>
     <div class="grid2">
-      <label>OAuth AppID<input type="text" name="oauth_appid" value="{{.s.oauth_appid}}"></label>
-      <label>OAuth AppKey<input type="password" name="oauth_appkey" value="" placeholder="{{if .oauthKeySet}}已设置，留空保持不变{{else}}未设置{{end}}" autocomplete="new-password"></label>
+      <label>OAuth AppID<input type="text" name="suyan_appid" value="{{.s.suyan_appid}}"></label>
+      <label>OAuth AppKey<input type="password" name="suyan_appkey" value="" placeholder="{{if .oauthKeySet}}已设置，留空保持不变{{else}}未设置{{end}}" autocomplete="new-password"></label>
     </div>
-    <label class="check-row"><input type="checkbox" name="oauth_appkey_clear" value="1"> 清除已保存的 OAuth AppKey</label>
-    <label>聚合登录接口地址<input type="text" name="oauth_apiurl" value="{{.s.oauth_apiurl}}" placeholder="https://login.az0.cn/"></label>
+    <label class="check-row"><input type="checkbox" name="suyan_appkey_clear" value="1"> 清除已保存的 OAuth AppKey</label>
+    <label>聚合登录接口地址<input type="text" name="suyan_apiurl" value="{{.s.suyan_apiurl}}" placeholder="https://u.suyanw.cn/"></label>
     <label>授权回调地址<input type="text" name="oauth_callback" value="{{.s.oauth_callback}}" placeholder="留空则使用 site_url + /oauth/callback"></label>
     <p class="muted">聚合登录后台授权回调域名必须与回调地址一致，例如 https://jz-wall.top/oauth/callback。</p>
-    <p class="muted">配置 AppID 与 AppKey 后，登录页、注册页会显示 QQ / 微信登录入口，个人主页可绑定 QQ / 微信；AppKey 不会回显。</p>
+    <p class="muted">配置 AppID 与 AppKey 后，登录页、注册页会显示 微信、QQ、支付宝、GitHub、谷歌、抖音、微软登录入口，个人主页可绑定第三方账号；AppKey 不会回显。</p>
   </div>
 
   <div class="card" id="ai">

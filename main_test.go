@@ -471,3 +471,27 @@ func TestAssetVersionAndIndexPrefetch(t *testing.T) {
 		t.Fatalf("登录页静态资源应使用 assetVer")
 	}
 }
+
+func TestSuyanEntryPoints(t *testing.T) {
+	setupSite(t)
+	srv := middleware.Use(buildMux())
+	for _, prefix := range []string{"oauth_", "suyan_"} {
+		for _, k := range []string{"appid", "appkey"} {
+			if err := models.SetSetting(prefix+k, "dummy"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, path := range []string{"/login", "/register"} {
+			w := httptest.NewRecorder()
+			srv.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+			if w.Code != 200 {
+				t.Fatalf("%s status %d", path, w.Code)
+			}
+			for _, id := range []string{"wx", "qq", "alipay", "github", "google", "douyin", "microsoft"} {
+				if strings.Contains(w.Body.String(), "/oauth/login?type="+id+"&") != (prefix == "suyan_") {
+					t.Errorf("%s %s %s", prefix, path, id)
+				}
+			}
+		}
+	}
+}

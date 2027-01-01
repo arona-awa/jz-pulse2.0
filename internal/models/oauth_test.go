@@ -68,6 +68,12 @@ func TestOAuthIdentityStore(t *testing.T) {
 	res, _ = database.DB.Exec("INSERT INTO users(username,email,password,status,created_at) VALUES('b','b@example.com','x',1,?)", Now())
 	u2, _ := res.LastInsertId()
 
+	if _, err := database.DB.Exec("INSERT INTO oauth_identities(user_id,provider,social_uid,created_at) VALUES(?, 'qq','uid-1',?)", u2, Now()); err != nil {
+		t.Fatal(err)
+	}
+	if GetUserOAuthIdentity(u2, "qq") != nil || GetUserOAuthProviders(u2)["qq"] {
+		t.Fatal("旧平台绑定不应出现在素颜账号中")
+	}
 	if GetOAuthIdentity("qq", "uid-1") != nil {
 		t.Fatal("未绑定时应返回 nil")
 	}

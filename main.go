@@ -316,7 +316,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /register", handlers.RegisterPage)
 	mux.HandleFunc("POST /register", handlers.RegisterSubmit)
 	mux.HandleFunc("POST /api/register-code", handlers.RegisterCode)
-	// 聚合登录（QQ/微信）：OAuth 登录、绑定与首次注册
+	// 素颜聚合登录：OAuth 登录、绑定与首次注册
 	mux.HandleFunc("GET /oauth/login", handlers.OAuthLogin)
 	mux.HandleFunc("GET /oauth/bind", handlers.OAuthBind)
 	mux.HandleFunc("GET /oauth/callback", handlers.OAuthCallback)

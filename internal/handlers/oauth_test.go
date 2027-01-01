@@ -47,7 +47,7 @@ func setupOAuthTest(t *testing.T) {
 		}
 	})
 	// 清空可能被其它测试留下的设置缓存值。
-	for _, k := range []string{"oauth_appid", "oauth_appkey", "oauth_apiurl", "oauth_callback",
+	for _, k := range []string{"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback",
 		"site_url", "smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from", "allow_register"} {
 		_ = models.SetSetting(k, "")
 	}
@@ -142,7 +142,7 @@ func TestOAuthCookieAttributes(t *testing.T) {
 
 func TestOAuthURLValidation(t *testing.T) {
 	valid := []string{
-		"https://login.az0.cn/connect.php?act=login",
+		"https://u.suyanw.cn/connect.php?act=login",
 		"https://jz-wall.top/oauth/callback",
 		"https://example.com:8443/cb?x=1",
 	}
@@ -170,9 +170,9 @@ func TestOAuthURLValidation(t *testing.T) {
 	}
 	for _, u := range []string{
 		"",
-		"http://login.az0.cn/connect.php",
-		"https://user:pass@login.az0.cn/x",
-		"https://login.az0.cn/a\r\nb",
+		"http://u.suyanw.cn/connect.php",
+		"https://user:pass@u.suyanw.cn/x",
+		"https://u.suyanw.cn/a\r\nb",
 		"https://",
 		"javascript:alert(1)",
 	} {
@@ -181,7 +181,7 @@ func TestOAuthURLValidation(t *testing.T) {
 		}
 	}
 	if validOAuthProvider("QQ") || validOAuthProvider("") || !validOAuthProvider("qq") || !validOAuthProvider("wx") {
-		t.Fatal("provider 仅允许 qq/wx")
+		t.Fatal("provider 校验错误")
 	}
 	if oauthProviderName("qq") != "QQ" || oauthProviderName("wx") != "微信" {
 		t.Fatal("providerName 映射错误")
@@ -209,20 +209,20 @@ func TestOAuthSanitizeIdentity(t *testing.T) {
 
 func TestOAuthBaseAndCallbackDerivation(t *testing.T) {
 	setupOAuthTest(t)
-	_ = models.SetSetting("oauth_apiurl", "")
+	_ = models.SetSetting("suyan_apiurl", "")
 	base, err := oauthAPIBase()
-	if err != nil || base != "https://login.az0.cn/" {
+	if err != nil || base != "https://u.suyanw.cn/" {
 		t.Fatalf("默认 API 地址 = %q, %v", base, err)
 	}
-	_ = models.SetSetting("oauth_apiurl", "https://example.com/api")
+	_ = models.SetSetting("suyan_apiurl", "https://example.com/api")
 	if base, err := oauthAPIBase(); err != nil || base != "https://example.com/api/" {
 		t.Fatalf("自定义 API 地址 = %q, %v", base, err)
 	}
-	_ = models.SetSetting("oauth_apiurl", "http://evil.example.com")
+	_ = models.SetSetting("suyan_apiurl", "http://evil.example.com")
 	if _, err := oauthAPIBase(); err == nil {
 		t.Fatal("非 HTTPS 外网 API 地址应被拒绝")
 	}
-	_ = models.SetSetting("oauth_apiurl", "")
+	_ = models.SetSetting("suyan_apiurl", "")
 
 	// 回调由 site_url 派生（生产 https://jz-wall.top）
 	_ = models.SetSetting("site_url", "https://jz-wall.top")
@@ -327,9 +327,9 @@ func TestOAuthCallbackLoginFlow(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":0,"type":"qq","social_uid":"888888","nickname":"小Q","faceimg":"https://example.com/q.png"}`))
 	}))
 	defer provider.Close()
-	_ = models.SetSetting("oauth_appid", "dummy-appid")
-	_ = models.SetSetting("oauth_appkey", appkey)
-	_ = models.SetSetting("oauth_apiurl", provider.URL)
+	_ = models.SetSetting("suyan_appid", "dummy-appid")
+	_ = models.SetSetting("suyan_appkey", appkey)
+	_ = models.SetSetting("suyan_apiurl", provider.URL)
 	_ = models.SetSetting("site_url", "https://jz-wall.top")
 
 	res, err := database.DB.Exec("INSERT INTO users(username,email,password,status,exp,email_verified,created_at) VALUES('qquser','qquser@example.com','x',1,0,1,?)", models.Now())
@@ -412,9 +412,9 @@ func TestOAuthCallbackBindRequiresVerifiedEmail(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":0,"type":"wx","social_uid":"wx-uid-1","nickname":"微信用户","faceimg":"https://example.com/w.png"}`))
 	}))
 	defer provider.Close()
-	_ = models.SetSetting("oauth_appid", "dummy-appid")
-	_ = models.SetSetting("oauth_appkey", "dummy-appkey-bind")
-	_ = models.SetSetting("oauth_apiurl", provider.URL)
+	_ = models.SetSetting("suyan_appid", "dummy-appid")
+	_ = models.SetSetting("suyan_appkey", "dummy-appkey-bind")
+	_ = models.SetSetting("suyan_apiurl", provider.URL)
 	_ = models.SetSetting("site_url", "https://jz-wall.top")
 
 	res, err := database.DB.Exec("INSERT INTO users(username,email,password,status,email_verified,created_at) VALUES('bindme','oauth-wx-deadbeef@oauth.local','x',1,0,?)", models.Now())
@@ -571,8 +571,8 @@ func TestOAuthCompleteSubmitCreatesAccount(t *testing.T) {
 func TestOAuthAccountInfoAndNotice(t *testing.T) {
 	setupOAuthTest(t)
 	_ = models.SetSetting("smtp_host", "smtp.example.com")
-	_ = models.SetSetting("oauth_appid", "dummy-appid")
-	_ = models.SetSetting("oauth_appkey", "dummy-appkey")
+	_ = models.SetSetting("suyan_appid", "dummy-appid")
+	_ = models.SetSetting("suyan_appkey", "dummy-appkey")
 	res, err := database.DB.Exec("INSERT INTO users(username,email,password,status,email_verified,created_at) VALUES('acct','oauth-qq-xyz@oauth.local','x',1,0,?)", models.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -586,7 +586,7 @@ func TestOAuthAccountInfoAndNotice(t *testing.T) {
 	if acct["Email"] != "" {
 		t.Fatalf("占位邮箱应按空展示: %v", acct["Email"])
 	}
-	if acct["EmailVerified"] != false || acct["QQBound"] != true || acct["WXBound"] != false ||
+	if acct["EmailVerified"] != false || !acct["Bound"].(map[string]bool)["qq"] || acct["Bound"].(map[string]bool)["wx"] ||
 		acct["OAuthEnabled"] != true || acct["SMTPConfigured"] != true {
 		t.Fatalf("account 字段不符: %v", acct)
 	}
@@ -596,7 +596,7 @@ func TestOAuthAccountInfoAndNotice(t *testing.T) {
 		t.Fatalf("真实邮箱应展示并标记已验证: %v", acct)
 	}
 	if profileNotice("email") != "邮箱已验证并绑定成功" || profileNotice("bind-qq") != "QQ 已绑定" ||
-		profileNotice("bind-wx") != "微信已绑定" || profileNotice("other") != "" {
+		profileNotice("bind-wx") != "微信 已绑定" || profileNotice("other") != "" {
 		t.Fatal("profileNotice 文案不符")
 	}
 }
@@ -634,8 +634,8 @@ func TestOAuthPickLoginURL(t *testing.T) {
 		ipadUA    = "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
 		appUA     = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/100.0.0.0 Mobile Safari/537.36 JZPulseApp/1.0.4"
 		appOnlyUA = "JZPulseApp/1.0.4"
-		urlV      = "https://login.mapay.cn/jump.php?client=0"
-		qrV       = "https://login.mapay.cn/jump.php?client=1"
+		urlV      = "https://u.suyanw.cn/jump.php?client=0"
+		qrV       = "https://u.suyanw.cn/jump.php?client=1"
 	)
 	pick := func(ua, provider string, resp map[string]any) string {
 		req := httptest.NewRequest(http.MethodGet, "/oauth/login", nil)
@@ -673,10 +673,10 @@ func TestOAuthPickLoginURL(t *testing.T) {
 	}
 	// qrcode 非法（非 https / userinfo / CRLF / javascript）→ 回退 url
 	for _, bad := range []string{
-		"http://login.mapay.cn/jump.php?client=1",
+		"http://u.suyanw.cn/jump.php?client=1",
 		"javascript:alert(1)",
-		"https://user:pass@login.mapay.cn/x",
-		"https://login.mapay.cn/x\r\nSet-Cookie: a=1",
+		"https://user:pass@u.suyanw.cn/x",
+		"https://u.suyanw.cn/x\r\nSet-Cookie: a=1",
 		"https:///x",
 	} {
 		if got := pick(desktopUA, "wx", map[string]any{"code": "0", "url": urlV, "qrcode": bad}); got != urlV {
@@ -712,9 +712,9 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 		})
 	}))
 	defer provider.Close()
-	_ = models.SetSetting("oauth_appid", "dummy-appid")
-	_ = models.SetSetting("oauth_appkey", "dummy-appkey-qr")
-	_ = models.SetSetting("oauth_apiurl", provider.URL)
+	_ = models.SetSetting("suyan_appid", "dummy-appid")
+	_ = models.SetSetting("suyan_appkey", "dummy-appkey-qr")
+	_ = models.SetSetting("suyan_apiurl", provider.URL)
 	_ = models.SetSetting("site_url", "https://jz-wall.top")
 
 	const (
@@ -739,6 +739,11 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 		mode               int32
 		want               string
 	}{
+		{"desktop-alipay", "alipay", desktopUA, 0, "https://example.com/alipay/qr"},
+		{"desktop-github", "github", desktopUA, 0, "https://example.com/github/url"},
+		{"desktop-douyin", "douyin", desktopUA, 0, "https://example.com/douyin/url"},
+		{"desktop-microsoft", "microsoft", desktopUA, 0, "https://example.com/microsoft/url"},
+		{"desktop-google", "google", desktopUA, 0, "https://example.com/google/url"},
 		{"desktop-wx-qrcode", "wx", desktopUA, 0, "https://example.com/wx/qr"},
 		{"android-wx-url", "wx", androidUA, 0, "https://example.com/wx/url"},
 		{"iphone-wx-url", "wx", iphoneUA, 0, "https://example.com/wx/url"},
@@ -803,8 +808,8 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 
 func TestOAuthLoginRetriesTransientProviderFailures(t *testing.T) {
 	setupOAuthTest(t)
-	_ = models.SetSetting("oauth_appid", "dummy-appid")
-	_ = models.SetSetting("oauth_appkey", "dummy-appkey-retry")
+	_ = models.SetSetting("suyan_appid", "dummy-appid")
+	_ = models.SetSetting("suyan_appkey", "dummy-appkey-retry")
 	_ = models.SetSetting("site_url", "https://jz-wall.top")
 
 	var hits int32
@@ -818,7 +823,7 @@ func TestOAuthLoginRetriesTransientProviderFailures(t *testing.T) {
 		})
 	}))
 	defer provider.Close()
-	_ = models.SetSetting("oauth_apiurl", provider.URL)
+	_ = models.SetSetting("suyan_apiurl", provider.URL)
 
 	req := httptest.NewRequest(http.MethodGet, "/oauth/login?type=qq", nil)
 	w := httptest.NewRecorder()
@@ -837,7 +842,7 @@ func TestOAuthLoginRetriesTransientProviderFailures(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"code": -1, "msg": "上游暂时失败"})
 	}))
 	defer failProvider.Close()
-	_ = models.SetSetting("oauth_apiurl", failProvider.URL)
+	_ = models.SetSetting("suyan_apiurl", failProvider.URL)
 	req2 := httptest.NewRequest(http.MethodGet, "/oauth/login?type=qq", nil)
 	w2 := httptest.NewRecorder()
 	OAuthLogin(w2, req2)

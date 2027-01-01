@@ -119,17 +119,19 @@
 - 使用手册保留 `#coin` 锚点（投币面板“如何获取硬币”链接），并提供 `#terms`、`#privacy`、`#child-privacy` 章节锚点。
 - 关于页不再提供使用手册入口；登录/注册页提示框链接至《用户协议》《隐私政策》《儿童隐私政策》。
 
-## 13. 聚合登录（QQ / 微信）
+## 13. 聚合登录（微信、QQ、支付宝、GitHub、谷歌、抖音、微软）
 
-支持第三方聚合登录与注册（QQ / 微信），账号密码登录/注册保持原有行为。第三方接口基于 `connect.php`：
+使用素颜聚合登录（https://u.suyanw.cn/），只填写素颜签发的凭据。新绑定以 `suyan:` 前缀隔离，旧平台用户须先用密码登录并验证邮箱，再重新绑定。
+
+支持第三方聚合登录与注册（微信、QQ、支付宝、GitHub、谷歌、抖音、微软），账号密码登录/注册保持原有行为。第三方接口基于 `connect.php`：
 `act=login` 获取授权地址、`act=callback` 用一次性 `code` 换取用户信息；`access_token` 仅在本次回调内存中使用，不落库。
 
 ### 路由
 
 | 路由 | 说明 |
 | --- | --- |
-| `GET /oauth/login?type=qq\|wx&next=/path` | 发起 OAuth 登录，302 跳转到第三方授权页 |
-| `GET /oauth/bind?type=qq\|wx` | 已登录且邮箱已验证的用户发起第三方绑定 |
+| `GET /oauth/login?type=qq\|wx\|alipay\|github\|google\|douyin\|microsoft&next=/path` | 发起 OAuth 登录，302 跳转到第三方授权页 |
+| `GET /oauth/bind?type=qq\|wx\|alipay\|github\|google\|douyin\|microsoft` | 已登录且邮箱已验证的用户发起第三方绑定 |
 | `GET /oauth/callback` | 第三方授权回调（校验 state，查询/建立绑定） |
 | `GET /oauth/complete` | 首次 OAuth 登录且未绑定账号时，填写用户名和密码（表单 `pg_oauth_complete`） |
 | `POST /oauth/complete` | 创建账号（占位邮箱、`email_verified=0`）并绑定第三方身份后登录 |
@@ -142,12 +144,12 @@
 
 | Key | 说明 |
 | --- | --- |
-| `oauth_appid` | 聚合登录 AppID（与 `oauth_appkey` 同时非空才启用 OAuth） |
-| `oauth_appkey` | 聚合登录 AppKey；后台设置页永不回显（只传 `oauthKeySet`），留空保持原值，`oauth_appkey_clear=1` 清除 |
-| `oauth_apiurl` | API 基础地址，空则默认 `https://login.az0.cn/`；必须为合法 HTTPS 外网地址（`util.SecureRemoteURL`） |
+| `suyan_appid` | 聚合登录 AppID（与 `suyan_appkey` 同时非空才启用 OAuth） |
+| `suyan_appkey` | 聚合登录 AppKey；后台设置页永不回显（只传 `oauthKeySet`），留空保持原值，`suyan_appkey_clear=1` 清除 |
+| `suyan_apiurl` | API 基础地址，空则默认 `https://u.suyanw.cn/`；必须为合法 HTTPS 外网地址（`util.SecureRemoteURL`） |
 | `oauth_callback` | 回调地址，可空；空则按后台 `site_url` 派生为 `<site_url>/oauth/callback`（生产 `https://jz-wall.top/oauth/callback`），非空必须为合法 HTTPS URL |
 
-凭据只从 settings 读取，代码/仓库不写死任何 appid/appkey。修改 `oauth_apiurl` 时若未重新输入 `oauth_appkey` 且未勾选清除，保存会被拒绝（防止把已保存的 AppKey 发送到攻击者服务器）；请求错误日志与重定向均不输出 appkey 或含 appkey 的 URL，HTTP 客户端不跟随第三方重定向。
+凭据只从 settings 读取，代码/仓库不写死任何 appid/appkey。修改 `suyan_apiurl` 时若未重新输入 `suyan_appkey` 且未勾选清除，保存会被拒绝（防止把已保存的 AppKey 发送到攻击者服务器）；请求错误日志与重定向均不输出 appkey 或含 appkey 的 URL，HTTP 客户端不跟随第三方重定向。
 
 ### 注册 / 登录 / 绑定规则
 
@@ -156,7 +158,7 @@
   - 创建成功即登录（写入会话与 CSRF 轮换、触发 `user_registered`）；用户名规则与账号密码注册一致。
 - **已绑定账号的 OAuth 登录**：校验用户 `status=1`、插件 `filter.auth.login`，发放每日登录经验并写入 30 天会话，跳转回发起时的安全 `next`（默认 `/`）。
 - **账号密码登录**：OAuth 注册的账号同样设置了密码，可继续使用用户名 + 密码登录。
-- **绑定第三方（QQ/微信）**：仅「已登录且邮箱已验证（`email_verified=1`）」的用户允许；服务端在发起（`/oauth/bind`）和回调（`/oauth/callback`）两处都会重新校验 `status=1` 与 `email_verified=1`，未验证直接重定向 `#account-bind` 提示先验证邮箱。同一 provider 已绑定当前用户（同一 `social_uid`）幂等成功；`social_uid` 已绑定其他账号时拒绝并提示「该 QQ/微信已绑定其他账号」。
+- **绑定第三方（第三方账号）**：仅「已登录且邮箱已验证（`email_verified=1`）」的用户允许；服务端在发起（`/oauth/bind`）和回调（`/oauth/callback`）两处都会重新校验 `status=1` 与 `email_verified=1`，未验证直接重定向 `#account-bind` 提示先验证邮箱。同一 provider 已绑定当前用户（同一 `social_uid`）幂等成功；`social_uid` 已绑定其他账号时拒绝并提示「该 第三方账号已绑定其他账号」。
 - **注册开关**：关闭注册（`allow_register != 1`）时，未绑定的第三方登录不能注册，提示使用账号密码登录。
 
 ### 邮箱验证要求
@@ -169,8 +171,8 @@
 ### 数据表
 
 - `users` 新增 `email_verified`（新库建表直接包含，旧库通过 `ALTER TABLE` 升级并一次性回填）。
-- 新表 `oauth_identities`：`id`、`user_id`、`provider`（qq/wx）、`social_uid`、`nickname`、`avatar`、`created_at`，唯一约束 `(provider, social_uid)` 与 `(user_id, provider)`；不保存 access_token。
-- 后台用户管理列表中 `@oauth.local` 占位邮箱显示为空；公开个人主页不暴露邮箱与绑定信息。个人主页/设置页对本人提供 `account`（`Email`/`EmailVerified`/`QQBound`/`WXBound`/`OAuthEnabled`/`SMTPConfigured`）与 `accountNotice`（`ok=email|bind-qq|bind-wx` 对应文案）数据。
+- 新表 `oauth_identities`：`id`、`user_id`、`provider`（新记录为 suyan:渠道代码）、`social_uid`、`nickname`、`avatar`、`created_at`，唯一约束 `(provider, social_uid)` 与 `(user_id, provider)`；不保存 access_token。
+- 后台用户管理列表中 `@oauth.local` 占位邮箱显示为空；公开个人主页不暴露邮箱与绑定信息。个人主页/设置页对本人提供 `account`（`Email`/`EmailVerified`/`Methods`/`Bound`/`OAuthEnabled`/`SMTPConfigured`）与 `accountNotice`（`ok=email|bind-<渠道代码>` 对应文案）数据。
 
 ### 安全说明
 
