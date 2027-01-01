@@ -122,12 +122,6 @@
 
 /* ---------------- 表格与滚动容器 ---------------- */
 
-/* ---------------- 插件设置：上传型字段 ---------------- */
-.plugin-audio { margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
-.plugin-audio .field-label { font-size: 14px; color: var(--clv-text-2); }
-.plugin-audio-prev { width: 100%; max-width: 420px; height: 36px; }
-.plugin-audio input[type=file] { font-size: 13px; }
-
 /* ---------------- 数据迁移 ---------------- */
 .tips-list { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--clv-text-2); line-height: 1.9; }
 .tips-list li { margin-bottom: 2px; }

@@ -15,6 +15,21 @@ import (
 	"clearlove/internal/util"
 )
 
+func createPolishUser(t *testing.T, name string) (int64, string) {
+	t.Helper()
+	res, err := database.DB.Exec(
+		"INSERT INTO users(username,email,password,status,email_verified,created_at) VALUES(?,?,?,1,1,?)",
+		name, name+"@example.com", "x", models.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid, err := res.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return uid, util.SignSessionRoleVersion(uid, util.SessionRoleUser, 0, time.Hour)
+}
+
 func TestPolishConfigAndPreview(t *testing.T) {
 	setupOAuthTest(t)
 	for k, v := range map[string]string{"ai_key": "moderation-only", "polish_config": "", "require_login_post": "1"} {
@@ -29,7 +44,7 @@ func TestPolishConfigAndPreview(t *testing.T) {
 	}
 	id, _ := res.LastInsertId()
 	admin := util.SignSessionRoleVersion(id, util.SessionRoleAdmin, 0, time.Hour)
-	_, user := createMusicUser(t, "polisher")
+	_, user := createPolishUser(t, "polisher")
 	var reply atomic.Value
 	reply.Store(`{"choices":[{"message":{"content":"今天真好。"},"finish_reason":"stop"}]}`)
 	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

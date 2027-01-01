@@ -52,7 +52,7 @@ func writePlugin(t *testing.T, dataDir, name, manifest, fragment string) string 
 		t.Fatal(err)
 	}
 	if fragment != "" {
-		if err := os.WriteFile(filepath.Join(d, "player.html"), []byte(fragment), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(d, "notice.html"), []byte(fragment), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -64,9 +64,9 @@ func TestCallHTMLFileAndConfig(t *testing.T) {
 	dataDir := setup(t)
 	writePlugin(t, dataDir, "demo", `{
 		"name":"demo","version":"1.0.0",
-		"config":[{"key":"music","default":"/uploads/default.mp3"}],
-		"hooks":[{"hook":"footer_html","type":"html","html":"@player.html"}]
-	}`, `<audio src="{config:music}"></audio>`)
+		"config":[{"key":"message","default":"欢迎来访"}],
+		"hooks":[{"hook":"footer_html","type":"html","html":"@notice.html"}]
+	}`, `<span>{config:message}</span>`)
 
 	// 未启用：不注入任何内容
 	if got := CallHTML("footer_html"); got != "" {
@@ -74,7 +74,7 @@ func TestCallHTMLFileAndConfig(t *testing.T) {
 	}
 
 	SetEnabled("demo", true)
-	if got := CallHTML("footer_html"); got != `<audio src="/uploads/default.mp3"></audio>` {
+	if got := CallHTML("footer_html"); got != `<span>欢迎来访</span>` {
 		t.Fatalf("默认配置未展开: %q", got)
 	}
 
@@ -82,18 +82,18 @@ func TestCallHTMLFileAndConfig(t *testing.T) {
 	if p == nil {
 		t.Fatal("插件未被加载")
 	}
-	if err := SaveConfig(p, map[string]string{"music": "/uploads/plugins/demo/audio-abc.mp3"}); err != nil {
+	if err := SaveConfig(p, map[string]string{"message": "今日公告"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := CallHTML("footer_html"); !strings.Contains(got, "/uploads/plugins/demo/audio-abc.mp3") {
+	if got := CallHTML("footer_html"); !strings.Contains(got, "今日公告") {
 		t.Fatalf("配置值未注入页面: %q", got)
 	}
 
-	// 片段文件缺失时应跳过该钩子，而不是把 "@player.html" 原样注入页面
-	if err := os.Remove(filepath.Join(dataDir, "plugins", "demo", "player.html")); err != nil {
+	// 片段文件缺失时应跳过该钩子，而不是把 "@notice.html" 原样注入页面
+	if err := os.Remove(filepath.Join(dataDir, "plugins", "demo", "notice.html")); err != nil {
 		t.Fatal(err)
 	}
-	if got := CallHTML("footer_html"); strings.Contains(got, "@player.html") {
+	if got := CallHTML("footer_html"); strings.Contains(got, "@notice.html") {
 		t.Fatalf("片段缺失时不应注入占位文本: %q", got)
 	}
 }

@@ -209,9 +209,9 @@ func Load() map[string]*Plugin {
 
 // loadHookFiles 支持把 html 片段放在插件目录的文件中：
 //
-//	{"hook":"footer_html","type":"html","html":"@player.html"}
+//	{"hook":"footer_html","type":"html","html":"@notice.html"}
 //
-// 表示读取同目录下的 player.html。带脚本的插件用它可以避免在 JSON 里
+// 表示读取同目录下的 notice.html。带脚本的插件用它可以避免在 JSON 里
 // 转义大段 HTML，插件安装（zip）时会连同该文件一起落盘。
 func loadHookFiles(p *Plugin, base string) {
 	for i := range p.Hooks {
@@ -906,7 +906,7 @@ func CallFilter(content string) string {
 
 // CallHTML 收集指定页面钩子点的全部启用插件 HTML 片段，
 // 并展开片段中的 {config:key} 占位符（与 guard / badge 钩子保持一致），
-// 插件据此把后台配置好的值（如上传的音乐地址）注入页面。
+// 插件据此把后台配置好的值（如公告文案）注入页面。
 func CallHTML(hook string) string {
 	var b strings.Builder
 	enabled := enabledSet()

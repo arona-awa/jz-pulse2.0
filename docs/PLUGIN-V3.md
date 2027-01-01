@@ -141,17 +141,17 @@
 
 ```json
 {
-  "name": "bgm",
+  "name": "notice",
   "version": "1.0.0",
   "author": "ClearLove",
-  "description": "背景音乐",
+  "description": "站点提示",
   "requires": "2.0.0",
-  "config": [ { "key": "music", "label": "音乐文件", "type": "audio" } ],
-  "hooks": [ { "hook": "footer_html", "type": "html", "html": "@player.html" } ]
+  "config": [ { "key": "notice", "label": "提示文案", "type": "text" } ],
+  "hooks": [ { "hook": "footer_html", "type": "html", "html": "@notice.html" } ]
 }
 ```
 
-现有 3 个插件（bgm / 官方身份守卫 / rules-gate）继续按此格式工作。
+现有 2 个插件（官方身份守卫 / rules-gate）继续按此格式工作。
 
 ### 4.2 B 型清单
 
@@ -615,7 +615,7 @@ func SetViewProvider(p ViewProvider) { viewProvider = p }
 
 | 项 | 保证 |
 |---|---|
-| 现有 3 个插件包（bgm / 官方身份守卫 / rules-gate） | 不改动即可安装、启用、生效 |
+| 现有 2 个插件包（官方身份守卫 / rules-gate） | 不改动即可安装、启用、生效 |
 | A 型 `plugin.json` 格式 | 完全支持，行为不变（无 `kind` 字段即 A 型） |
 | `data/plugins/<name>/` 目录结构 | 不变（slug 只影响路由/表名，不影响目录） |
 | `enabled_plugins` 设置键 | 不变 |
@@ -627,7 +627,7 @@ func SetViewProvider(p ViewProvider) { viewProvider = p }
 
 ### 10.2 回归测试清单
 
-1. 三只现有 A 型插件：安装 → 启用 → 功能验证（背景音乐、守卫拦截、守则弹窗）
+1. 两个现有 A 型插件：安装 → 启用 → 功能验证（守卫拦截、守则弹窗）
 2. 插件配置保存、素材上传/替换/清理
 3. 插件商店安装（SHA256 校验路径）
 4. 前台发帖 / 评论 / 点赞 / 举报 / 编辑 / 删除全流程

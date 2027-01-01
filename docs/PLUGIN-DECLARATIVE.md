@@ -75,24 +75,10 @@ your-plugin.zip
 |---|---|
 | `key` | 字段名，供 `{config:key}` 引用 |
 | `label` | 后台表单里显示的名称 |
-| `type` | `text` / `textarea` / `switch`（值 `1`/`0`）/ `select` / `number` / `audio`（音频上传）/ `file` |
+| `type` | `text` / `textarea` / `switch`（值 `1`/`0`）/ `select` / `number` / `file` |
 | `default` | 未配置时的默认值 |
 | `help` | 表单下方的说明文字 |
 | `options` | 仅 `select` 使用，候选项数组 |
-
-### 上传型字段（audio / file）
-
-`type: "audio"` 会渲染成「试听 + 选择文件」的上传控件，保存后配置值即为文件的可访问地址
-（形如 `/uploads/plugins/<插件名>/audio-xxxxxxxx.mp3`），可直接用于 `{config:key}`：
-
-```json
-{ "key": "music", "label": "背景音乐文件", "type": "audio",
-  "default": "", "help": "支持 mp3 / m4a / aac / ogg / opus / wav / flac，单个文件不超过 20MB" }
-```
-
-- 文件名由服务端生成，不使用上传时的原始文件名
-- 重新上传或勾选「删除」会自动清理旧文件
-- 配置值会被清除引号与尖括号等危险字符 —— 因为它会被原样注入页面
 
 ### 在钩子里引用配置
 
@@ -106,7 +92,7 @@ your-plugin.zip
 
 ```json
 { "hook": "footer_html", "type": "html",
-  "html": "<audio src=\"{config:music}\" autoplay loop></audio>" }
+  "html": "<span>{config:notice}</span>" }
 ```
 
 配置值保存在 `settings` 表（键名 `plugin.<插件名>.<字段名>`），随站点一起备份。
@@ -146,7 +132,7 @@ your-plugin.zip
 | hook | 渲染位置 | 适用 |
 |---|---|---|
 | `header_html` | `layout.html` 中 `<body>` 起始处 | 顶部公告条、全局横幅 |
-| `footer_html` | `layout.html` 页脚区域（脚本之前） | 悬浮按钮、播放器、统计脚本 |
+| `footer_html` | `layout.html` 页脚区域（脚本之前） | 悬浮按钮、统计脚本 |
 | `admin_plugins_top` | 后台插件管理页顶部 | 插件自检提示、批量操作入口 |
 
 > 需要更细的注入点（`head.end`、`body.end`、`post.detail.after`、`admin.sidebar.after` 等 14 处）？
@@ -162,18 +148,17 @@ your-plugin.zip
 `html` 字段写成 `@文件名` 即可，安装（zip）时会随插件一起落盘：
 
 ```json
-{ "hook": "footer_html", "type": "html", "html": "@player.html" }
+{ "hook": "footer_html", "type": "html", "html": "@notice.html" }
 ```
 
 ```
 插件 zip 根目录/
 ├── plugin.json
-└── player.html      ← 与 plugin.json 同级，整段 HTML/CSS/JS 原样放在这里
+└── notice.html      ← 与 plugin.json 同级，整段 HTML/CSS/JS 原样放在这里
 ```
 
 - 只读取插件目录下的**直接文件名**，`@../xxx` 这类路径会被无视
-- 片段文件缺失时该钩子被跳过（不会把 `@player.html` 原样输出到页面）
-- 官方「背景音乐」插件就是这么写的，可直接参考 `plugins/bgm/`
+- 片段文件缺失时该钩子被跳过（不会把 `@notice.html` 原样输出到页面）
 
 ### 4.3 filter：内容正则改写
 

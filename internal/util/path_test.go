@@ -31,7 +31,7 @@ func TestIsMediaPath(t *testing.T) {
 	bad := []string{
 		"/uploads/avatars/0123456789abcdef.webp",
 		"/uploads/cards/0123456789abcdef.webp",
-		"/uploads/plugins/bgm-a.mp3",
+		"/uploads/plugins/example.png",
 		"/uploads/20260101/../x.webp",
 		"https://example.com/x.webp",
 	}

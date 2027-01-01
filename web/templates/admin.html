@@ -597,24 +597,11 @@
   </summary>
   {{if .Enabled}}
   <div class="plugin-config-body">
-  <form method="post" action="/admin/plugins/config" enctype="multipart/form-data">
+  <form method="post" action="/admin/plugins/config">
   {{template "csrf_field" $.csrf}}
   <input type="hidden" name="plugin" value="{{.Name}}">
   {{$cfg := index $.configs .Name}}
   {{range .Config}}
-  {{if eq .Type "audio"}}
-  {{/* 上传型字段：不套 label，避免点击试听控件时触发文件选择 */}}
-  {{$audio := index $cfg .Key}}
-  <div class="plugin-audio">
-    <span class="field-label">{{.Label}}</span>
-    {{if $audio}}
-    <audio src="{{$audio}}" controls preload="none" class="plugin-audio-prev"></audio>
-    <label class="check-row"><input type="checkbox" name="cfg_{{.Key}}__clear" value="1"> 删除当前音乐</label>
-    {{else}}<span class="muted small">尚未上传</span>{{end}}
-    <input type="file" name="cfg_{{.Key}}__file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac" aria-label="{{.Label}} 音频文件">
-    <input type="hidden" name="cfg_{{.Key}}" value="{{$audio}}">
-  </div>
-  {{else}}
   <label>{{.Label}}
     {{if eq .Type "textarea"}}
     <textarea name="cfg_{{.Key}}" rows="3" placeholder="{{.Default}}">{{index $cfg .Key}}</textarea>
@@ -627,7 +614,6 @@
     <input type="text" name="cfg_{{.Key}}" value="{{index $cfg .Key}}" placeholder="{{.Default}}">
     {{end}}
   </label>
-  {{end}}
   {{if .Help}}<p class="muted small plugin-help">{{.Help}}</p>{{end}}
   {{end}}
   <div class="btn-row"><button class="btn btn-primary" type="submit">保存设置</button></div>

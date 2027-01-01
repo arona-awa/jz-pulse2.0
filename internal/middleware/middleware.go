@@ -304,7 +304,7 @@ func multipartCSRFLimit(path string) int64 {
 		return 210 << 20
 	case path == "/admin/backup/restore":
 		return util.MaxRestoreUploadBytes
-	case path == "/admin/plugins/config", path == "/admin/background/upload":
+	case path == "/admin/background/upload":
 		return 32 << 20
 	case path == "/food/new", path == "/chat/send":
 		return 12 << 20

@@ -143,8 +143,6 @@ A 型额外要求 `hooks`；B 型额外要求 `kind: "app"`、`runtime`、`permi
   { "key": "pos",    "label": "显示位置", "type": "select", "default": "bottom",
     "options": ["top", "bottom"] },
   { "key": "num",    "label": "次数上限", "type": "number", "default": "3" },
-  { "key": "music",  "label": "背景音乐", "type": "audio", "default": "",
-    "help": "支持 mp3 / m4a / aac / ogg / opus / wav / flac，不超过 20MB" },
   { "key": "big",    "label": "长文本", "type": "textarea", "default": "" }
 ]
 ```
@@ -153,13 +151,13 @@ A 型额外要求 `hooks`；B 型额外要求 `kind: "app"`、`runtime`、`permi
 |---|---|
 | `key` | 字段名，A 型用 `{config:key}` 引用，B 型用 `clv.plugin.config("key")` 读取 |
 | `label` | 后台表单显示的名称 |
-| `type` | `text` / `textarea` / `switch`（值 `1`/`0`）/ `select` / `number` / `audio` / `file` |
+| `type` | `text` / `textarea` / `switch`（值 `1`/`0`）/ `select` / `number` / `file` |
 | `default` | 未配置时的默认值 |
 | `help` | 表单下方说明文字 |
 | `options` | 仅 `select` 使用 |
 
 - 存储位置：`settings` 表的 `plugin.<插件名>.<字段名>`，随站点一起备份
-- `audio` / `file` 上传型：管理员上传后，配置值即为可访问地址（`/uploads/plugins/<插件名>/xxx`），文件名由服务端生成；重新上传或勾选删除会清理旧文件
+- `file` 字段填写素材地址。
 - 值会被去除 HTML 与危险字符（因为它可能被原样注入页面）
 
 ---
@@ -252,4 +250,4 @@ B 型插件的每一项能力都要在清单里**声明权限**，运行时逐�
 | [PLUGIN-APP.md](PLUGIN-APP.md) | B 型作者 | 清单与生命周期、注册 API、Host API 全集、Slot / 事件 / 过滤器 / 中间件清单、模板覆盖、完整示例 |
 | [PLUGIN-V3.md](PLUGIN-V3.md) | 内核开发者 | 插件系统设计与实现说明（两种形态的架构决策、扩展点接入方式、路线图） |
 
-两种形态都有**完整可复制的源码示例**内嵌在本套文档中，无需访问源码仓库：A 型见 [PLUGIN-DECLARATIVE.md](PLUGIN-DECLARATIVE.md) 第 6 节（官方身份守卫、每日一言），B 型见 [PLUGIN-APP.md](PLUGIN-APP.md) 第 10 节（每日签到，四个文件全文）。仓库 `plugins/` 目录（`bgm`、`official-guard`、`rules-gate`、`ai-polish`、`signin`）与插件市场中的现成 zip 仅供对照下载。
+两种形态都有**完整可复制的源码示例**内嵌在本套文档中，无需访问源码仓库：A 型见 [PLUGIN-DECLARATIVE.md](PLUGIN-DECLARATIVE.md) 第 6 节（官方身份守卫、每日一言），B 型见 [PLUGIN-APP.md](PLUGIN-APP.md) 第 10 节（每日签到，四个文件全文）。仓库 `plugins/` 目录（`official-guard`、`rules-gate`、`ai-polish`、`signin`）与插件市场中的现成 zip 仅供对照下载。

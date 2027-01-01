@@ -159,9 +159,6 @@ var uploadTypes = map[string]string{
 	".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 	".png": "image/png", ".gif": "image/gif",
 	".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/x-m4v",
-	".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac",
-	".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg",
-	".wav": "audio/wav", ".flac": "audio/flac",
 }
 
 // safeUploads 包装上传目录文件服务：禁止目录列表与隐藏文件，
@@ -393,10 +390,6 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/topics", handlers.APITopics)
 	mux.HandleFunc("GET /api/v1/events", handlers.APIEvents)
 	mux.HandleFunc("POST /api/v1/reports", handlers.APIReport)
-	mux.HandleFunc("GET /api/v1/music/playlists", handlers.MusicPlaylistsGet)
-	mux.HandleFunc("POST /api/v1/music/playlists", handlers.MusicPlaylistUpsert)
-	mux.HandleFunc("POST /api/v1/music/playlists/sync", handlers.MusicPlaylistSync)
-	mux.HandleFunc("DELETE /api/v1/music/playlists/{id}", handlers.MusicPlaylistDelete)
 
 	// 后台管理
 	mux.HandleFunc("GET /admin/login", handlers.AdminLoginPage)

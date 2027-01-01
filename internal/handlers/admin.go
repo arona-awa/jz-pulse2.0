@@ -12,7 +12,6 @@ import (
 	"html/template"
 	"io"
 	"io/fs"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
@@ -1433,10 +1432,9 @@ func AdminPluginConfig(w http.ResponseWriter, r *http.Request) {
 	if a == nil {
 		return
 	}
-	// 音频上传会把请求变成 multipart，这里限制总大小并显式解析
-	r.Body = http.MaxBytesReader(w, r.Body, 32<<20)
-	if err := r.ParseMultipartForm(8 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) {
-		http.Error(w, "表单提交失败：文件超过 20MB 或格式错误", http.StatusBadRequest)
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "插件配置表单无效", http.StatusBadRequest)
 		return
 	}
 	p := plugin.Find(r.FormValue("plugin"))
@@ -1450,7 +1448,6 @@ func AdminPluginConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := p.Name
-	old := plugin.ConfigOf(p.Name)
 	values := map[string]string{}
 	for _, f := range p.Config {
 		if f.Key == "" {
@@ -1462,29 +1459,8 @@ func AdminPluginConfig(w http.ResponseWriter, r *http.Request) {
 			if r.FormValue("cfg_"+f.Key) == "1" {
 				values[f.Key] = "1"
 			}
-		case "audio", "file":
-			// 优先用新上传的文件，其次是"删除"，都没有则保留原值
-			var fh *multipart.FileHeader
-			if r.MultipartForm != nil {
-				if list := r.MultipartForm.File["cfg_"+f.Key+"__file"]; len(list) > 0 {
-					fh = list[0]
-				}
-			}
-			switch {
-			case fh != nil && fh.Size > 0:
-				url, err := savePluginAsset(p.SlugOf(), fh)
-				if err != nil {
-					http.Error(w, "上传失败："+err.Error(), http.StatusBadRequest)
-					return
-				}
-				removePluginAsset(old[f.Key])
-				values[f.Key] = url
-			case r.FormValue("cfg_"+f.Key+"__clear") == "1":
-				removePluginAsset(old[f.Key])
-				values[f.Key] = ""
-			default:
-				values[f.Key] = sanitizePluginAsset(r.FormValue("cfg_" + f.Key))
-			}
+		case "file":
+			values[f.Key] = sanitizePluginAsset(r.FormValue("cfg_" + f.Key))
 		default:
 			values[f.Key] = r.FormValue("cfg_" + f.Key)
 		}
@@ -1502,63 +1478,6 @@ func AdminPluginConfig(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Redirect(w, r, "/admin/plugins", http.StatusSeeOther)
-}
-
-// pluginAssetExts 插件素材允许的音频扩展名
-var pluginAssetExts = map[string]bool{
-	".mp3": true, ".m4a": true, ".aac": true, ".ogg": true, ".oga": true,
-	".opus": true, ".wav": true, ".flac": true, ".webm": true,
-}
-
-// savePluginAsset 保存插件上传的素材文件，返回可直接访问的 URL。
-// 文件名由服务端生成，不使用用户提交的文件名，避免路径与注入问题。
-func savePluginAsset(pluginName string, fh *multipart.FileHeader) (string, error) {
-	if fh.Size > 20<<20 {
-		return "", fmt.Errorf("文件不能超过 20MB")
-	}
-	ext := strings.ToLower(filepath.Ext(fh.Filename))
-	if !pluginAssetExts[ext] {
-		return "", fmt.Errorf("不支持的音频格式（支持 mp3 / m4a / aac / ogg / opus / wav / flac）")
-	}
-	sub, ok := util.SafePathSegment(pluginName)
-	if !ok {
-		return "", fmt.Errorf("插件标识不合法")
-	}
-	dir := filepath.Join(config.Cfg.UploadDir, "plugins", sub)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", err
-	}
-	src, err := fh.Open()
-	if err != nil {
-		return "", err
-	}
-	defer src.Close()
-	name := "audio-" + util.RandomHex(8) + ext
-	dst, err := os.Create(filepath.Join(dir, name))
-	if err != nil {
-		return "", err
-	}
-	defer dst.Close()
-	if _, err := io.Copy(dst, io.LimitReader(src, 20<<20)); err != nil {
-		return "", err
-	}
-	return "/uploads/plugins/" + sub + "/" + name, nil
-}
-
-// removePluginAsset 删除本插件此前上传的素材（重新上传或清除时调用）。
-// 只处理 /uploads/plugins/ 下的路径，杜绝借配置值删除其他文件。
-func removePluginAsset(url string) {
-	const prefix = "/uploads/plugins/"
-	url = strings.TrimSpace(url)
-	if !strings.HasPrefix(url, prefix) || strings.Contains(url, "..") {
-		return
-	}
-	// /uploads/plugins/bgm/x.mp3 -> <UploadDir>/plugins/bgm/x.mp3
-	path := filepath.Join(config.Cfg.UploadDir, "plugins",
-		filepath.FromSlash(strings.TrimPrefix(url, prefix)))
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		util.Log("warn", "清理旧素材失败 %s: %v", path, err)
-	}
 }
 
 // sanitizePluginAsset 清理素材地址中的危险字符。
