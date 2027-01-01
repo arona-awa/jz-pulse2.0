@@ -209,9 +209,7 @@
             var title = { comment: '新评论', mention: '有人提到了你', message: '新私信', like: '新点赞', tip: '收到投币', post: '新帖子' }[ev.type] || '新消息';
             var body = (ev.actor ? ev.actor + '：' : '') + (ev.excerpt || '');
             try {
-              var iconLink = document.querySelector('link[rel="icon"][sizes="192x192"]');
-              var notifyIcon = iconLink ? iconLink.href : '/static/favicon-192x192.png';
-              var n = new Notification(title, { body: body, icon: notifyIcon, tag: 'clv-' + ev.id });
+              var n = new Notification(title, { body: body, icon: '/static/favicon-192x192.png', tag: 'clv-' + ev.id });
               n.onclick = function () {
                 window.focus();
                 var url = ev.type === 'message' ? '/messages' : (ev.post_id ? '/post/' + ev.post_id : '/');

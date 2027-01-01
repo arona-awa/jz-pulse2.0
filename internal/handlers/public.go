@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"clearlove/internal/config"
 	"clearlove/internal/database"
 	"clearlove/internal/models"
 	"clearlove/internal/plugin"
@@ -187,13 +186,13 @@ func PostPoster(w http.ResponseWriter, r *http.Request) {
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3ec"/><stop offset="1" stop-color="#e8ecff"/></linearGradient></defs>
 <rect width="900" height="1200" fill="url(#g)"/>
 <rect x="40" y="40" width="820" height="1120" rx="32" fill="#ffffff" opacity="0.92"/>
-<text x="70" y="130" font-size="30" fill="#4f5bff" font-family="sans-serif" font-weight="bold">%s</text>
+<text x="70" y="130" font-size="30" fill="#ff7ba9" font-family="sans-serif" font-weight="bold">%s</text>
 <text x="70" y="200" font-size="26" fill="#7a6a72" font-family="sans-serif">%s</text>
 <text x="70" y="270" font-size="22" fill="#9a8a92" font-family="sans-serif">%s</text>
 %s
 <line x1="70" y1="980" x2="830" y2="980" stroke="#f0dbe3" stroke-width="2"/>
 <text x="70" y="1040" font-size="24" fill="#9a8a92" font-family="sans-serif">长按识别 / 打开站点查看原文</text>
-<text x="70" y="1090" font-size="28" fill="#4f5bff" font-family="sans-serif" font-weight="bold">%s</text>
+<text x="70" y="1090" font-size="28" fill="#ff7ba9" font-family="sans-serif" font-weight="bold">%s</text>
 </svg>`, xmlEscape(siteName), xmlEscape(card.Nickname), xmlEscape(topic), text.String(), xmlEscape(siteName))
 	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
@@ -208,24 +207,20 @@ func WebManifest(w http.ResponseWriter, r *http.Request) {
 	if siteName == "" {
 		siteName = "ClearLove 表白墙"
 	}
-	av := AssetVersion
-	if av == "" {
-		av = config.Version
-	}
 	m := map[string]any{
 		"name":             siteName,
 		"short_name":       siteName,
 		"start_url":        "/",
 		"display":          "standalone",
-		"background_color": "#f4f6ff",
-		"theme_color":      "#4f5bff",
+		"background_color": "#f6f7fb",
+		"theme_color":      "#ff7ba9",
 		"icons": []map[string]any{
-			{"src": "/static/favicon-192x192.png?v=" + av, "sizes": "192x192", "type": "image/png", "purpose": "any"},
-			{"src": "/static/favicon-32x32.png?v=" + av, "sizes": "32x32", "type": "image/png"},
+			{"src": "/static/favicon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+			{"src": "/static/favicon-32x32.png", "sizes": "32x32", "type": "image/png"},
 		},
 	}
 	w.Header().Set("Content-Type", "application/manifest+json")
-	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
 	_ = json.NewEncoder(w).Encode(m)
 }
 
@@ -233,17 +228,15 @@ func WebManifest(w http.ResponseWriter, r *http.Request) {
 func ServiceWorker(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
-	js := strings.ReplaceAll(serviceWorkerJS, "__ASSET_VER__", AssetVersion)
-	_, _ = w.Write([]byte(js))
+	_, _ = w.Write([]byte(serviceWorkerJS))
 }
 
 const serviceWorkerJS = `
 const CACHE = 'clv-shell-v4';
-const ICON = '/static/favicon-192x192.png?v=__ASSET_VER__';
 // 绝不预缓存 "/"：首页按会话/CSRF/用户状态动态渲染，预缓存会把
 // 某个用户的页面（含 CSRF 令牌）离线提供给之后的使用者。
 // 也不预缓存 /static/ 下的无版本 URL：页面实际请求的是带内容哈希的
-// "?v=2.5.0-<hash>"，install 预取无版本 URL 只会造成重复下载。
+// "?v=2.4.2-<hash>"，install 预取无版本 URL 只会造成重复下载。
 // 静态资源改为在 fetch 处理器中按实际请求 URL 运行时缓存（cache-first 回填）。
 const OFFLINE_HTML = '<!doctype html><html><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -280,7 +273,7 @@ self.addEventListener('push', (e) => {
   let data = { title: 'ClearLove', body: '有新消息' };
   try { data = e.data.json(); } catch (_) {}
   e.waitUntil(self.registration.showNotification(data.title || 'ClearLove', {
-    body: data.body || '', icon: ICON, data: { url: data.url || '/' }
+    body: data.body || '', icon: '/static/favicon-192x192.png', data: { url: data.url || '/' }
   }));
 });
 self.addEventListener('notificationclick', (e) => {

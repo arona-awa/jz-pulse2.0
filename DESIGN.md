@@ -1,17 +1,15 @@
 # Design System
 
-姜中Pulse校园墙 2.0（jz-pulse2.0）视觉设计系统。当前视觉方向为 **方向 A「晨雾蓝紫 Periwinkle Pulse」**（用户已确认）：长春花蓝 `#4f5bff` 主色、鸢尾紫 `#6d52ff` 辅助、珊瑚 `#ff6b6b` 点缀（仅装饰/填充；珊瑚文字用 `#c93b4b`），浅色晨雾白底 `#f4f6ff`、深色墨蓝底 `#0a0e20`。设计令牌的唯一实现来源是 `web/static/css/tokens.css` 与 `web/static/css/themes.css`；本文与这两个文件保持一致，`scripts/frontend-check.mjs` 校验变量同步、主题完整性与对比度。
-
-> 迭代记录：Batch A1（设计基础层）完成自托管字体、色板/主题、背景氛围、基础排版与文档/检查；页面布局与壳层组件（topbar / capsule / fab / cards 等）留待 Batch A2，前台页 C1、后台 C2。
+姜中Pulse校园墙 2.0（jz-pulse2.0）现有视觉体系的规范记录。本文只描述并约束现有品牌与组件，不提出新的视觉方向。设计令牌的唯一实现来源是 `web/static/css/tokens.css` 与 `web/static/css/themes.css`；本文的表格与这两个文件保持一致，`scripts/frontend-check.mjs` 会做基础校验。
 
 ## 1. 设计原则
 
-1. **晨雾蓝紫（Periwinkle Pulse）**：主色 `#4f5bff`、hover `#3f4be6`、辅助 `#6d52ff`、珊瑚 `#ff6b6b` 仅装饰/填充；浅色雾白底配柔和蓝/紫/少量珊瑚光晕与极细网格，深色墨蓝底配靛蓝/紫光晕。
-2. **保留品牌**：开屏紫蓝白插画、校园元素与 DINA-jz 标志继续保留；v2.5.0 起全站品牌徽标/关于页/README 统一改用去白底的新版 DINA 标志（`logo-dina.png`，圆角方形白底徽章承载），既有路由、功能与信息架构不变。
-3. **一致性与无障碍优先**：浅色 / 深色 / auto / 5 套彩色预设全部满足 WCAG AA；`--clv-on-accent` 浅色为白字、深色为墨字，强调面文字一律使用该令牌，禁止硬编码。
-4. **零构建、零新依赖**：原生 HTML/CSS/JS，Go `embed` 单二进制；不引入 SPA、CSS 预处理器、打包器或 npm 依赖；唯一新增静态资源为自托管 Space Grotesk（OFL 1.1，无外部字体 CDN）。
-5. **契约稳定**：保留全部现有 `--clv-*` 兼容名称、`window.CLV`、`pg_*` 模板名、`/theme.css`、插件 `filter.theme.css` 与 DOM id/class（可新增）。
-6. **同一颜色同一含义**：强调色用于品牌/主操作；珊瑚只作装饰/填充；状态色只表达成功、警告、危险、信息；次要文字统一使用 AA 达标的 `--clv-muted` / `--clv-text-2`。
+1. **克制**：不新增装饰性视觉语言，不改变现有粉紫品牌、圆角卡片、胶囊导航与整体布局。
+2. **保留品牌**：主色 `#ff7ba9`、辅助色 `#8f7bff`、粉紫渐变强调面与现有站点标识继续使用。
+3. **一致性与无障碍优先**：先修复对比度、键盘焦点、触控目标、深色/auto 覆盖与重复定义，再考虑任何外观调整。
+4. **零构建、零新依赖**：原生 HTML/CSS/JS，Go `embed` 单二进制；不引入 SPA、CSS 预处理器、打包器或 npm 依赖。
+5. **契约稳定**：保留全部现有 `--clv-*` 名称、`window.CLV`、`pg_*` 模板名、`/theme.css`、插件 `filter.theme.css` 与 DOM id。
+6. **同一颜色同一含义**：强调色用于品牌/主操作；语义状态色只表达成功、警告、危险、信息；次要文字统一使用 AA 达标的 `--clv-muted` / `--clv-text-2`。
 
 ## 2. 资源加载顺序与主题契约
 
@@ -24,9 +22,9 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 
 | 文件 | 职责 |
 |---|---|
-| `css/tokens.css` | 默认（浅色）primitive、兼容接口与语义令牌（方向 A 色板、表面/文本/边框/珊瑚、状态色、氛围、间距、字号、圆角、阴影/发光、层级、动效、焦点、断点、触控、chip/star/guest 语义色） |
-| `css/themes.css` | dark / auto 深色（墨蓝）、sakura / mint / ocean / violet / sunset 5 套浅色预设（各自 accent/中性/chip/star/氛围）与深色组件覆盖 |
-| `css/base.css` | `@font-face`（Space Grotesk 自托管）、reset、排版基座（展示字体/选中/滚动条）、环境氛围层（`body::before/::after`）、site-bg、skip-link、guest 底色、强制焦点环、prefers-reduced-motion、状态占位（skeleton/toast/empty/error/reveal） |
+| `css/tokens.css` | 默认（浅色）primitive、兼容接口与语义令牌（状态色、间距、字号、圆角、阴影、层级、动效、焦点、断点、触控、chip/star/guest 语义色） |
+| `css/themes.css` | dark / auto / sakura / mint / ocean / violet / sunset 变量与深色组件覆盖 |
+| `css/base.css` | reset、排版基座、site-bg、skip-link、guest 底色、强制焦点环、prefers-reduced-motion、状态占位（skeleton/toast/empty/error/reveal） |
 | `css/layout.css` | 顶栏/搜索、公告、容器、胶囊导航、FAB、页脚、开屏、安全区 |
 | `css/components.css` | 按钮/表单/卡片/话题/弹窗/扫描/头像/偏好/等级/投币/编辑媒体等通用组件 |
 | `css/pages.css` | 详情、安装、聊天、关于、必吃榜、协议/帮助文档、登录与账号绑定 + 共享最终覆盖（触控下限/按压反馈） |
@@ -37,7 +35,6 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 - 前台不再加载 `app.css`。`web/static/app.css` 是兼容入口（仅 `@import`），按 tokens → themes → base → layout → components → pages → admin 顺序引入，供仍直接引用 `/static/app.css` 的插件/旧页面使用。
 - `liquid-glass.css` 保持在 `/theme.css` 之前，自定义主题仍可覆盖玻璃层。
 - 共享的触控/按压最终覆盖位于 `pages.css` 末尾（前台与后台都加载它，且它晚于 components/layout）；仅后台的触控与抽屉规则位于 `admin.css` 末尾。
-- 自托管字体：`base.css` 顶部 `@font-face` 声明 Space Grotesk（400–700 可变、latin 子集、`font-display: swap`）；`layout.html` 与 `admin_layout.html` 的 `<head>` 仅各新增一行 preload：`<link rel="preload" href="/static/fonts/space-grotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>`，不改其它 head 结构/脚本。
 
 ### 2.2 后台（`admin_layout.html`）
 
@@ -49,14 +46,13 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 - `viewport-fit=cover` 已加入后台，与前台一致；顶栏/主内容/侧栏使用 safe-area inset。
 - 后台不加载 `/theme.css`；浅色保持原值，系统深色由 `themes.css` 的 auto 分支提供。
 - 后台侧栏 `<1025px` 为抽屉（`transform: translateX(-100%)` + `visibility: hidden` + `pointer-events: none`；`.open` 显示），`≥1025px` 常驻并隐藏 `#side-toggle`；平板 641–1024 主内容保持全宽，不被侧栏挤压。
-- 已移除把 `.card/.admin-top/.table-card/.stat` 与输入框固定为白底的 `!important` 覆盖；后台表头在 `admin.css` 中 `background: var(--clv-bg); color: var(--clv-text)`，浅色为 `#f4f6ff`，深色自动取 `#0a0e20`。
-- 侧栏固定深色 `#1f2430`、文字 `#cfd4e0`（10.45:1），激活项使用品牌渐变 + `--clv-on-accent`（浅色白字 4.91+，深色墨字 6.33+），浅色/深色下都可读；`admin.css` 不在 Batch A1 边界，侧栏配色留待 C2。
-- `admin_layout.html` head 同样新增 Space Grotesk preload（见 §2.1）。
+- 已移除把 `.card/.admin-top/.table-card/.stat` 与输入框固定为白底的 `!important` 覆盖；后台表头在 `admin.css` 中 `background: var(--clv-bg); color: var(--clv-text)`，浅色仍为 `#f6f7fb`，深色自动取 `#0f141b`。
+- 侧栏固定深色 `#1f2430`、文字 `#cfd4e0`（10.45:1），激活项使用品牌渐变 + `--clv-on-accent`，浅色/深色下都可读。
 
 ### 2.3 主题输出契约（`ThemeCSS`）
 
 - 后台“主题”设置非 `default` 时输出 `data/themes/<name>/style.css`；缺失或损坏时回退 `web/static/theme-default.css`。
-- `theme-default.css` 是兼容接口的默认浅色快照（42 个 `--clv-*` 变量，值与 `tokens.css` 一致），供只加载 `app.css`（兼容入口）+ `/theme.css` 的插件独立页兜底。它使用零优先级 `:where(:root)`，后加载也不会覆盖 `tokens.css` 的默认值或 `themes.css` 的主题覆盖。
+- `theme-default.css` 是兼容接口的默认浅色快照（20 个 `--clv-*` 变量，值与 `tokens.css` 一致），供只加载 `app.css`（兼容入口）+ `/theme.css` 的插件独立页兜底。它使用零优先级 `:where(:root)`，后加载也不会覆盖 `tokens.css` 的默认值或 `themes.css` 的主题覆盖。
 - `theme_bg` 设置的背景图以 `:root{--clv-bg-image:url(...)}` 形式前置；插件 `filter.theme.css` 在主题 CSS 之后追加。
 - 选择器优先级：`html[data-clv-theme="dark"]` / `html[data-clv-theme="sakura"]` 等为 (0,1,1)，高于 `:root` 的 (0,1,0)。自定义主题的 `:root` 变量可覆盖浅色基线；在深色/auto 深色/彩色预设下需同时覆盖对应 `html[data-clv-theme="..."]` 或直接写组件选择器。
 
@@ -119,113 +115,74 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 
 ## 3. 颜色令牌
 
-> 方向 A 锚点（WCAG 已核验）：浅色 accent `#4f5bff` / accent-hover `#3f4be6` / accent-2 `#6d52ff` / accent-text `#3641c9` / on-accent `#ffffff`（白字/主色 4.91:1）；深色 accent `#7c8aff` / accent-2 `#a18cff` / accent-text `#b6c0ff` / on-accent `#0a0e20`（墨字/主色 6.33:1）。珊瑚 `#ff6b6b` 仅装饰/填充，珊瑚文字用 `#c93b4b`（对白 4.99:1）。
-
 ### 3.1 Primitive 色板（浅色参考值，不直接被主题覆盖）
 
 | Token | 值 | 说明 |
 |---|---|---|
-| `--clv-palette-periwinkle` | `#4f5bff` | 品牌主色（长春花蓝） |
-| `--clv-palette-periwinkle-hover` | `#3f4be6` | 主色 hover/按下 |
-| `--clv-palette-periwinkle-strong` | `#3641c9` | 浅色 AA 链接/强调文本 |
-| `--clv-palette-periwinkle-soft` | `#e8ebff` | 激活 chip 浅底 |
-| `--clv-palette-iris` | `#6d52ff` | 品牌辅助色（鸢尾紫） |
-| `--clv-palette-coral` | `#ff6b6b` | 珊瑚（仅装饰/填充） |
-| `--clv-palette-coral-strong` | `#c93b4b` | 珊瑚文字/强调（AA） |
-| `--clv-palette-coral-soft` | `#fff2f2` | 珊瑚浅底（coral-text 对之 4.57:1） |
+| `--clv-palette-brand-pink` | `#ff7ba9` | 品牌主粉 |
+| `--clv-palette-brand-pink-strong` | `#b83a63` | 浅色 AA 链接/强调文本 |
+| `--clv-palette-brand-violet` | `#8f7bff` | 品牌辅助紫 |
 | `--clv-palette-white` | `#ffffff` | 卡片白 |
-| `--clv-palette-mist-25` | `#fafbff` | 抬升表面（card-2） |
-| `--clv-palette-mist-50` | `#f4f6ff` | 页面浅底（晨雾白） |
-| `--clv-palette-mist-100` | `#edf1ff` | 次背景（surface-alt） |
-| `--clv-palette-mist-200` | `#e2e6f5` | 边框 |
-| `--clv-palette-mist-300` | `#cfd6ef` | 强边框/滚动条滑块 |
-| `--clv-palette-slate-300` | `#8a90a8` | 未选评分星（对白 3.16:1，仅 UI 图形） |
-| `--clv-palette-slate-500` | `#5a6180` | AA 次要文字（对白 6.08:1） |
-| `--clv-palette-slate-600` | `#3f4665` | 次级正文（对白 9.23:1） |
-| `--clv-palette-ink` | `#11152f` | 主文字（对白 17.92:1） |
-| `--clv-palette-amber-600` | `#c26a00` | 已选评分星（对白 3.92:1） |
+| `--clv-palette-neutral-50` | `#f6f7fb` | 页面浅底 |
+| `--clv-palette-neutral-100` | `#eceef4` | 边框浅灰 |
+| `--clv-palette-neutral-300` | `#c9ced8` | 强边框/占位 |
+| `--clv-palette-neutral-500` | `#8a8f9c` | 旧 muted，仅装饰（对白 3.24:1，禁止作正文/次要文字） |
+| `--clv-palette-neutral-600` | `#5f6674` | AA 次要文字 |
+| `--clv-palette-neutral-700` | `#4b5060` | 次级正文 |
+| `--clv-palette-neutral-900` | `#23262f` | 主文字 |
+| `--clv-palette-ink` | `#141821` | 强调面上的深墨色文字 |
 | `--clv-palette-green-600` | `#1f8a56` | 成功（图形/边框） |
 | `--clv-palette-green-700` | `#146c43` | 成功 AA 文本 |
 | `--clv-palette-green-50` | `#e6f6ee` | 成功浅底 |
+| `--clv-palette-amber-600` | `#d97706` | 警告（图形） |
 | `--clv-palette-amber-700` | `#b45309` | 警告 AA 文本 |
 | `--clv-palette-amber-50` | `#fdf3e3` | 警告浅底 |
+| `--clv-palette-red-500` | `#d84a5f` | 危险（图形） |
 | `--clv-palette-red-600` | `#c0354a` | 危险 AA 文本 |
 | `--clv-palette-red-50` | `#fdeef1` | 危险浅底 |
 | `--clv-palette-blue-600` | `#2563eb` | 信息（图形） |
 | `--clv-palette-blue-700` | `#1d5fa8` | 信息 AA 文本 |
 | `--clv-palette-blue-50` | `#e8f2fd` | 信息浅底 |
 
-旧 primitive 名称保留为别名（数值已迁移到方向 A，避免外部引用失效；不直接驱动主题）：
-
-| 旧名称 | 指向新 primitive |
-|---|---|
-| `--clv-palette-brand-pink` | `var(--clv-palette-periwinkle)` |
-| `--clv-palette-brand-pink-strong` | `var(--clv-palette-periwinkle-strong)` |
-| `--clv-palette-brand-violet` | `var(--clv-palette-iris)` |
-| `--clv-palette-neutral-50` | `var(--clv-palette-mist-50)` |
-| `--clv-palette-neutral-100` | `var(--clv-palette-mist-200)` |
-| `--clv-palette-neutral-300` | `var(--clv-palette-mist-300)` |
-| `--clv-palette-neutral-500` | `var(--clv-palette-slate-300)` |
-| `--clv-palette-neutral-600` | `var(--clv-palette-slate-500)` |
-| `--clv-palette-neutral-700` | `var(--clv-palette-slate-600)` |
-| `--clv-palette-neutral-900` | `var(--clv-palette-ink)` |
-| `--clv-palette-red-500` | `#d84a5f` |
-
 ### 3.2 兼容接口与语义别名（浅色默认）
 
 | Token | 浅色值 | 用途 |
 |---|---|---|
-| `--clv-accent` | `#4f5bff` | 品牌主色（长春花蓝） |
-| `--clv-accent-hover` | `#3f4be6` | 主色 hover/按下（白字 6.25:1） |
-| `--clv-accent-2` | `#6d52ff` | 渐变辅助色（鸢尾紫，白字 4.88:1） |
-| `--clv-accent-soft` | `rgba(79, 91, 255, .12)` | 强调浅底 |
-| `--clv-accent-soft-strong` | `rgba(79, 91, 255, .2)` | 强调浅底加强（选中/按下） |
-| `--clv-bg` | `#f4f6ff` | 页面背景（晨雾白） |
-| `--clv-bg-alt` | `#edf1ff` | 次背景（surface-alt） |
+| `--clv-accent` | `#ff7ba9` | 品牌主色 |
+| `--clv-accent-2` | `#8f7bff` | 渐变辅助色 |
+| `--clv-accent-soft` | `rgba(255, 123, 169, .12)` | 强调浅底 |
+| `--clv-bg` | `#f6f7fb` | 页面背景 |
 | `--clv-bg-image` | `none` | 背景图（后台/主题覆盖） |
 | `--clv-card` | `#ffffff` | 卡片/浮层表面 |
-| `--clv-card-2` | `#fafbff` | 抬升/次卡片表面 |
-| `--clv-text` | `#11152f` | 主文字 |
-| `--clv-text-2` | `#3f4665` | 次级正文 |
-| `--clv-muted` | `#5a6180` | 次要文字（AA：对白 6.08 / 对 bg 5.63） |
-| `--clv-border` | `#e2e6f5` | 边框/分隔线 |
-| `--clv-border-strong` | `#cfd6ef` | 强边框/滚动条滑块 |
-| `--clv-border-subtle` | `#edeffa` | 弱分隔线 |
-| `--clv-line` | `#dfe4f5` | 旧版兜底：搜索/投票边框 |
-| `--clv-soft` | `#eef1fb` | 旧版兜底：私信/楼中楼浅底 |
-| `--clv-font` | `"Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif` | 全局字体栈（Space Grotesk 首位 + 中文系统栈） |
-| `--clv-font-display` | `"Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif` | 品牌/标题/数字展示字体栈 |
-| `--clv-accent-text` | `#3641c9` | 强调色文字/链接/焦点环（对白 7.62 / 对 bg 7.06） |
-| `--clv-on-accent` | `#ffffff` | 强调面上的文字/图标（白字/主色 4.91；深色墨字/主色 6.33） |
+| `--clv-text` | `#23262f` | 主文字 |
+| `--clv-muted` | `#5f6674` | 次要文字（AA） |
+| `--clv-border` | `#eceef4` | 边框/分隔线 |
+| `--clv-line` | `#eadfe4` | 旧版兜底：搜索/投票边框 |
+| `--clv-soft` | `#f5f1f3` | 旧版兜底：私信/楼中楼浅底 |
+| `--clv-font` | `-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif` | 全局字体栈 |
+| `--clv-text-2` | `#4b5060` | 次级正文 |
+| `--clv-accent-text` | `#b83a63` | 强调色文字/链接/焦点环 |
+| `--clv-on-accent` | `#141821` | 强调渐变面上的文字/图标 |
 | `--clv-warn-text` | `#b45309` | 警告 AA 文本色 |
 | `--clv-danger-text` | `#c0354a` | 危险 AA 文本色 |
-| `--clv-guest-bg` | `#ffffff` | 访客页底色（浅色纯白；深色 `var(--clv-bg)`） |
-| `--clv-coral` | `#ff6b6b` | 珊瑚装饰/填充（浅底文字禁用） |
-| `--clv-coral-text` | `#c93b4b` | 珊瑚文字（对白 4.99；对 coral-soft 4.57） |
-| `--clv-coral-soft` | `#fff2f2` | 珊瑚浅底（深色 `rgba(255,142,142,.14)`） |
-| `--clv-chip-bg` | `#eef1fb` | 话题 chip 底（深色 `#1a2142`） |
-| `--clv-chip-color` | `#1c2240` | 话题 chip 字（对 chip-bg 13.76；深色 `#e9edff`） |
-| `--clv-chip-hover-bg` | `#e4e9f8` | 话题 chip hover 底（深色 `#232b52`；仅 hover-capable 生效） |
+| `--clv-guest-bg` | `#ffffff` | 访客页底色（浅色纯白；深色 `var(--clv-bg)`，不再被白底锁死） |
+| `--clv-chip-bg` | `#f1f2f3` | 话题 chip 底（深色 `#2f3134`） |
+| `--clv-chip-color` | `#18191c` | 话题 chip 字（深色 `#e3e5e7`） |
+| `--clv-chip-hover-bg` | `#e3e5e7` | 话题 chip hover 底（深色 `#3d3f43`；仅 hover-capable 生效） |
 | `--clv-chip-border` | `transparent` | 话题 chip 边框（深色 `transparent`） |
-| `--clv-chip-active-bg` | `#e8ebff` | 激活 chip 底（深色 `#1e2650`） |
-| `--clv-chip-active-color` | `var(--clv-accent-text)` | 激活 chip 字（对 active-bg 6.44；深色 `#b6c0ff` 8.27） |
-| `--clv-chip-active-border` | `#4f5bff` | 激活 chip 边框（深色 `#7c8aff`） |
-| `--clv-chip-toggle-color` | `#5a6180` | 展开按钮字（对白 6.08 / 对 chip-bg 5.38；深色 `#98a2c7` 6.95） |
-| `--clv-chip-toggle-hover-color` | `#1c2240` | 展开按钮 hover 字（深色 `#e9edff`） |
-| `--clv-star-empty` | `#8a90a8` | 未选/底星（UI 图形 3.16:1；深色 `#7a83a8` 4.70:1） |
-| `--clv-star-active` | `#c26a00` | 已选星（UI 图形 3.92:1；深色 `#f6b24a` 9.50:1） |
+| `--clv-chip-active-bg` | `#fff0f5` | 激活 chip 底（深色 `#3d2a33`） |
+| `--clv-chip-active-color` | `var(--clv-accent-text)` | 激活 chip 字（对 `#fff0f5` 4.98:1；深色 `#ff9bb5` 对 `#3d2a33` 6.72:1） |
+| `--clv-chip-active-border` | `var(--clv-accent-text)` | 激活 chip 边框（深色 `#ff9bb5`） |
+| `--clv-chip-toggle-color` | `#61666d` | chip 展开按钮字（对白 5.79:1；深色 `#aeb3bd` 7.69:1） |
+| `--clv-chip-toggle-hover-color` | `#18191c` | chip 展开按钮 hover 字（深色 `#ffffff`） |
+| `--clv-star-empty` | `#8a8f9c` | 评分星未选/底星（UI 图形 3.24:1；深色 `#93a0b4` 6.11:1） |
+| `--clv-star-active` | `#b45309` | 评分星已选（UI 图形 5.02:1；原 `#f5b301` 仅 1.85:1；深色 `#f0b35a` 8.71:1） |
 | `--clv-surface` | `var(--clv-card)` | 语义表面 |
-| `--clv-surface-alt` | `var(--clv-bg-alt)` | 语义次表面 |
-| `--clv-surface-raised` | `var(--clv-card-2)` | 语义抬升表面 |
-| `--clv-surface-sunken` | `var(--clv-bg)` | 语义下沉表面（页面底） |
-| `--clv-surface-overlay` | `var(--clv-card)` | 语义浮层表面 |
+| `--clv-surface-alt` | `var(--clv-bg)` | 语义次表面 |
 | `--clv-text-primary` | `var(--clv-text)` | 语义主文字 |
 | `--clv-text-secondary` | `var(--clv-text-2)` | 语义次文字 |
 | `--clv-text-muted` | `var(--clv-muted)` | 语义弱文字 |
-| `--clv-text-link` | `var(--clv-accent-text)` | 语义链接文字 |
-| `--clv-text-inverse` | `var(--clv-bg)` | 反色文字（toast 等） |
 | `--clv-border-default` | `var(--clv-border)` | 语义默认边框 |
-| `--clv-border-focus` | `var(--clv-accent)` | 语义焦点边框/强调边 |
 | `--clv-gradient-accent` | `linear-gradient(135deg, var(--clv-accent), var(--clv-accent-2))` | 品牌渐变 |
 
 ### 3.3 状态色（AA 文本色）
@@ -237,119 +194,80 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 | danger | `--clv-danger: #d84a5f` | `--clv-danger-soft: #fdeef1` | `--clv-danger-text: #c0354a` | 5.46:1 / 4.85:1 |
 | info | `--clv-info: #2563eb` | `--clv-info-soft: #e8f2fd` | `--clv-info-text: #1d5fa8` | 6.45:1 / 5.70:1 |
 
-深色 / auto 深色下状态文本改为浅色：success `#6ee7a8`、warning/warn-text `#f6b24a`、danger/danger-text `#ff9aa8`、info `#7dd3fc`，柔和底为对应 14% 透明色（压在 `#121830` 上分别 8.32 / 7.26 / 6.73 / 7.73:1）。
+深色下状态文本统一改为浅色：success `#6ee7a8`、warning `#f0b35a`、danger `#ff9aa8`、info `#7dd3fc`，柔和底改为对应 14% 透明色。
 
-### 3.4 对比度基线与规则（WCAG 2.1 AA）
+### 3.4 对比度基线与规则
 
 | 组合 | 对比度 | 判定 |
 |---|---|---|
-| 浅色 text `#11152f` / card `#ffffff`；/ bg `#f4f6ff` | 17.92 / 16.61:1 | AAA |
-| 浅色 text-2 `#3f4665` / card；/ bg | 9.23 / 8.56:1 | AAA |
-| 浅色 muted `#5a6180` / card；/ bg；/ surface-alt `#edf1ff` | 6.08 / 5.63 / 5.39:1 | AA |
-| 浅色 accent-text `#3641c9` / card；/ bg；/ surface-alt | 7.62 / 7.06 / 6.76:1 | AAA/AA |
-| 浅色 on-accent `#ffffff` / accent `#4f5bff`；/ accent-hover `#3f4be6`；/ accent-2 `#6d52ff` | 4.91 / 6.25 / 4.88:1 | AA |
-| 浅色 coral-text `#c93b4b` / card；/ coral-soft `#fff2f2` | 4.99 / 4.57:1 | AA |
-| 浅色 star-empty `#8a90a8` / card；star-active `#c26a00` / card | 3.16 / 3.92:1 | UI 图形 ≥3 |
-| 浅色 chip 字 `#1c2240` / chip-bg `#eef1fb`；激活 `#3641c9` / `#e8ebff`；toggle `#5a6180` / card；/ chip-bg | 13.76 / 6.44 / 6.08 / 5.38:1 | AA |
-| 浅色 success / warn / danger / info 文本 / 各自柔和底 | 5.77 / 4.57 / 4.85 / 5.70:1 | AA |
-| 深色 text `#e9edff` / card `#121830`；/ bg `#0a0e20` | 15.03 / 16.44:1 | AAA |
-| 深色 text-2 `#c3caea` / card；/ surface-alt `#0f1530` | 10.81 / 11.07:1 | AAA |
-| 深色 muted `#98a2c7` / card；/ bg；/ surface-alt | 6.95 / 7.59 / 7.12:1 | AA |
-| 深色 accent-text `#b6c0ff` / card；/ bg；/ surface-alt | 9.99 / 10.92 / 10.23:1 | AAA |
-| 深色 on-accent `#0a0e20` / accent `#7c8aff`；/ accent-hover `#93a0ff`；/ accent-2 `#a18cff` | 6.33 / 7.95 / 7.03:1 | AA+ |
-| 深色 coral-text `#ffa0a0` / card；/ coral-soft 合成 | 9.00 / 7.10:1 | AAA |
-| 深色 star-empty `#7a83a8` / card；star-active `#f6b24a` / card | 4.70 / 9.50:1 | UI 图形 ≥3 |
-| 深色 chip 字 `#e9edff` / `#1a2142`；激活 `#b6c0ff` / `#1e2650`；toggle `#98a2c7` / card；/ chip-bg | 13.45 / 8.27 / 6.95 / 6.21:1 | AA |
-| 深色状态文本 success / warning / danger / info 对各自柔和底（压 `#121830`） | 8.32 / 7.26 / 6.73 / 7.73:1 | AA |
-| 5 预设 on-accent `#ffffff` / accent、/ accent-2 | 4.98–5.26 / 5.14–6.29:1 | AA |
-| 5 预设 accent-text / card；/ bg | 5.98–7.68 / 5.61–7.08:1 | AA |
-| 5 预设 muted / card；/ bg；/ surface-alt | 5.80–6.91 / 5.51–6.43 / 5.20–6.03:1 | AA |
-| 5 预设 chip-active-color / chip-active-bg | 4.89–6.18:1 | AA |
-| 5 预设 chip 字 / chip-bg；toggle / card；/ chip-bg | 14.76–15.15 / 5.80–6.91 / 5.28–6.06:1 | AA |
-| 5 预设 star-empty / star-active 对 card | 3.16 / 3.92:1 | UI 图形 ≥3 |
-| 焦点环 浅 `#3641c9` / card；深 `#b6c0ff` / card | 7.62 / 9.99:1 | AA+ |
-| 旧默认 `#ff7ba9` / `#8f7bff` / `#b83a63` / `#141821` / `#8a8f9c` | 不再作为默认令牌 | 已弃用 |
+| `--clv-muted #5f6674` / `#ffffff` | 5.77:1 | AA |
+| `--clv-muted #5f6674` / `--clv-bg #f6f7fb` | 5.39:1 | AA |
+| `--clv-text-2 #4b5060` / `#ffffff` | 8.03:1 | AAA |
+| `--clv-accent-text #b83a63` / `#ffffff` | 5.49:1 | AA |
+| `--clv-warn-text #b45309` / `#ffffff` | 5.02:1 | AA |
+| `--clv-danger-text #c0354a` / `#ffffff` | 5.46:1 | AA |
+| `--clv-on-accent #141821` / `#ff7ba9` | 7.32:1 | AAA |
+| `--clv-on-accent #141821` / `#8f7bff` | 5.45:1 | AA |
+| 深色 `--clv-muted #93a0b4` / 卡片 `#1a212c` | 6.11:1 | AA |
+| 深色 `--clv-muted #93a0b4` / 背景 `#0f141b` | 6.98:1 | AA |
+| 深色 `--clv-text-2 #c3cbd8` / 卡片 `#1a212c` | 9.90:1 | AAA |
+| 深色 `--clv-accent-text #ffa9c9` / 卡片 `#1a212c` | 9.07:1 | AAA |
+| 深色状态文本（success/warn/danger/info） / 卡片 `#1a212c` | 10.52 / 8.71 / 8.04 / 9.70:1 | AA+ |
+| 彩色预设 `--clv-muted #5f6674` / 各自背景 | 5.32–5.48:1 | AA |
+| 旧 `--clv-muted #8a8f9c` / `#ffffff` | 3.24:1 | 不达标，已弃用 |
+| 后台侧栏 `#cfd4e0` / `#1f2430` | 10.45:1 | AAA |
+| 深色 chip `#e3e5e7` / `#2f3134`；激活 `#ff9bb5` / `#3d2a33`；toggle `#aeb3bd` / 卡片 | 10.33 / 6.72 / 7.69:1 | AA |
+| 浅色 chip 激活 `--clv-accent-text #b83a63` / `#fff0f5` | 4.98:1（原 `#fb7299` / `#fff0f5` 2.39:1） | AA |
+| `.skip-link` `--clv-on-accent #141821` / `--clv-accent #ff7ba9` | 7.32:1（原白字 2.43:1） | AAA |
+| `.nav-badge` `--clv-on-accent` / `--clv-accent` | 7.32:1（原白字/`#ff5d8f` 2.91:1） | AAA |
+| `.form-err` `--clv-danger-text #c0354a` / `--clv-danger-soft #fdeef1` | 4.85:1（原 3.69:1） | AA |
+| `.form-ok` `--clv-success-text #146c43` / `--clv-success-soft #e6f6ee` | 5.77:1（原 3.89:1） | AA |
+| `.method.get` `--clv-success-text` / `--clv-success-soft`；`.method.post` `--clv-info-text` / `--clv-info-soft` | 5.77 / 5.70:1（原白字 3.37 / 3.23:1） | AA |
+| `.plugin-config-arrow` `--clv-muted` / `#fff` | 5.77:1（原 `#8a8fa3` 3.21:1） | AA |
+| `.star-input button` 未选 `--clv-star-empty` / `#fff`；已选 `--clv-star-active` / `#fff` | 3.24 / 5.02:1（原 1.16 / 1.85:1） | UI 图形 ≥3 |
+| `.tag.ok/.warn/.danger` 语义文本 / 语义柔和底 | 5.77 / 4.57 / 4.85:1（原 3.89 / 3.11 / 3.69:1） | AA |
+| `.scan-stat` 文本（success/warn/danger/accent） / 卡片 | 6.45 / 5.02 / 5.46 / 5.49:1 | AA |
+| `.task-reward`、帮助文档链接 `--clv-accent-text` / `#fff` | 5.49:1（原 `--clv-accent` 2.43:1） | AA |
+| 硬币标签白字 / 深色半透明胶囊（压在木纹砖上） | ≥12:1（原白字/`#c98d60` 2.81:1） | AAA |
+| 访客深色 `--clv-guest-bg` = `--clv-bg #0f141b` | 不再被 `#fff` 覆盖 | — |
+| 深色帮助文档 `.help-paper`（卡片 94% 底 + 压低高光）中 muted / accent-text / text | ≈5.0 / 7.4 / 10+:1（近似合成；原玻璃高光叠加下 muted/accent 仅约 2.2–3.2:1） | AA |
+| `.about-app-download small` on-accent（不透明度 1） / 各主题 accent–accent-2 渐变 | 4.59–7.65:1（最低为 ocean accent-2 4.59） | AA |
 
 规则：
-- 正文/placeholder ≥4.5:1；大号文字（≥24px 常规或 ≥18.66px 粗体）≥3:1；UI 图形/控件边界 ≥3:1。
-- 强调面（periwinkle→iris 渐变）上的文字与图标一律 `--clv-on-accent`：浅色白字（对 accent 4.91 / accent-hover 6.25 / accent-2 4.88），深色墨字（对 accent 6.33 / accent-hover 7.95 / accent-2 7.03）；禁止硬编码白色或墨色。
-- `--clv-coral #ff6b6b` 仅作装饰/填充，禁止作浅底文字（白字对珊瑚仅 2.78:1）；珊瑚文字使用 `--clv-coral-text #c93b4b`（对白 4.99、对 coral-soft 4.57；深色 `#ffa0a0`）。
-- `--clv-muted` 浅色 `#5a6180` / 深色 `#98a2c7`；旧 `#8a8f9c`（对白 3.24:1）禁止作文字。
-- 旧粉紫默认值（`#ff7ba9` / `#8f7bff` / `#b83a63` / `#141821` / `#f6f7fb` / `#23262f` / `#5f6674` / `#8a8f9c`）不再作为默认主色/中性色/星色；仅在品牌插画、开屏（插画内校徽）、DINA-jz 标志等既有品牌资产与历史说明中保留。
-- 话题 chip / 评分星由 `--clv-chip-*` / `--clv-star-*` 变量驱动，深色/auto 与 5 套预设在 themes.css 中覆盖；组件规则只引用变量。
-- 新增强制焦点环：`:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color) !important; outline-offset: var(--clv-focus-ring-offset) !important; }`；焦点色 `--clv-accent-text`（浅 `#3641c9` 对白 7.62:1，深 `#b6c0ff` 对卡片 9.99:1）。
-- 现存品牌光晕（`.fab`、`.chat-send`、`.capsule-indicator` 的粉紫投影）本批不改，留待 A2/C1 统一升级；新增语义发光令牌 `--clv-glow-*`（见 §8）。
+- 正文/placeholder ≥4.5:1；大号文字（≥24px 常规或 ≥18.66px 粗体）≥3:1；UI 图形/边框 ≥3:1。
+- 强调面（粉紫渐变）上的文字与图标使用 `--clv-on-accent`，禁止使用白色（白字对 `#ff7ba9` 仅 2.4:1）。
+- `#8a8f9c` 仅可作装饰/非文本图形；任何次要文字使用 `--clv-muted`（浅色 `#5f6674` / 深色 `#93a0b4`）。
 - 状态不能只靠颜色表达：配合文案、图标或形状；错误文本使用 AA 状态文本色。
-
-### 3.5 方向 A 新增语义令牌（Batch A1）
-
-| Token | 浅色 | 深色 | 用途 |
-|---|---|---|---|
-| `--clv-bg-alt` | `#edf1ff` | `#0f1530` | 次背景（surface-alt） |
-| `--clv-card-2` | `#fafbff` | `#191f3d` | 抬升表面 |
-| `--clv-accent-hover` | `#3f4be6` | `#93a0ff` | 主色 hover/按下 |
-| `--clv-accent-soft-strong` | `rgba(79, 91, 255, .2)` | `rgba(124, 138, 255, .26)` | 强调浅底加强 |
-| `--clv-border-strong` | `#cfd6ef` | `#343d68` | 强边框/滚动条滑块 |
-| `--clv-border-subtle` | `#edeffa` | `#1b2244` | 弱分隔线 |
-| `--clv-coral` | `#ff6b6b` | `#ff8e8e` | 珊瑚装饰/填充 |
-| `--clv-coral-text` | `#c93b4b` | `#ffa0a0` | 珊瑚文字（AA） |
-| `--clv-coral-soft` | `#fff2f2` | `rgba(255, 142, 142, .14)` | 珊瑚浅底 |
-| `--clv-atmos-glow-1` | `rgba(79, 91, 255, .2)` | `rgba(79, 91, 255, .24)` | 氛围主光晕（左上） |
-| `--clv-atmos-glow-2` | `rgba(109, 82, 255, .16)` | `rgba(124, 138, 255, .16)` | 氛围辅助光晕（右上） |
-| `--clv-atmos-glow-3` | `rgba(255, 107, 107, .08)` | `rgba(161, 140, 255, .12)` | 氛围点缀光晕（右下） |
-| `--clv-atmos-grid` | `rgba(79, 91, 255, .05)` | `rgba(182, 192, 255, .055)` | 极细网格线 |
-| `--clv-atmos-grid-size` | `44px` | 继承 `44px` | 网格单元尺寸 |
-
-> 阴影/发光令牌见 §8，圆角令牌见 §7，环境氛围动效令牌见 §11；5 套预设各自覆盖 `--clv-atmos-glow-1/2/3` 与 `--clv-atmos-grid` 以匹配自身 accent。
+- 强调面（粉紫渐变）一律 `--clv-on-accent`（#141821）：对 `#ff7ba9` 7.32:1、对 `#8f7bff` 5.45:1、对 5 套预设 accent/accent-2 为 4.59–7.65:1。
+- 新增强制焦点环：`:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color) !important; outline-offset: var(--clv-focus-ring-offset) !important; }`；浅色 `#b83a63` 对白 5.49:1，深色 `#ffa9c9` 对卡片 9.07:1。
+- 话题 chip / 评分星改为 `--clv-chip-*` / `--clv-star-*` 变量驱动；深色覆盖集中在 themes.css 的 dark 与 auto 变量块。
+- 存量品牌光晕（`.fab`、`.chat-send`、`.capsule-indicator` 的粉紫投影）为已文档化的品牌识别例外，本批不做视觉重设计（设计 hook 的 dark-glow 告警按此保留并记录）。
 
 ## 4. 主题
 
 ### 4.1 主题值与覆盖
 
-可选主题保持 7 个值（默认浅色、dark、sakura、mint、ocean、violet、sunset；另 `auto` 跟随系统）：
-
 | 主题 | `data-clv-theme` | accent | accent-2 | bg | card | text | muted | border | shadow |
 |---|---|---|---|---|---|---|---|---|---|
-| 浅色（默认） | `light` / 缺省 | `#4f5bff` | `#6d52ff` | `#f4f6ff` | `#ffffff` | `#11152f` | `#5a6180` | `#e2e6f5` | `0 2px 14px rgba(24,34,100,.07)` |
-| 深色 | `dark` | `#7c8aff` | `#a18cff` | `#0a0e20` | `#121830` | `#e9edff` | `#98a2c7` | `#242c52` | `0 2px 16px rgba(0,0,0,.45)` |
-| 跟随系统 | `auto` | 系统浅色→浅色；系统深色→深色（与 dark 变量逐项一致） | 同左 | 同左 | 同左 | 同左 | 同左 | 同左 | 同左 |
-| 樱花 | `sakura` | `#c9356b` | `#8b3fd9` | `#fff5f8` | `#ffffff` | `#211728` | `#6b5667` | `#f3dce6` | `0 2px 14px rgba(120,40,80,.08)` |
-| 薄荷 | `mint` | `#0b7a67` | `#1f6fbf` | `#f2fbf8` | `#ffffff` | `#10231f` | `#4f6b64` | `#d6eee7` | `0 2px 14px rgba(20,90,75,.08)` |
-| 海洋 | `ocean` | `#2563eb` | `#4f46e5` | `#f1f6ff` | `#ffffff` | `#0f1d33` | `#4e617e` | `#d8e4f7` | `0 2px 14px rgba(40,80,140,.08)` |
-| 紫罗兰 | `violet` | `#6d4aff` | `#8b3fd9` | `#f7f3ff` | `#ffffff` | `#1a1430` | `#5e547d` | `#e5dbf7` | `0 2px 14px rgba(90,70,140,.08)` |
-| 暖阳 | `sunset` | `#c4451f` | `#b82f68` | `#fff6f0` | `#ffffff` | `#2a1a12` | `#6f5546` | `#f7dcc9` | `0 2px 14px rgba(140,90,60,.08)` |
+| 浅色（默认） | `light` / 缺省 | `#ff7ba9` | `#8f7bff` | `#f6f7fb` | `#ffffff` | `#23262f` | `#5f6674` | `#eceef4` | `0 2px 14px rgba(35,38,47,.06)` |
+| 深色 | `dark` | 继承 `#ff7ba9` | 继承 `#8f7bff` | `#0f141b` | `#1a212c` | `#e8ecf3` | `#93a0b4` | `#2b3542` | `0 2px 16px rgba(0,0,0,.4)` |
+| 跟随系统 | `auto` | 系统浅色→浅色；系统深色→深色 | 同左 | 同左 | 同左 | 同左 | 同左 | 同左 | 同左 |
+| 樱花 | `sakura` | `#ff6fa5` | `#9b7bff` | `#fff6f9` | `#ffffff` | `#2b2430` | `#5f6674` | `#f4e3ea` | `0 2px 14px rgba(140,80,105,.08)` |
+| 薄荷 | `mint` | `#2fbf9b` | `#35a7d8` | `#f2fbf8` | `#ffffff` | `#1f2b28` | `#5f6674` | `#def0ea` | `0 2px 14px rgba(20,90,75,.08)` |
+| 海洋 | `ocean` | `#4a9df8` | `#7b6cff` | `#f2f7ff` | `#ffffff` | `#1d2735` | `#5f6674` | `#dfe9f7` | `0 2px 14px rgba(40,80,140,.08)` |
+| 紫罗兰 | `violet` | `#9b7bff` | `#ff7bd0` | `#f8f4ff` | `#ffffff` | `#272133` | `#5f6674` | `#e9e0f7` | `0 2px 14px rgba(90,70,140,.08)` |
+| 暖阳 | `sunset` | `#ff8a5b` | `#ff5f8f` | `#fff6f0` | `#ffffff` | `#33231d` | `#5f6674` | `#f6e4d9` | `0 2px 14px rgba(140,90,60,.08)` |
 
-5 套预设的完整浅色皮肤（与中性色/表面协调；全部 AA）：
-
-| 预设 | accent-hover | accent-text | on-accent | bg-alt | card-2 | border-strong | text-2 | chip-bg | chip-active-bg |
-|---|---|---|---|---|---|---|---|---|---|
-| `sakura` | `#b02a5b` | `#b4235a` | `#ffffff` | `#ffecf2` | `#fffafc` | `#e8c4d3` | `#4a3a4e` | `#f6edf1` | `#fbe3ec` |
-| `mint` | `#086354` | `#0a6b5a` | `#ffffff` | `#e6f6f1` | `#f8fdfb` | `#b9e0d5` | `#35504a` | `#eaf7f3` | `#d8f2ea` |
-| `ocean` | `#1d4fd7` | `#1d4fa8` | `#ffffff` | `#e6eeff` | `#f8faff` | `#bccfef` | `#364a66` | `#eaf0fb` | `#dce7ff` |
-| `violet` | `#5a36e8` | `#5a36d6` | `#ffffff` | `#eee8ff` | `#fbf9ff` | `#d2c2ef` | `#453b63` | `#f0ebfb` | `#e6dcff` |
-| `sunset` | `#a83616` | `#b23a18` | `#ffffff` | `#ffede2` | `#fffbf8` | `#efc4a8` | `#5a3c2c` | `#faefe7` | `#ffe3d2` |
-
-- 5 套预设保留名称与选项，重构为与新中性色/表面协调的浅色皮肤：各自定义 accent / accent-hover / accent-2 / accent-soft / accent-soft-strong / accent-text / on-accent、bg / bg-alt / card / card-2、border / border-strong / border-subtle / line / soft、text / text-2 / muted、chip 全套、star。浅亮 accent 通过加深 accent 保证白字 on-accent AA（4.98–5.26）；旧亮色主色（`#ff6fa5` / `#9b7bff` / `#2fbf9b` / `#4a9df8` / `#ff8a5b`）不再使用。
-- 所有预设的 `--clv-on-accent: #ffffff`、`--clv-chip-active-color: var(--clv-accent-text)`、`--clv-chip-active-border: var(--clv-accent)`、`--clv-chip-toggle-color: var(--clv-muted)`、`--clv-chip-toggle-hover-color: var(--clv-text)`；`--clv-chip-color` 为各自 text，`--clv-chip-hover-bg` 为对应 chip-bg 的加深色。
-- 预设的 `--clv-star-empty: #8a90a8`（对白 3.16:1）、`--clv-star-active: #c26a00`（对白 3.92:1）；`--clv-muted` 不再统一为单一值，各自保证对 card / bg / surface-alt ≥5.20:1；chip 字 / chip-bg 14.76–15.15:1；激活 chip 4.89–6.18:1。
-- 每个预设覆盖 `--clv-atmos-glow-1/2/3` 与 `--clv-atmos-grid`，使氛围光晕跟随该皮肤 accent；阴影也按主题微调。
-- 深色与 auto 深色（`themes.css` 的 `html[data-clv-theme="dark"]` 与 `@media (prefers-color-scheme: dark)` 下的 `html[data-clv-theme="auto"]` 两块逐项一致）：
-  - 表面：`--clv-bg #0a0e20`、`--clv-bg-alt #0f1530`、`--clv-card #121830`、`--clv-card-2 #191f3d`、`--clv-border #242c52`、`--clv-border-strong #343d68`、`--clv-border-subtle #1b2244`、`--clv-line: var(--clv-border)`、`--clv-soft: rgba(255,255,255,.06)`。
-  - 文本：`--clv-text #e9edff`、`--clv-text-2 #c3caea`、`--clv-muted #98a2c7`。
-  - 强调：`--clv-accent #7c8aff`、`--clv-accent-hover #93a0ff`、`--clv-accent-2 #a18cff`、`--clv-accent-soft rgba(124,138,255,.18)`、`--clv-accent-soft-strong rgba(124,138,255,.26)`、`--clv-accent-text #b6c0ff`、`--clv-on-accent #0a0e20`（墨字/主色 6.33:1）。
-  - 珊瑚：`--clv-coral #ff8e8e`、`--clv-coral-text #ffa0a0`、`--clv-coral-soft rgba(255,142,142,.14)`。
-  - chip/star：`--clv-chip-bg #1a2142`、`--clv-chip-color #e9edff`、`--clv-chip-hover-bg #232b52`、`--clv-chip-active-bg #1e2650`、`--clv-chip-active-color #b6c0ff`、`--clv-chip-active-border #7c8aff`、`--clv-chip-toggle-color #98a2c7`、`--clv-chip-toggle-hover-color #e9edff`、`--clv-star-empty #7a83a8`、`--clv-star-active #f6b24a`。
-  - 状态：success `#6ee7a8` / warning `#f6b24a` / danger `#ff9aa8` / info `#7dd3fc`，柔和底为对应 14% 透明色；`--clv-warn-text #f6b24a`、`--clv-danger-text #ff9aa8`。
-  - 阴影/遮罩：深色全部改用中性黑阴影（避免深底彩色阴影/光晕）：`--clv-shadow 0 2px 16px rgba(0,0,0,.45)`、`--clv-shadow-xs 0 1px 6px rgba(0,0,0,.4)`、`--clv-shadow-md 0 10px 28px rgba(0,0,0,.42)`、`--clv-shadow-lg 0 20px 50px rgba(0,0,0,.52)`、`--clv-shadow-xl 0 28px 70px rgba(0,0,0,.58)`、`--clv-shadow-card/float/pop` 亦为黑；overlay 提升为 `rgba(2,4,14,.62–.78)`；新增 `--clv-overlay-soft: rgba(2,4,14,.34)`。
-  - 氛围：`--clv-atmos-glow-1 rgba(79,91,255,.24)`、`-2 rgba(124,138,255,.16)`、`-3 rgba(161,140,255,.12)`、`--clv-atmos-grid rgba(182,192,255,.055)`。
-- `--clv-guest-bg`：浅色 `#ffffff`；深色/auto 深色 `var(--clv-bg)`（访客页不再白底）。
-- 深色与预设均设置 `--clv-bg-image: none`；存在 `body.has-site-bg` 时仍按 `components.css` 强制显示背景层，本批新增的 `body::before/::after` 氛围层在有自定义背景时隐藏。
-- 深色下帮助文档 `.help-paper` 仍使用卡片 94% 底 + 低白高光；`.help-back/.help-tag` 提高底不透明度；浅色不变。
-- 旧粉紫/旧深色默认值（`#ff7ba9` / `#8f7bff` / `#0f141b` / `#1a212c` / `#2b3542` / `#ffa9c9` 等）不再出现在 tokens/themes/theme-default 中。
+- 5 套彩色预设保留各自浅色皮肤（背景、强调色、边框、阴影）；`--clv-muted` 统一为 `#5f6674`，覆盖原先对比不足的 `#8f7d87/#7d8f8a/#7f8da3/#8b7f9c/#9a857b`。
+- 深色与预设均设置 `--clv-bg-image: none`；存在 `body.has-site-bg` 时仍按 `components.css` 强制显示背景层，保持现有行为。
+- 深色下 `--clv-line: var(--clv-border)`、`--clv-soft: rgba(255,255,255,.06)`；遮罩提升为 `rgba(0,0,0,.6–.72)`。
+- chip / chip-toggle / 评分星：`themes.css` 的 dark 与 auto 变量块各自覆盖 `--clv-chip-*`、`--clv-star-*`（浅色默认在 tokens.css）；组件规则只引用变量，不再写死颜色，也不再需要组件级 `!important` 覆盖。
+- `--clv-guest-bg`：浅色 `#ffffff`；深色/auto 深色为 `var(--clv-bg)`，访客页在系统深色下不再白底。
+- 深色帮助文档：`themes.css` 的 dark / auto 深色对 `.help-paper` 改用卡片 94% 底 + 低白高光，`.help-back/.help-tag` 提高底不透明度；浅色不变。
 
 ### 4.2 深色 / auto / 后台规则
 
-- `themes.css` 的 `html[data-clv-theme="dark"]` 与 `@media (prefers-color-scheme: dark)` 中的 `html[data-clv-theme="auto"]` 变量块保持一致，改一处必须同步另一处；frontend-check 逐项比对。
+- `themes.css` 的 `html[data-clv-theme="dark"]` 与 `@media (prefers-color-scheme: dark)` 中的 `html[data-clv-theme="auto"]` 变量块保持一致，改一处必须同步另一处。
 - `color-scheme`：浅色 `light`，深色/auto 深色 `dark`，确保表单控件与滚动条跟随。
 - 前台 `layout.html` 由服务端输出 `data-clv-theme="{{.prefs.Theme}}"`；未登录访客固定浅色（`handlers.go`）。`data-clv-cz-mode` 由模板与 `core/theme.js syncThemeAttrs()` 同步给玻璃插件，偏好设置 apply 后也会立即同步。
 - 后台 `admin_layout.html` 使用 `data-clv-theme="auto"`。浅色系统下所有令牌取 `tokens.css` 默认值；深色系统下命中 `auto` 深色块。后台不加载 `/theme.css`，也不读取用户主题偏好。
@@ -357,20 +275,9 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 
 ## 5. 字体与排版
 
-### 5.1 自托管 Space Grotesk（Batch A1）
-
-| 项 | 值 |
-|---|---|
-| 字体文件 | `web/static/fonts/space-grotesk-latin-var.woff2`（22,288 bytes；文件头 `wOF2`；可变字重 400–700；latin 子集；SHA-256 `0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d`） |
-| 来源 | Google Fonts CSS v22 的 latin 子集 `https://fonts.gstatic.com/s/spacegrotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4Cw.woff2`（下载后本地自托管，无运行时外部握手） |
-| 许可 | SIL Open Font License 1.1，随字体入库：`web/static/fonts/OFL-SpaceGrotesk.txt`（OFL 文本 4,495 bytes） |
-| @font-face | `base.css` 顶部：`font-family:"Space Grotesk"; src:url("/static/fonts/space-grotesk-latin-var.woff2?v=1") format("woff2"); font-weight:400 700; font-display:swap; unicode-range: latin`（实际书写为 latin 子集的码位区间 `U+0000-00FF … U+FFFD`） |
-| 预加载 | `layout.html` 与 `admin_layout.html` head 内各一行 `<link rel="preload" href="/static/fonts/space-grotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>`（不改其它 head 结构/脚本） |
-
-- 基础字体：`--clv-font` 首位为 `"Space Grotesk"`，后接中文系统栈（PingFang SC / Microsoft YaHei / Segoe UI / Noto Sans CJK SC / sans-serif）；`body` 使用 `--clv-font`。
-- 展示字体：`--clv-font-display`（`"Space Grotesk"` + 同一中文系统栈），用于 `h1–h6`、`.brand`、`.page-title`、`.stat-num`、`.coin-count`、`.like-count`；标题/统计数字使用 `--clv-tracking-tight`，数字加 `font-variant-numeric: tabular-nums`。
+- 基础字体：`--clv-font`（系统无衬线栈，含 PingFang SC / Microsoft YaHei / Noto Sans CJK SC）。
 - 等宽字体：`--clv-font-mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace`（用于 `.mono`、JSON/密钥/代码片段）。
-- 字号缩放：`html` 内联 `--clv-font-scale: N%`（`layout.html` 由用户偏好输出）；`main.container > *` 通过 `zoom`、`.chat-page` 通过 `font-size` 应用；`tokens.css` 仅保留 `100%` 兜底（机制保持不变）。
+- 字号缩放：`html` 内联 `--clv-font-scale: N%`（`layout.html` 由用户偏好输出）；`main.container > *` 通过 `zoom`、`.chat-page` 通过 `font-size` 应用；`tokens.css` 仅保留 `100%` 兜底。
 
 | Token | 值 | 典型用途 |
 |---|---|---|
@@ -404,15 +311,10 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 
 约定：
 - 正文行长（measure）约 65–75ch；卡片内正文受容器宽度约束。
-- 标题不使用渐变文字；用字号/字重/展示字体建立层级。
+- 标题不使用渐变文字；用字号/字重建立层级。
 - 移动端输入控件（≤640px 目标）字号保持 16px，避免 iOS 自动放大。
-- 不引入外部字体 CDN；新增字体必须自托管并随附许可文本；图标使用内联 SVG（现有约定）。
-- 选中文本：`::selection { background: var(--clv-accent); color: var(--clv-on-accent); }`（浅色白字/主色 4.91，深色墨字/主色 6.33）。
-- 细滚动条：`html { scrollbar-width: thin; scrollbar-color: var(--clv-border-strong) transparent; }` + `::-webkit-scrollbar` 8px，滑块 `--clv-border-strong`（聊天列表 `.chat-list` 仍可用自身规则覆盖）。
-- `::placeholder` 统一 `--clv-muted`（浅 6.08 / 深 6.95）；原生控件 `accent-color: var(--clv-accent)`。
-- 行内裸链接（`p`/`li` 中无 class 的 `a`）使用 `--clv-text-link`；带 class 的链接/按钮继续由组件层样式控制。
-- 容器/页面留白由 `layout.css` 的 `.container`（移动 12px / 平板 20px / 桌面 24px + 左右安全区，底部 90px）负责，组件层布局不在本批改动；`base.css` 仅新增 `body { min-height: 100vh; min-height: 100dvh; }`、`body { overflow-x: clip }` 等基础项。
-- 功能文字下限 11px（导航、按钮、标签、表格、元信息、时间）；仅非交互法律小字可放宽到 10px。`.avatar.avatar-login` 保持 11px，并改用 `--clv-card/--clv-text/--clv-border` 随主题变化。
+- 不引入外部字体 CDN；图标使用内联 SVG（现有约定）。
+- 功能文字下限 11px（导航、按钮、标签、表格、元信息、时间）；仅非交互法律小字可放宽到 10px。`.avatar.avatar-login` 已提升到 11px，并改用 `--clv-card/--clv-text/--clv-border` 随主题变化。
 
 ## 6. 间距
 
@@ -443,44 +345,30 @@ tokens.css → themes.css → base.css → layout.css → components.css → pag
 | `--clv-radius-lg` | `var(--clv-radius)` | 语义大圆角（跟随兼容接口） |
 | `--clv-radius-xl` | `20px` | 扫描卡片、玻璃面板 |
 | `--clv-radius-2xl` | `28px` | 关于页标识容器 |
-| `--clv-radius-3xl` | `36px` | 大型展示容器 / 开屏面板 |
 | `--clv-radius-pill` | `999px` | 胶囊、标签、悬浮导航 |
-| `--clv-radius-card` | `var(--clv-radius)` | 语义卡片圆角（跟随兼容接口） |
-| `--clv-radius-control` | `var(--clv-radius-sm)` | 语义控件圆角（跟随兼容接口） |
 
 圆形头像/指示灯使用 `50%`；自定义主题覆盖 `--clv-radius` 时，`--clv-radius-lg` 自动跟随。
 
 ## 8. 阴影
 
-| Token | 浅色值 | 用途 |
+| Token | 值 | 用途 |
 |---|---|---|
-| `--clv-shadow` | `0 2px 14px rgba(24, 34, 100, .07)` | 卡片默认（兼容接口；深色 `0 2px 16px rgba(0,0,0,.45)`） |
-| `--clv-shadow-xs` | `0 1px 6px rgba(0, 0, 0, .1)` | 小浮层/头像（深色 `0 1px 6px rgba(0,0,0,.4)`） |
+| `--clv-shadow` | `0 2px 14px rgba(35, 38, 47, .06)` | 卡片默认（兼容接口；深色 `0 2px 16px rgba(0,0,0,.4)`） |
+| `--clv-shadow-xs` | `0 1px 6px rgba(20, 22, 28, .12)` | 小浮层/头像 |
 | `--clv-shadow-sm` | `var(--clv-shadow)` | 语义小阴影（跟随兼容接口） |
-| `--clv-shadow-md` | `0 10px 28px rgba(0, 0, 0, .12)` | 悬浮卡片、推荐条（深色 `0 10px 28px rgba(0,0,0,.42)`） |
-| `--clv-shadow-lg` | `0 20px 50px rgba(0, 0, 0, .18)` | 裁剪弹窗/对话框（深色 `0 20px 50px rgba(0,0,0,.52)`） |
-| `--clv-shadow-xl` | `0 28px 70px rgba(0, 0, 0, .22)` | 扫描卡片、大型浮层（深色 `0 28px 70px rgba(0,0,0,.58)`） |
-| `--clv-shadow-card` | `0 4px 18px rgba(29, 39, 110, .08)` | 语义卡片阴影（深色 `0 6px 24px rgba(0,0,0,.32)`） |
-| `--clv-shadow-float` | `0 16px 44px rgba(24, 32, 90, .16)` | 悬浮层/弹层（深色 `0 18px 48px rgba(0,0,0,.46)`） |
-| `--clv-shadow-pop` | `0 24px 64px rgba(10, 14, 32, .24)` | 模态/大浮层（深色 `0 28px 72px rgba(0,0,0,.58)`） |
-| `--clv-glow-accent` | `0 10px 32px rgba(79, 91, 255, .3)` | 强调发光（深色 `0 10px 32px rgba(124,138,255,.3)`） |
-| `--clv-glow-accent-strong` | `0 16px 48px rgba(79, 91, 255, .42)` | 强调发光加强（深色 `...rgba(124,138,255,.44)`） |
-| `--clv-glow-coral` | `0 10px 28px rgba(255, 107, 107, .28)` | 珊瑚装饰发光（深色 `rgba(255,142,142,.24)`） |
+| `--clv-shadow-md` | `0 8px 22px rgba(0, 0, 0, .16)` | 悬浮卡片、推荐条 |
+| `--clv-shadow-lg` | `0 18px 50px rgba(0, 0, 0, .28)` | 裁剪弹窗/对话框 |
+| `--clv-shadow-xl` | `0 24px 60px rgba(20, 22, 28, .3)` | 扫描卡片、大型浮层 |
 
-规则：
-- 常规层级使用中性黑阴影（带偏移与柔和模糊），避免在深色页面出现彩色模糊阴影；禁止零偏移大面积彩色光晕作为装饰。
-- 方向 A 新增 `--clv-glow-accent` / `--clv-glow-accent-strong` / `--clv-glow-coral` 语义发光令牌，仅用于主操作/品牌强调面与珊瑚装饰，由 A2/C1/C2 按需应用；不得叠在正文/小字上影响对比度。
-- 存量品牌光晕（`.fab`、`.chat-send`、`.capsule-indicator` 等粉紫投影）本批不改，留待 A2/C1 统一升级；作为已文档化的品牌识别例外。
-- 深色下阴影更深，overlay 见下表；`--clv-shadow-sm` 仍跟随 `--clv-shadow`。
+规则：阴影必须带偏移与柔和模糊；禁止零偏移彩色光晕作为装饰。存量品牌光晕（`.fab`、`.chat-send` 等粉紫投影）本轮保留，后续如调整需以不削弱品牌识别为前提。
 
 遮罩令牌：
 
 | Token | 浅色值 | 深色值 | 用途 |
 |---|---|---|---|
-| `--clv-overlay` | `rgba(10, 14, 32, .5)` | `rgba(2, 4, 14, .62)` | 通用弹窗遮罩 |
-| `--clv-overlay-soft` | `rgba(10, 14, 32, .28)` | `rgba(2, 4, 14, .34)` | 轻遮罩/浮层衬底 |
-| `--clv-overlay-strong` | `rgba(10, 14, 32, .58)` | `rgba(2, 4, 14, .7)` | 扫描/裁剪遮罩 |
-| `--clv-overlay-heavy` | `rgba(10, 14, 32, .66)` | `rgba(2, 4, 14, .78)` | 高遮罩/图片浮层 |
+| `--clv-overlay` | `rgba(20, 22, 28, .5)` | `rgba(0, 0, 0, .6)` | 通用弹窗遮罩 |
+| `--clv-overlay-strong` | `rgba(20, 22, 28, .55)` | `rgba(0, 0, 0, .68)` | 扫描/裁剪遮罩 |
+| `--clv-overlay-heavy` | `rgba(20, 22, 28, .6)` | `rgba(0, 0, 0, .72)` | 高遮罩/图片浮层 |
 
 ## 9. 层级 z-index
 
@@ -556,10 +444,6 @@ hover 与 touch：
 | `--clv-duration-loop` | `1200ms`（功能性循环例外） |
 | `--clv-duration-loop-slow` | `1600ms`（功能性循环例外） |
 | `--clv-duration-loop-slower` | `2400ms`（功能性循环例外） |
-| `--clv-duration-ambient` | `26s`（环境氛围漂移，非交互；reduced 关闭） |
-| `--clv-duration-ambient-slow` | `32s`（网格呼吸，仅 opacity） |
-| `--clv-motion-ambient` | `var(--clv-duration-ambient) var(--clv-ease-in-out)` |
-| `--clv-motion-ambient-slow` | `var(--clv-duration-ambient-slow) var(--clv-ease-in-out)` |
 
 规则：
 - 交互动效时长 100–500ms；默认使用 `--clv-ease-standard`（`cubic-bezier(0.22, 1, 0.36, 1)`）的指数缓出。Batch 6 后分层 CSS 不再有 bounce `cubic-bezier`、裸 `ease`、raw 时间（`0s` 可见性延迟与 reduced 的 `.01ms` 除外）、`transition: all` 或 `will-change:left`。
@@ -572,16 +456,15 @@ hover 与 touch：
 - 胶囊导航：点击延迟 300ms → 180ms（reduced 立即导航）；跨页颜色恢复同步 180ms；`.capsule-indicator` 使用 `--clv-motion-base` 标准缓动（transform + width 例外），无 `left` 过渡与 `will-change`。
 - 投币/硬币：装饰动画统一压到 `--clv-motion-slow` 420ms（`tip-sheet-in` 280ms、`scanPop` 280ms 标准缓动）；JS `FX_MS = 460ms` 同步清理 `.is-hit` / 闪电 / 硬币节点 / `is-tossing`，成功后 460ms 关闭（reduced 0ms）；金币结算、`busy` 与关闭守卫不被跳过。
 - Liquid Glass：桌面 `MAX = 24`，coarse 或窄屏（≤700px）`MAX = 12`；reduced-motion 不启用指针追踪（既有 `if (reduce) return`），不新增动画。
-- 环境氛围（Batch A1）：`base.css` 中 `body::before` 用三处径向光晕（`--clv-atmos-glow-1/2/3`）叠加，`clv-atmos-drift` 26s `alternate`（仅 `translate3d` + `scale`）；`body::after` 为 `--clv-atmos-grid-size` 44px 的极细网格（`--clv-atmos-grid`），`clv-atmos-breathe` 32s `alternate`（仅 opacity）。两层均 `position: fixed; inset: 0; z-index: var(--clv-z-below); pointer-events: none`，不拦截点击；固定定位不参与文档滚动溢出，另以 `body { overflow-x: clip }` 作横向保险（不创建滚动容器、不影响纵向滚动）。移动端 ≤640px 关闭动画并降低网格不透明度；`prefers-reduced-motion: reduce` 下显式 `animation: none !important`；`body.has-site-bg`（自定义站点背景）隐藏氛围层；`body.guest-plain` 自 Batch A2 起保留氛围（仅以 `--clv-guest-bg` 作底色，不再纯白遮蔽）。此类长时间氛围动画不属于 500ms 交互上限，使用独立的 `--clv-duration-ambient*` 令牌（不是功能性 loop token）；frontend-check 仅对 `body::before/::after` 的 ambient 令牌放行 20–32s。
-- 必须响应 `prefers-reduced-motion: reduce`：`base.css` 提供全局降级（动画/过渡 0.01ms、`scroll-behavior: auto`），并显式关闭新增 hover/active 位移、`.reveal`、`.skeleton`、页面进入、卡片错峰、弹层入场/退出、扫描/循环动画、胶囊指示器与氛围漂移；`liquid-glass.css` 保留自身 reduced-motion 处理（本批边界不含该文件）。
+- 必须响应 `prefers-reduced-motion: reduce`：`base.css` 提供全局降级（动画/过渡 0.01ms、`scroll-behavior: auto`），并显式关闭新增 hover/active 位移、`.reveal`、`.skeleton`、页面进入、卡片错峰、弹层入场/退出、扫描/循环动画与胶囊指示器；`liquid-glass.css` 保留自身 reduced-motion 处理（本批边界不含该文件）。
 
 ## 12. 焦点、键盘与无障碍
 
 - 焦点环：`--clv-focus-ring-width: 2px`、`--clv-focus-ring-offset: 2px`、`--clv-focus-ring-color: var(--clv-accent-text)`、`--clv-focus-ring: 2px solid var(--clv-accent-text)`。
 - `base.css` 使用 `:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color) !important; outline-offset: var(--clv-focus-ring-offset) !important; }`（输入控件 `outline-offset:1px`），`!important` 压过历史 `outline:0/none` 与插件内联样式；所有无替代的 `outline:0/none` 已清除。
 - 搜索框：`.nav-search:focus-within` 显示焦点环 + 输入自身焦点环；滑块 `#prefs-font:focus-visible` 使用 `outline-offset:6px`；`.food-tags input:focus-visible + span` 与 `.media-item:has(input:focus-visible)` 为视觉隐藏控件提供可见焦点环。
-- 焦点颜色随主题：浅色 `#3641c9`（对白 7.62:1），深色 `#b6c0ff`（对卡片 9.99:1）；焦点环颜色始终为 `var(--clv-accent-text)`。
-- 提供 `.skip-link` 跳到 `#main-content`（`--clv-accent` 底 + `--clv-on-accent` 字：浅色白字 4.91:1 / 深色墨字 6.33:1，`:focus-visible` 用 `--clv-text` 轮廓）；captcha / admin-verify / card / prefs / avatar / donate / tip 弹层统一由 `CLV.modal` 提供 Tab 焦点陷阱、Esc、关闭后焦点恢复、背景 inert 与引用计数滚动锁（`body.modal-open` / `body.tip-open`）。
+- 焦点颜色随主题：浅色 `#b83a63`（对白 5.49:1），深色 `#ffa9c9`（对卡片 9.07:1）。
+- 提供 `.skip-link` 跳到 `#main-content`（`--clv-accent` 底 + `--clv-on-accent` 字 7.32:1，`:focus-visible` 用 `--clv-text` 轮廓）；captcha / admin-verify / card / prefs / avatar / donate / tip 弹层统一由 `CLV.modal` 提供 Tab 焦点陷阱、Esc、关闭后焦点恢复、背景 inert 与引用计数滚动锁（`body.modal-open` / `body.tip-open`）。
 - 对比度要求 WCAG 2.1 AA：正文 ≥4.5:1，大号文字 ≥3:1；本文件第 3.4 节列出已测组合。
 - 动态状态区（Batch 5 收口）使用 `role="status"` + `aria-live="polite"`：`#prefs-status`（profile 弹窗与 settings 页各一处）、`#notify-status`、`#prefs-bg-status`、`#card-status`、`#self-update-msg`、`#migrate-ok`、`#bind-email-status`、`#food-rate-status`、`#comment-reply-tip`、`#load-state`，以及 `#masonry` 与聊天列表的 `aria-live="polite"`。错误节点使用 `role="alert"`：`#captcha-err`、`#admin-verify-err`、`#compose-err`、`#migrate-err`、`#chat-err` 及必吃榜表单 `.form-err`；JS 动态填充的 `.form-err` 必须带 `role="alert"`。
 - `[aria-busy="true"]` 标记进行中的异步操作并禁用重复点击：feed 加载中的 `#masonry`、`#self-update-btn`、`#migrate-start`（上传/轮询）、巡查 `#patrol-overlay` 与 `#patrol-btn`、发布确认/发布按钮、评论与聊天“加载更早”、聊天发送按钮；结束、失败或弹层隐藏时清除。后台侧栏当前项由 `pages/admin.js` 初始化时补 `aria-current="page"`（`.side-nav a.active` 与 `.side-foot a.active`）；迁移进度 `#migrate-progress` 为 `role="progressbar"`（`aria-valuemin/max/now`，`setBar` 同步）。
@@ -615,7 +498,6 @@ hover 与 touch：
 | 安装向导 | `.install-wrap`, `.install-head`, `.steps`, `.step-dot`, `.install-card`, `.install-step`, `.grid2` | 三步安装流程 |
 | 后台 | `.admin-body`, `.admin-login-wrap`, `.sidebar`, `.side-brand`, `.side-nav`, `.side-foot`, `.admin-top`, `.admin-main`, `.stat-grid`, `.stat`, `.table-card`, `.table-scroll`, `.table`, `.page-title`, `.pager`, `.settings-form`, `.plugin-config`, `.store-grid`, `.store-card`, `.api-list`, `.kv-table`, `.admin-bg-preview` | 仪表盘/管理表格/设置/插件/迁移/备份；跟随 `--clv-*` 令牌，auto 深色 |
 | 浮层 | `.modal`, `.modal-mask`, `.modal-box`, `.scan-overlay`, `.scan-card`, `.scan-rings`, `.scan-bar`, `.avatar-modal`, `.avatar-dialog`, `.avatar-stage` | 通用弹窗、AI 扫描、头像裁剪；遮罩使用 `--clv-overlay*` |
-| A2 壳层与首页 | `.topbar-inner`, `.brand-mark`, `.nav-search`, `.capsule-nav`, `.fab`, `.notice-bar`, `.splash-wordmark`, `.splash-progress`, `.home-layout`, `.home-main`, `.home-side`, `.side-card`, `.side-topic`, `.side-link`, `.side-brand-card` | 顶栏玻璃/品牌徽章/移动两行；胶囊与 FAB 渐变；首页主信息流 + 粘性侧栏（≥1025 显示，≤1024 隐藏）；开屏氛围渐变 + wordmark + 加载条；music 插件 `.clv-mp-fab`/`.clv-mpf` 避让 |
 | 插件与增强 | `.lg-host`, `.lg-layer`, `.lg-warp`, `.lg-shine`, `{{.header_html}}`, `{{.footer_html}}`, `{{.head_end}}`, `{{.body_end}}`, `{{.admin_head_end}}`, `{{.admin_body_end}}`, `filter.theme.css` | Liquid Glass 增强与插件插槽；不得擅自改名或移除 |
 
 组件规则：
@@ -654,10 +536,9 @@ hover 与 touch：
 ## 15. 后台深色专项
 
 - 入口：`admin_layout.html` 根节点 `data-clv-theme="auto"`；无独立主题切换 UI（沿用系统设置）。
-- 浅色外观：卡片 `--clv-card #ffffff`、页面底 `--clv-bg #f4f6ff`、表头 `--clv-bg #f4f6ff`、输入框 `--clv-card`、主文字 `--clv-text #11152f`、次级 `#3f4665`、次要 `#5a6180`、边框 `#e2e6f5`。
-- 深色外观：页面底 `#0a0e20`、卡片 `#121830`、抬升表面 `#191f3d`、文字 `#e9edff`、次要文字 `#98a2c7`、边框 `#242c52`、表头 `#0a0e20`、输入框 `#121830`；状态徽标/提示使用深色语义令牌；主操作渐变 `#7c8aff→#a18cff` 配墨色 on-accent `#0a0e20`。
-- 侧栏保持 `#1f2430` 底、`#cfd4e0` 字（`admin.css` 不在本批边界）；激活项使用品牌渐变 + `--clv-on-accent`（浅色白字 4.91+ / 深色墨字 6.33+）。
-- `admin_layout.html` head 同样预加载 Space Grotesk（见 §2.1）；后台字体与前台一致。
+- 浅色外观：与改动前一致。卡片 `--clv-card #ffffff`、页面底 `--clv-bg #f6f7fb`、表头 `--clv-bg #f6f7fb`、输入框 `--clv-card`、主文字 `--clv-text #23262f`。
+- 深色外观：页面底 `#0f141b`、卡片 `#1a212c`、文字 `#e8ecf3`、次要文字 `#93a0b4`、边框 `#2b3542`、表头 `#0f141b`、输入框 `#1a212c`；状态徽标/提示使用深色语义令牌。
+- 侧栏保持 `#1f2430` 底、`#cfd4e0` 字；激活项使用品牌渐变 + `--clv-on-accent`。
 - 后台登录页 `.admin-login-wrap` 同样跟随 auto 深色（`100vh` + `100dvh` 回退、安全区）。
 - 后台响应式：`≤1024px` 侧栏为抽屉（关闭态 `visibility:hidden; pointer-events:none`；`.open` 才可交互），主内容全宽；`≥1025px` 侧栏常驻、主内容左边距 216px、隐藏 `#side-toggle`。
 - 后台表格/输入/卡片/统计卡/提示全部使用主题令牌：`.method`（柔和底+AA 文本）、`.form-ok`、`.stat-num.warn`、`.plugin-config-arrow`、`.tag`、`.table th` 已 token 化；后台浅色外观与改动前一致。
@@ -666,7 +547,6 @@ hover 与 touch：
 
 必须保留：
 - 所有现有 `--clv-*` 名称作为覆盖接口（含 `--clv-accent`, `--clv-accent-2`, `--clv-accent-soft`, `--clv-bg`, `--clv-bg-image`, `--clv-card`, `--clv-text`, `--clv-muted`, `--clv-border`, `--clv-radius`, `--clv-radius-sm`, `--clv-shadow`, `--clv-font`, `--clv-text-2`, `--clv-accent-text`, `--clv-on-accent`, `--clv-warn-text`, `--clv-danger-text`, `--clv-line`, `--clv-soft`）。
-- 方向 A 新增名称同样作为兼容/语义接口：`--clv-accent-hover`, `--clv-accent-soft-strong`, `--clv-bg-alt`, `--clv-card-2`, `--clv-border-strong`, `--clv-border-subtle`, `--clv-coral`, `--clv-coral-text`, `--clv-coral-soft`, `--clv-font-display`, `--clv-surface-raised`, `--clv-surface-sunken`, `--clv-surface-overlay`, `--clv-text-link`, `--clv-text-inverse`, `--clv-border-focus`, `--clv-atmos-glow-1`, `--clv-atmos-glow-2`, `--clv-atmos-glow-3`, `--clv-atmos-grid`, `--clv-atmos-grid-size`, `--clv-radius-3xl`, `--clv-radius-card`, `--clv-radius-control`, `--clv-shadow-card`, `--clv-shadow-float`, `--clv-shadow-pop`, `--clv-glow-accent`, `--clv-glow-accent-strong`, `--clv-glow-coral`, `--clv-duration-ambient`, `--clv-duration-ambient-slow`, `--clv-motion-ambient`, `--clv-motion-ambient-slow`, `--clv-overlay-soft`。
 - `window.CLV` 全局及其 `api`、`el`、`toast`、`fingerprint`、`hooks`（`cardHtml`, `cardEl`, `afterRender`）、`version`、`csrf`、`userID`、`coinBalance`、`tippedAuthors` 字段；`CLV.api` 的 JSON / `{ok:false,status,msg}` 返回语义与 302→HTML 登录失效提示。
 - `window.dismissNotice`、`window.openDonate`、`window.closeDonate` 与全局 `data-confirm` 拦截；`/static/chat.js`、`/static/app.js`（兼容 shim）URL。
 - `pg_*` 模板名、`/theme.css`、`filter.theme.css`、现有 DOM id 与插件插槽。
@@ -674,12 +554,10 @@ hover 与 touch：
 - `--clv-font-scale` 由模板内联设置。
 
 禁止：
-- 新增前端依赖、构建工具、SPA 或外部字体 CDN（自托管字体仅限 `web/static/fonts/` 下已入库的 Space Grotesk 与 OFL 许可；禁止 `fonts.googleapis.com` / `fonts.gstatic.com` 等运行时外链）。
+- 新增前端依赖、构建工具、SPA 或外部字体/CDN。
 - 在 `app.css` 重新声明 `:root` 或 `html[data-clv-theme]` 主题变量/覆盖。
 - 在 `themes.css` 中改成 `:where()` 等零优先级选择器（会被 `/theme.css` 的 `:root` 默认值覆盖）。
-- 用 `!important` 把后台固定为浅色；在强调面上硬编码白色或墨色（强调面文字必须 `--clv-on-accent`：浅色白字 / 深色墨字）。
-- 用 `--clv-coral #ff6b6b` 作浅底文字，或把旧粉紫（`#ff7ba9` 等）恢复为默认主色/背景/星色。
-- 在布局/组件层重复声明 `body::before/::after` 氛围层、让氛围层拦截点击或产生横向滚动；reduced-motion 下不得开启氛围动画。
+- 用 `!important` 把后台固定为浅色；用白色文字放在粉紫渐变上（强调面文字必须 `--clv-on-accent`）。
 - 删除 `theme-default.css` 的兼容兜底或改变 `ThemeCSS` 输出顺序。
 - 在 `layout.html` / `admin_layout.html` 重新加载 `app.css`（会重复加载）；在 `app.css` 里写除 `@import` 以外的规则。
 - 新增未包裹的 `:hover`（必须位于 `@media (hover: hover) and (pointer: fine)`）。
@@ -691,7 +569,7 @@ hover 与 touch：
 ## 17. 验证与已知存量缺口
 
 验证：
-- `node scripts/frontend-check.mjs`（Batch A2 扩展后，487 项）：在 Batch A1 的 450 项基础上新增壳层/共享组件/首页/音乐插件避让/新对比度检查（37 项）。A1 阶段在 Batch 6 的 375 项基础上新增方向 A 基础层检查——Space Grotesk woff2（wOF2 头/体积）与 OFL、@font-face 与 preload、无外部字体 CDN、token 新色板/表面/珊瑚/氛围/发光/圆角/ambient 动效、旧粉紫默认值清零、7 主题（light / dark / auto + 5 预设）完整变量与 AA 对比度（含 on-accent、accent-text、text/muted、chip、star、状态、coral、focus）、dark 与 auto 深色逐项一致、氛围层低层/不拦截/移动端降级/reduced-motion 关闭/overflow-x:clip、DESIGN 全量 token 同步。保留 Batch 2–6 的 CSS、模板组件化、无障碍、状态/ARIA、JS 模块化与动效/清理检查。
+- `node scripts/frontend-check.mjs`（Batch 6 扩展后，375 项）：保留 Batch 2–5 的 CSS、模板组件化、无障碍、状态/ARIA 与 JS 模块化检查，并新增 Batch 6 动效/清理检查——令牌值、无 bounce/裸 ease/raw 时间/`will-change:left`/`transition:all`、交互过渡 ≤500ms、功能性 loop 允许清单、页面进入 240ms、Feed 错峰 420ms、弹层 `.is-closing` 与 modal.js 退出阶段、reveal `html.clv-motion` 门控与安全内容块、死 keyframes/旧类清理、胶囊 180ms、liquid-glass MAX 24/12、reduced-motion 覆盖新增动画。
 - 原 Batch 5 检查：Feed 骨架注入/移除与 `aria-busy`、`components.css` 骨架样式与 reduce-motion、`#load-state` 的 `aria-live` 与重试键盘、9 类状态节点的 `role=status` + `aria-live=polite`、5 类错误节点的 `role=alert` 与可编辑模板内 `.form-err` 全覆盖、预览 `<img>` 占位 `src`、self-update 走 `CLV.api` 且无裸 `fetch`、侧栏 `aria-current`、迁移 `progressbar` + `aria-valuenow` + `aria-busy`、巡查/发布 `aria-busy`、聊天轮询失败提示与清除隔离。
 - 原 Batch 4 检查（JS 模块化）——18 个模块文件存在、逐文件 `node --check`、IIFE + `window.CLV`、CLV 契约字段与 `CLV.api` 语义、`CLV.hooks` 三钩子、toast 队列/可访问、无 `alert()`、modal 焦点/Esc/焦点恢复/引用计数滚动锁/inert、theme matchMedia 与旧 `addListener`、motion/reveal/reduced-motion、`aria-pressed` 更新、评论与聊天加载更早的 loading/`aria-busy`/恢复、验证码键盘刷新、后台抽屉 `aria-expanded`/Esc/外点、全局 `data-confirm`、21 个旧 init 的归属与 5 个新 init 注册、`main.js` 调度、`app.js` 小 shim、`chat.js` 复用 `CLV.api`/`CLV.core`、layout/admin 脚本顺序与条件映射、`data-page`、`/static/chat.js` URL、front 无 chat 标签、food-captcha 语义、胶囊与 self-update 内联脚本迁移。
 - `/opt/go1.27.4/bin/go test -mod=readonly ./...`：模板/静态资源/路由回归。
@@ -726,48 +604,13 @@ Batch 6 已修复（不再列为缺口）：
 - 性能与清理：删除 7 个高置信死 keyframes（`tip-girl-hit`、`tip-brick-hit`、`tip-stage-flash`、`tip-option-hit`、`tip-brick-impact`、`tip-arc-flash`、`tip-bolt-flash`）与 13 个未引用旧类（`tip-stage-brick`、`tip-stage-coins`、`tip-bolt-layer`、`tip-drag-hint`、`tip-cancel`、`tip-btn`、`tip-balance`、`tip-arc`、`chat-live`、`chat-live-dot`、`about-manual`、`doc-table`、`collapsed`），删除前已对模板/JS/Go/plugins 重新 grep；保留 `legal.html` 表格包裹 `.doc-table-wrap`、siteglass `.clv-mp-*` 与 `dina-jz-logo.jpg`。`liquid-glass.js` 桌面 MAX 40 → 24、coarse/窄屏 MAX 12，reduced 不启用指针追踪。
 - reduced-motion：`base.css` 全局降级、`.reveal`/`page enter`/卡片错峰/弹层入场退出/扫描与循环动画/胶囊指示器均显式禁用；`CLV.motion` 实时切换立即完成；无 JS/无 IO 时 `.reveal` 不再隐藏。
 
-Batch A1 已完成（方向 A 设计基础层）：
-- 字体：自托管 Space Grotesk 可变字重（`web/static/fonts/space-grotesk-latin-var.woff2`，22,288 bytes，`wOF2`；Google Fonts CSS v22 latin 子集）与 `OFL-SpaceGrotesk.txt`（4,495 bytes，OFL 1.1）；`base.css` 顶部 `@font-face`（400 700 / swap / latin unicode-range）；`layout.html` 与 `admin_layout.html` head 仅新增 preload；`tokens.css` 的 `--clv-font` / `--clv-font-display` 首位为 Space Grotesk；无外部字体 CDN。
-- 色板/主题：浅色 Periwinkle Pulse（accent `#4f5bff`、accent-hover `#3f4be6`、accent-2 `#6d52ff`、accent-text `#3641c9`、on-accent `#ffffff`、bg `#f4f6ff`、bg-alt `#edf1ff`、card `#ffffff`、text `#11152f`、text-2 `#3f4665`、muted `#5a6180`、border `#e2e6f5`、border-strong `#cfd6ef`、coral `#ff6b6b`、coral-text `#c93b4b`、coral-soft `#fff2f2`、star `#8a90a8` / `#c26a00`、chip 全套）；深色墨蓝（bg `#0a0e20`、bg-alt `#0f1530`、card `#121830`、card-2 `#191f3d`、text `#e9edff`、muted `#98a2c7`、accent `#7c8aff`、accent-2 `#a18cff`、accent-text `#b6c0ff`、on-accent `#0a0e20`、coral `#ff8e8e` / `#ffa0a0` / `rgba(255,142,142,.14)`、star `#7a83a8` / `#f6b24a`、chip `#1a2142` / `#1e2650`）；5 套预设 sakura/mint/ocean/violet/sunset 全部重构为与新中性色/表面协调的浅色皮肤并 AA；`theme-default.css` 同步为 42 变量浅色快照（:where(:root)）；全部旧 `--clv-*` 兼容名保留，新增表面/文本/边框/强调/珊瑚/阴影/发光/圆角/氛围/overlay 语义令牌。
-- 背景/排版：`base.css` 的 `body::before` 蓝/紫/珊瑚径向光晕（`clv-atmos-drift` 26s，translate3d/scale）与 `body::after` 44px 极细网格（`clv-atmos-breathe` 32s，仅 opacity），fixed / `z-index: var(--clv-z-below)` / `pointer-events:none`；`body.has-site-bg` 隐藏（A1 时 `body.guest-plain` 也隐藏；Batch A2 已改为访客保留氛围、仅 `--clv-guest-bg` 作底色）；≤640px 关闭动画并降低网格不透明度；reduced-motion 显式 `animation: none !important`；`body { overflow-x: clip }` 作横向保险。body 使用 `--clv-font`，标题/品牌/数字使用 `--clv-font-display`，`::selection` 用 accent/on-accent，细滚动条、`::placeholder`、`accent-color`、裸链接 `--clv-text-link`，保留 font-scale zoom 与 reduced-motion。
-- 文档/检查：DESIGN.md 同步全部 224 个 tokens、对比度表与主题表；`frontend-check` 当时 450 项全过（A2 后为 487 项）；`go test -mod=readonly ./...` / `go vet` / `go build` 见交付说明。
-
-Batch A2 已完成（壳层 / 共享组件 / 首页「主信息流 + 右侧栏」）：
-- 顶栏/壳层：`layout.html` 顶栏改为 `.topbar-inner`（1100px 内层）+ `.brand` 圆角方形白底 `brand-mark`（新版 DINA logo，`favicon-192x192.png`，32px，移动 30px，`object-fit: contain`）；搜索框 40px 胶囊 + 蓝紫 focus 光环；`nav-quick` 加单色图标；`.topbar-guide` / `.nav-msg` / `登录` / `注册` / 头像统一圆角/渐变/图标语言；未读 `.nav-badge` 改珊瑚 `--clv-coral-text` 底 + `--clv-on-accent` 字（浅 4.99 / 深 9.84，AA）。顶栏 sticky 半透明玻璃（blur 18 / saturate 1.45 / 细底边 / 轻阴影）；`liquid-glass.css` 仅给非 `.topbar` 宿主补 `position: relative`，保持 `.topbar` sticky；`.lg-layer` 浅色 `rgba(244,246,255,.56)` + 长春花环、深色 `rgba(18,24,48,.64)` + 靛蓝环，`.lg-shine` 过渡改 opacity token。≤640 顶栏两行（首行品牌+手册/私信/登录/注册，次行全宽搜索；不再隐藏 `.guest-btn`），360/320 不溢出。notice-bar/app-recommend 新表面圆角 16–18 + 阴影；notice 关闭 44px；skip-link 渐变；footer 1100px 对齐；`.container` 在 `body[data-page="pg_index"]` 放宽至 1168px（内容 1120）。
-- 胶囊 / FAB / 开屏：`.capsule-nav` 20px blur 玻璃 + 细环 + `--clv-shadow-float`；`.capsule-indicator`/激活项渐变端点沿用 accent→accent-2（浅 4.91/4.88、深 6.33/7.03，AA）；保留 capsule.js 的 width/transform 逻辑与 180ms token。FAB 渐变 + `--clv-glow-accent` + hover 抬升/active 缩放；safe-area 与胶囊高度保留。开屏保留 `#site-splash` / role=img / `img`（splash.webp），背景改 `--clv-bg` + 三层氛围径向渐变 + 44px 网格，底部 `splash-wordmark`（站点名 + DINA-jz）与 3px 循环加载条（`--clv-duration-loop`，reduced 关闭）；自动隐藏/sessionStorage/法务与手册页不显示保持不变。
-- 音乐插件避让（仅 CSS）：线上真实类 `.clv-mp-fab`（固定按钮，≤560 会自移底部右侧）与 `.clv-mpf`（歌词面板，JS 写内联 left/top）；`body.has-capsule-nav` 下用 `!important` 将 `.clv-mpf` 锚定为 `right:16px / bottom:calc(172px + safe-area)`（≥641 为 bottom 160px / max-height dvh 限制），手机把 `.clv-mp-fab` 移到左下 `left:12px / bottom:calc(92px + safe-area)`，≥641 回到右上 `top:calc(68px + safe-area)`；播放失败提示 `.clv-mpfail` 也抬到 `bottom:calc(160px + safe-area)`。Playwright 实测 1440/1025/1024/640/561/390/360 均不与胶囊/FAB 重叠（面板固定避让，拖动定位被覆盖属有意取舍）；不改插件 JS。
-- 共享组件：按钮（`.btn` 42px/12px 圆角、primary 渐变 + hover brightness(1.04)（白字仍 ≥4.69:1）+ 抬升/active、ghost/soft/danger/icon-btn/mini-btn/block）；表单（44px 输入、12px 圆角、蓝紫 focus 光环、hover/disabled、checkbox/radio accent、select 纯 CSS V 形箭头、file 按钮、drop-zone 18px 虚线 + 蓝紫纹理）；卡片 `.card` 18px / `--clv-shadow-card` / 16px 内距；`.table-card` / `.modal-box` / `.avatar-dialog` / `.toast` / `.progress` / `.pager` / `.prefs-options` / `.tag` / `.post-badge` / `summary` 统一 token。`.empty-state` 与 `.feed-skeleton-card` 改蓝紫纹理新表面；`.food-card` 18px 圆角，`.food-card-cover.no-image` 改双径向蓝紫渐变 + 虚线边（旧粉色占位清零）。
-- 信息流 `.post-card`（feed.js 未改，纯 CSS）：18px 圆角、16px 内距、`--clv-shadow-card`、hover translateY(-3px) + float 阴影；头像 36px、昵称/时间同一行 wrap、`# topic` 改 soft 蓝紫（`--clv-accent-soft` 底 + `--clv-accent-text` 字，6.47 / 7.55，AA）；正文 15.5px / 1.7；媒体 14px 圆角 + 轻阴影；操作条细分隔线，`.act` 胶囊 hover 蓝紫，已赞/已投币改珊瑚 `--clv-coral-text`；评论预览改 `--clv-accent-soft` 面 + 细边。保留 feed.js 的 cardEl DOM、hooks、data-* 与全部交互。
-- 首页：`front.html` 的 `pg_index` 用 `.home-layout` 包裹 `.home-main`（保留 `h1.sr-only`、`.page-head`、`.topic-bar[data-total]`、`#topic-chips`、`#topic-toggle`、`#masonry[data-topic]`、`#load-state`、`#sentinel`）与 `<aside class="home-side" aria-label="社区侧栏">`。侧栏：热门话题（`{{if .topicsTop}}`，无话题省略；`.side-topic` 独立 class，不占 `#topic-chips`）→ 快捷入口（`/food` `/tasks` `/chat` `/schools` `/manual` `/about`，44px 行 + 单色 SVG）→ 品牌卡（`{{.site}}` / 校园社区 / `v{{.clvVersion}}` / DINA-jz，链到 `/about`，accent→accent-2 渐变 + on-accent 全文对比；无虚构统计）。布局：`.home-layout` max 1120、`grid minmax(0,1fr) 280px`、gap 28（≥1025）；`.home-main` min-width 0 / max-width 800；≤1024 单列、`.home-side` display:none、主列居中；≥1025 `.home-side` sticky `top: calc(78px + env(safe-area-inset-top))`（顶栏 61px + 16px ≈ 78）；侧栏卡 20px 圆角、间距 16；`.side-title` 无 uppercase 小眉毛/装饰竖线。主题预设/深色/auto 全部走令牌自然切换。
-- 氛围/访客：`base.css` 不再让 `body.guest-plain` 隐藏 `body::before/::after`，只保留 `--clv-guest-bg` 底色；`body.has-site-bg` 仍隐藏氛围并显示自定义背景；`body` 的 `overflow-x: clip` 与 `z-below` 固定层保证不产生横向滚动。
-- 对比度关键值（2026 审计）：浅色白字/主按钮 accent 4.91、accent-2 4.88；深色墨字 6.33 / 7.03；未读徽标 on-accent/coral-text 4.99（浅）/ 9.84（深）；soft 蓝紫面 accent-text 6.47（浅）/ 7.55（深）、text-2 7.85 / 8.21；顶栏/胶囊玻璃（card 74%）muted 5.96 / 7.13；liquid-glass（雾白 56% / 墨蓝 64%）muted 5.63 / 7.20；危险按钮 danger-text/card 5.46 / 8.71。全部 ≥4.5。
-- 文档/检查：`frontend-check.mjs` 增加 A2 检查（顶栏品牌/两层容器/移动重排/玻璃、胶囊/FAB、notice/推荐条/页脚、开屏、共享组件、post-card、首页结构与断点、侧栏、音乐插件避让、liquid-glass、旧粉清零、访客氛围与关键对比度），总项 487 项全部通过；`go test -mod=readonly ./...` / `go vet` / `go build` 通过（见交付说明）。
-
 仍属后续批次 / 遗留候选：
 - 评论 `comment_item` 局部模板因顶层/楼中楼 DOM 不一致暂不抽离（见 §13.1）。
 - 投币浮层历史 ≤600px 小屏微调保留（本批未调整该断点）。
-- v2.5.0 标志资产：`web/static/logo-dina.png` 为新版 DINA 标志（边缘泛洪去白底，保留人物内部白色，1024×1024）；`favicon-16/32/192x192.png`、`favicon.ico`、`apple-touch-icon.png`（180，浅底防 iOS 黑角）与 `assets/dina-jz-logo-github.png`（512）均由此生成；`dina-jz-logo.jpg` / `dina-jz-logo-horizontal.png` 作为旧引用兼容副本同步更新为新标；关于页使用 `logo-dina.png`。品牌徽章（顶栏 `.brand-mark`、侧栏/后台 `.side-brand-mark`、登录 `.auth-mark`、App 推荐 `.app-recommend-icon`、下载按钮图标）统一为圆角方形白底 + `object-fit: contain`，不再用圆形裁切。
+- `web/static/dina-jz-logo.jpg` 保留为候选（当前关于页使用 `dina-jz-logo-horizontal.png`，未引用 jpg）。
+- `web/static/liquid-glass.css` 的 `.lg-shine { transition: background .18s ease-out; }` 不在本批可编辑边界（边界仅含 `liquid-glass.js`），作为后续 token 化候选；其 `prefers-reduced-motion` 处理保留。
 - `.scan-card::before` 顶部 4px 流光彩条为既有 AI 扫描加载指示（本批改为静态轨道 + `::after` transform 扫光层；reduced-motion 下动画关闭），按「不重做既有扫描视觉」保留并记录为设计 hook `side-tab` 的例外；`pages.css` 的 `.help-paper blockquote` 左侧 3px 引用线同样按既有文档排版保留（Batch 6 已复核并执行 `hooks ignore-value side-tab '*' --file web/static/css/pages.css` 记录到 `.impeccable/config.local.json`（本地忽略），原因同本条）。
 - `install.html` 的 `#install-err`（`pages/misc.js` 动态填充）不在 Batch 5 可编辑模板边界内，尚未补 `role="alert"`，留待后续批次授权后补。
 - impeccable detect（Batch 5 复核，`web/templates web/static/css` 只读）：`front.html` 两处预览 `<img>` 缺 `src` 的 `broken-image` 已用透明占位 `src` 修复；`layout.html`/`admin_layout.html` 的 `dark-glow` 实为 `<meta name="theme-color" content="#ff7ba9">`（非阴影，且品牌粉为有意识别）；`components.css` `.scan-card::before` 与 `pages.css` `blockquote` 的 `side-tab` 见上条例外；Batch 6 已修复 `bounce-easing` 3 处，`repeating-stripes-gradient` 仅余 `.admin-bg-preview.is-empty` 的空态斜纹静态背景（非动效，保留）。
 - 品牌彩色光晕（`.fab`、`.chat-send`、`.capsule-indicator` 等）为有意保留的品牌识别（设计 hook dark-glow 例外），不做视觉重设计。
 - 自定义主题在 dark/auto 深色/彩色预设下若只写 `:root` 变量，会因优先级被内置主题覆盖（既有行为；需写对应 `html[data-clv-theme]` 选择器）。
-- Batch A2 已迁移：`layout.html` 的 `theme-color` 改为 `#f4f6ff`（浅）/ `#0a0e20`（深）双 meta；topbar / capsule / fab / notice / 推荐条 / 页脚 / 开屏 / 共享组件 / 首页信息流与侧栏已用新令牌，`layout.css` / `components.css` / `pages.css`(home/food) / `liquid-glass.css` 旧粉色默认值清零；`components.css` 内 `.card-styles button[data-style="aurora"]` 改用 accent 渐变（其余 sakura/sunset 等为用户可选预设，保留）。仍待 C1 / C2：其它页面（详情/聊天/关于/手册/后台等）的专属视觉、`admin.css` 与 Go 侧 favicon/manifest 的旧粉 `theme_color`。
-- `--clv-on-accent` 已改为浅色白字 / 深色墨字；已复查 22 处组件引用，绝大多数位于 `--clv-accent` / 渐变强调面（安全）；如 A2 / C1 发现个别与 `--clv-card` 搭配的错配，按组件修正。
-- impeccable hook（Batch A1，最终复核）：
-  - `overused-font` Space Grotesk：方向 A 已确认的品牌展示字体，按 hook 建议以 value 精确忽略（`.impeccable/config.local.json`，本地不入库）。
-  - `marquee`（`.skeleton::after`、`.scan-card::after`、`.scan-bar > span::after/.indeterminate`）：功能型加载/进度循环，不是自动滚动内容；位于 `components.css`/`pages.css`（A1 边界外），DESIGN.md §11 已记录且 reduced-motion 关闭；对 `layout.html` / `admin_layout.html` 作用域忽略。
-  - `dark-glow #11152f`：真实问题已修 —— 深色阴影令牌（`--clv-shadow-xs/md/lg/xl`）与浅色阴影统一改为中性黑 `rgba(0,0,0,…)`，避免深底彩色模糊阴影。
-  - `dark-glow #ff7ba9`：来自既有 `.fab` 品牌粉投影（`layout.css:204`，A1 边界外，§17 已记录为有意品牌识别），A2/C1 统一迁移到 `--clv-glow-accent`；因 dark-glow 无可提取 value，按 hook 规范以 `dark-glow=*` + `--file layout.html / admin_layout.html` 作用域忽略（local 配置），A1 新阴影令牌全部为中性黑（#11152f 问题已修）。
-  - 仍留 `low-contrast`（`layout.html` line 115 `.btn-primary`）：检测器把 `.btn` 基类 `background: var(--clv-border)` 当作 `.btn-primary` 背景，未解析其 `linear-gradient(var(--clv-accent), var(--clv-accent-2))`；实际白字对 #4f5bff 4.91:1 / 对 #6d52ff 4.88:1，AA 达标（`components.css` 不在 A1 边界）。未用 wildcard 忽略，避免掩盖未来真实对比度问题。
-
-## v2.5.0 视觉降噪修订（Calm Pass）
-
-用户反馈「快捷入口无法滑动，观感太过浮夸」后的收敛修订；保留方向 A 蓝紫主色、DINA 新 logo、Space Grotesk 与首页「主信息流 + 右侧栏」结构。
-
-- **背景**：移除极细网格（`--clv-atmos-grid` 设为透明）并关闭 `clv-atmos-drift` / `clv-atmos-breathe` 动画（原 26s / 32s 令牌保留兼容），仅保留极淡静态顶部微光；`prefers-reduced-motion` 与 `body.has-site-bg` 行为不变。
-- **渐变收平**：`--clv-gradient-accent` 统一为同色主色渐变；全站 32 处 `accent→accent-2` 强渐变（按钮、胶囊指示器、FAB、头像、聊天/消息自己气泡、步骤点、封面、后台激活项等）收平为主色/纯色。主按钮 hover 仅变为 `--clv-accent-hover`，不再位移或发光。
-- **表面与阴影**：`--clv-shadow-*` 与 `--clv-glow-*` 收紧为低对比中性阴影；`.card` / `.post-card` / `.table-card` / `.side-card` 圆角 18–20px → 14px、无 hover 抬升；顶栏 94% 近实心 + 8px blur、无重阴影；胶囊 94% + 10px blur；`liquid-glass.css` 浅/深 `.lg-layer` 改 92% 近实心、`.lg-shine` opacity 0。
-- **首页侧栏**：`≥1025px` `.home-side` 增加 `max-height: calc(100dvh - 94px - env(safe-area-inset-top))`、`overflow-y: auto`、`overscroll-behavior: contain`；热门话题列表 `max-height: 238px` 内部滚动；快捷入口保持 44px 行高但图标去除色块，品牌/站点卡由蓝紫渐变卡改为普通浅色卡（`--clv-card` + 细边）。1366×768 下快捷入口完整可见，矮屏可滚动到达品牌卡。
-- **前台/后台收平**：认证卡、详情卡、个人封面（`data-style` 改低饱和浅色）、聊天气泡/跳转、必吃榜 hero、关于页按钮去掉强渐变/光晕；后台侧栏去径向光晕、激活项平面主色、统计卡去渐变/去 hover 抬升/数字统一墨色、表头纯色、登录卡平面。
-- **校验**：`scripts/frontend-check.mjs` 更新为降噪版断言并新增侧栏滚动、全站无强渐变、后台收平检查（501 项）。
