@@ -630,7 +630,7 @@ check(
 );
 check('@font-face 仅在 base.css 声明', /@font-face/.test(layerCss.base) && ['tokens', 'themes', 'layout', 'components', 'pages', 'admin'].every((l) => !/@font-face/.test(layerCss[l])));
 
-const A1_PRELOAD = '<link rel="preload" href="/static/fonts/space-grotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>';
+const A1_PRELOAD = '<link rel="preload" href="/static/fonts/space-grotesk-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin>';
 const a1LayoutHtml = read('web/templates/layout.html');
 const a1AdminHtml = read('web/templates/admin_layout.html');
 check(
@@ -2672,6 +2672,33 @@ check(
   /const Version = "2\.5\.0"/.test(v250Config) &&
     v250Readme.includes('当前版本：v2.5.0 · Android App 1.0.4') &&
     v250Product.includes('版本：站点 v2.5.0；Android App 1.0.4'),
+);
+const v250PublicGo = read('internal/handlers/public.go');
+const v250FrontGo = read('internal/handlers/front.go');
+const v250MiscJs = read('web/static/js/pages/misc.js');
+check(
+  'PWA manifest 使用新主题色与带版本图标（不再含旧粉 #ff7ba9 / 旧底 #f6f7fb）',
+  /"background_color":\s+"#f4f6ff"/.test(v250PublicGo) &&
+    /"theme_color":\s+"#4f5bff"/.test(v250PublicGo) &&
+    /"src": "\/static\/favicon-192x192\.png\?v=" \+ av/.test(v250PublicGo) &&
+    /"src": "\/static\/favicon-32x32\.png\?v=" \+ av/.test(v250PublicGo) &&
+    !v250PublicGo.includes('#ff7ba9') && !v250PublicGo.includes('#f6f7fb') &&
+    layoutHtml.includes('<link rel="manifest" href="/manifest.webmanifest?v={{.assetVer}}">'),
+);
+check(
+  'Service Worker / 前台通知 / favicon 重定向均使用版本化图标，旧粉色内联 SVG 已移除',
+  v250PublicGo.includes("const ICON = '/static/favicon-192x192.png?v=__ASSET_VER__';") &&
+    v250PublicGo.includes('strings.ReplaceAll(serviceWorkerJS, "__ASSET_VER__", AssetVersion)') &&
+    v250MiscJs.includes('link[rel="icon"][sizes="192x192"]') &&
+    v250FrontGo.includes('assetQuery("/static/favicon.ico")') &&
+    v250FrontGo.includes('assetQuery("/static/favicon-32x32.png")') &&
+    !v250FrontGo.includes('#ff7ba9'),
+);
+check(
+  '字体 preload 与 @font-face 同用 ?v=1（避免重复下载/裸路径缓存）',
+  layoutHtml.includes('/static/fonts/space-grotesk-latin-var.woff2?v=1') &&
+    read('web/templates/admin_layout.html').includes('/static/fonts/space-grotesk-latin-var.woff2?v=1') &&
+    /src:\s*url\("\/static\/fonts\/space-grotesk-latin-var\.woff2\?v=1"\)/.test(a2BaseCss),
 );
 check(
   'Update Notes 与 DESIGN.md 记录 v2.5.0 视觉焕新与新版 DINA 标志',

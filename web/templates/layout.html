@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#f4f6ff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a0e20" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest?v={{.assetVer}}">
 <link rel="alternate" type="application/rss+xml" title="{{.site}} RSS" href="/feed.xml">
 <script>window.CLV=window.CLV||{hooks:{cardHtml:[],cardEl:[],afterRender:[]}};
 window.CLV.userID={{if .user}}{{.user.ID}}{{else}}0{{end}};
@@ -32,7 +32,7 @@ setTimeout(function () {
 </script>
 <noscript><style>#site-splash{display:none!important}.reveal{opacity:1!important;transform:none!important}</style></noscript>
 <title>{{.site}}</title>
-<link rel="preload" href="/static/fonts/space-grotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/space-grotesk-latin-var.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/static/favicon.ico?v={{.assetVer}}" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png?v={{.assetVer}}">
 <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16x16.png?v={{.assetVer}}">

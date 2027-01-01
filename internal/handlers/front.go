@@ -1181,13 +1181,20 @@ func About(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_about", nil)
 }
 
-// FaviconICO 根路径 favicon 兼容跳转到静态图标。
-func FaviconICO(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/static/favicon.ico", http.StatusFound)
+// assetQuery 给静态资源 URL 附加当前版本查询，绕过旧 CDN/反代缓存。
+func assetQuery(path string) string {
+	if AssetVersion == "" {
+		return path
+	}
+	return path + "?v=" + AssetVersion
 }
 
-// Favicon 站点图标（内联 SVG）
+// FaviconICO 根路径 favicon 兼容跳转到带版本的新版静态图标。
+func FaviconICO(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, assetQuery("/static/favicon.ico"), http.StatusFound)
+}
+
+// Favicon 兼容旧 /favicon.svg 请求：跳转到新版 PNG 图标，避免残留旧粉色心形。
 func Favicon(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "image/svg+xml")
-	_, _ = w.Write([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#ff7ba9"/><path d="M16 24s-8-5.2-8-10.4C8 10 10.2 8 12.8 8c1.6 0 2.7.8 3.2 1.7C16.5 8.8 17.6 8 19.2 8 21.8 8 24 10 24 13.6 24 18.8 16 24 16 24z" fill="#fff"/></svg>`))
+	http.Redirect(w, r, assetQuery("/static/favicon-32x32.png"), http.StatusFound)
 }

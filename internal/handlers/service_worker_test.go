@@ -14,6 +14,7 @@ func TestServiceWorkerNoUnversionedPrecache(t *testing.T) {
 	}
 	for _, want := range []string{
 		"clv-shell-v4",
+		"__ASSET_VER__",
 		"self.skipWaiting()",
 		"OFFLINE_HTML",
 		"addEventListener('push'",

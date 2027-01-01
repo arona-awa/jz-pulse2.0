@@ -5,6 +5,7 @@
 一、新版品牌标识
   1. 全站品牌徽标、关于页、登录/注册卡、后台管理、PWA/App 图标与 README 统一更换为新版 DINA 标志（去白底透明 PNG，圆角方形白底徽章承载）。
   2. 生成 1024 透明主标、favicon 16/32/192、favicon.ico、Apple Touch 180（浅底）与 GitHub 512 版；旧 logo 文件保留为兼容副本并同步更新。
+  3. PWA manifest 主题色更新为新蓝紫，图标/Service Worker 推送图标/前台通知图标与 favicon 路由均使用带版本 URL；字体 preload 与 @font-face 对齐，避免旧缓存与新资源混用。
 
 二、全站视觉升级（方向 A「晨雾蓝紫 Periwinkle Pulse」）
   1. 新配色：长春花蓝 #4F5BFF、鸢尾紫 #6D52FF、珊瑚 #FF6B6B 点缀；浅色晨雾白底、深色墨蓝底；7 个主题与后台深色全部适配，关键对比度达到 WCAG AA。
