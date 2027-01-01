@@ -81,7 +81,7 @@ func (rt *jsRuntime) needDB() error {
 // sensitiveSettingKeys 含站点密钥/供应链地址，只有 settings.write 或 db.admin 才可读取。
 var sensitiveSettingKeys = map[string]bool{
 	"smtp_host": true, "smtp_port": true, "smtp_user": true, "smtp_pass": true, "smtp_from": true,
-	"ai_base": true, "ai_key": true, "ai_model": true,
+	"polish_config": true, "ai_base": true, "ai_key": true, "ai_model": true,
 	"update_url": true, "update_pubkey": true, "cloud_api": true, "cdn_base": true,
 	"site_url": true, "enabled_plugins": true, "admin_nicknames": true,
 	"theme": true, "theme_bg": true,
@@ -92,7 +92,7 @@ var sensitiveSettingKeys = map[string]bool{
 // 这些键可以间接导致会话密钥泄露、更新通道劫持或任意文件删除。
 var protectedSettingKeys = map[string]bool{
 	"smtp_host": true, "smtp_pass": true, "smtp_user": true, "smtp_port": true, "smtp_from": true,
-	"ai_base": true, "ai_key": true, "ai_model": true,
+	"polish_config": true, "ai_base": true, "ai_key": true, "ai_model": true,
 	"update_url": true, "update_pubkey": true, "cloud_api": true, "cdn_base": true,
 	"site_url": true, "enabled_plugins": true, "admin_nicknames": true,
 	"theme": true, "theme_bg": true,

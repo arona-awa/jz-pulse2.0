@@ -34,7 +34,7 @@ web
 
 - 技术栈：Go 1.27.4+、`html/template` + `embed`、原生 CSS/JS（无前端构建、无 package.json）、SQLite/MySQL；CGO 关闭即可编译。
 - 仓库结构：`main.go`（入口/路由/安装/启动）、`internal/`（handlers/models/database/middleware/mailer/notify/plugin 等）、`web/templates`、`web/static`、`plugins/`、`docs/`、`android/`。
-- 版本：站点 v2.4.6；Android App 1.0.4（README）。
+- 版本：站点 v2.4.7；Android App 1.0.4（README）。
 - 插件：声明式（html 注入 / filter 内容过滤 / http 事件 Webhook / guard 发帖守卫 / badge 帖子标识）与应用型（`kind=app`，脚本注册路由 / 数据表 / 后台菜单 / 定时任务）；支持模板覆盖与 `filter.theme.css`。
 - 主题：后台“网站设置 → 主题管理”切换；内置主题 `default` 不可删除；支持自定义主题 CSS 变量换肤、直接选择器覆盖与自定义背景图。
 - 管理员权限边界：下载/恢复备份、旧版数据迁移、一键自更新、上传/安装/启用/重载插件、创建或删除超级管理员、修改 `update_url`/更新公钥/`site_url` 仅限 `role=super`。

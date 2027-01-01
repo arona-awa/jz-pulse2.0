@@ -194,8 +194,8 @@
   </div>
 
   <div class="card" id="ai">
-    <h3>AI 模型接入 <small>OpenAI 格式接口，开启后启用全站 AI 功能</small></h3>
-    <label class="check-row"><input type="checkbox" name="ai_enabled" value="1" {{if eq .s.ai_enabled "1"}}checked{{end}}> 启用 AI 功能</label>
+    <h3>AI 审核与巡查 <small>发帖润色请前往 <a href="/admin/ai">AI 设置</a></small></h3>
+    <label class="check-row"><input type="checkbox" name="ai_enabled" value="1" {{if eq .s.ai_enabled "1"}}checked{{end}}> 启用 AI 审核功能</label>
     <div class="grid2">
       <label>接口地址<input type="text" name="ai_base" value="{{.s.ai_base}}" placeholder="https://api.deepseek.com"></label>
       <label>模型名<input type="text" name="ai_model" value="{{.s.ai_model}}" placeholder="deepseek-flash"></label>

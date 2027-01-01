@@ -952,7 +952,7 @@ func postWebhook(p *Plugin, url, event string, payload map[string]any) {
 	body, _ := json.Marshal(withMeta(event, payload))
 	client := &http.Client{
 		Timeout:   10 * time.Second,
-		Transport: &http.Transport{DialContext: ssrfGuardedDial(allowLocal)},
+		Transport: &http.Transport{DialContext: util.GuardedDial(allowLocal)},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return fmt.Errorf("重定向次数过多")

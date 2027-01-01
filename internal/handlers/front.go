@@ -548,7 +548,8 @@ func ComposePage(w http.ResponseWriter, r *http.Request) {
 		"requireLogin": models.GetSetting("require_login_post") == "1",
 		"maxImages":    15, "maxVideos": 3,
 		// AI 发帖预审是否生效（开启且模型已接入）——前端据此展示审核动画
-		"aiPrecheck": models.GetSetting("ai_precheck") == "1" && ai.Enabled(),
+		"polishEnabled": loadPolish().Enabled,
+		"aiPrecheck":    models.GetSetting("ai_precheck") == "1" && ai.Enabled(),
 		// 需要验证后台账号的昵称（内置管理员昵称 + 插件守卫），
 		// 前端据此在提交时弹出账号验证弹窗
 		"adminNicks": strings.Join(

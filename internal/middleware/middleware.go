@@ -171,7 +171,7 @@ func Use(next http.Handler) http.Handler {
 			}
 			// 封禁检查（所有内容写入/互动入口）
 			p := r.URL.Path
-			bannedPath := p == "/compose" || p == "/chat/send" || p == "/food/new" ||
+			bannedPath := p == "/compose/polish" || p == "/compose" || p == "/chat/send" || p == "/food/new" ||
 				p == "/profile/avatar" || p == "/api/v1/posts" || p == "/api/v1/upload" ||
 				p == "/api/v1/comments" || p == "/api/v1/reports" ||
 				isContentWritePath(p)

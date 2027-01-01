@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"clearlove/internal/config"
 	"clearlove/internal/database"
@@ -17,6 +18,7 @@ import (
 	"clearlove/internal/middleware"
 	"clearlove/internal/models"
 	"clearlove/internal/plugin"
+	"clearlove/internal/util"
 )
 
 // TestAppPluginHTTPIntegration 端到端验证应用型插件：
@@ -495,6 +497,33 @@ func TestSuyanEntryPoints(t *testing.T) {
 					t.Errorf("%s %s %s", prefix, path, id)
 				}
 			}
+		}
+	}
+}
+
+func TestPolishPages(t *testing.T) {
+	setupSite(t)
+	srv := middleware.Use(buildMux())
+	if _, err := database.DB.Exec("INSERT INTO admins(username,password,role,created_at) VALUES ('admin','x','super',?)", models.Now()); err != nil {
+		t.Fatal(err)
+	}
+	models.SetSetting("require_login_post", "0")
+	models.SetSetting("polish_config", `{"Enabled":true,"Base":"https://example.org/v1","Key":"private-placeholder","Model":"editor"}`)
+	defer models.SetSetting("polish_config", "")
+	for path, fragment := range map[string]string{"/compose": "polish-start", "/admin/ai": "polish-settings"} {
+		req := httptest.NewRequest("GET", path, nil)
+		req.AddCookie(&http.Cookie{Name: "clv_admin", Value: util.SignSessionRoleVersion(1, util.SessionRoleAdmin, 0, time.Hour)})
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, req)
+		if w.Code != 200 || strings.Contains(w.Body.String(), "private-placeholder") || !strings.Contains(w.Body.String(), fragment) {
+			t.Errorf("page %s, status %d", path, w.Code)
+		}
+	}
+	for _, path := range []string{"/admin/ai", "/admin/ai/test", "/compose/polish"} {
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, httptest.NewRequest("POST", path, nil))
+		if w.Code != 403 {
+			t.Errorf("CSRF %s status %d", path, w.Code)
 		}
 	}
 }

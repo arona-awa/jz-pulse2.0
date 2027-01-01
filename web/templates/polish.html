@@ -1,0 +1,29 @@
+{{define "pg_admin_polish"}}
+<h1 class="page-title">AI 设置</h1>
+<form id="polish-settings" method="post" action="/admin/ai" class="settings-form">
+  {{template "csrf_field" .csrf}}
+  <section class="card">
+    <h3>发帖润色</h3>
+    <p class="muted">这里的配置仅用于发帖框中的 AI 润色。<a href="/admin/settings#ai">内容审核与巡查</a>使用独立配置。</p>
+    <label class="check-row"><input type="checkbox" name="enabled" value="1" {{if .enabled}}checked{{end}}> 启用 AI 润色</label>
+    <label>AI 提供商 · 接口基础地址
+      <input type="text" name="base" inputmode="url" list="polish-providers" maxlength="512" value="{{.base}}" placeholder="选择提供商或输入 HTTPS 接口地址" autocomplete="off" spellcheck="false">
+    </label>
+    <datalist id="polish-providers">
+      <option value="https://api.deepseek.com">DeepSeek</option>
+      <option value="https://api.openai.com/v1">OpenAI</option>
+      <option value="https://dashscope.aliyuncs.com/compatible-mode/v1">通义千问</option>
+    </datalist>
+    <p class="muted">支持 OpenAI 兼容接口。系统会自动追加 /chat/completions。更换地址后请重新填写密钥。</p>
+    <label>模型名称<input type="text" name="model" maxlength="160" value="{{.model}}" placeholder="填写提供商提供的模型 ID" spellcheck="false"></label>
+    <label>API 密钥<input type="password" name="key" maxlength="4096" autocomplete="new-password" placeholder="{{if .hasKey}}已设置，留空保留当前密钥{{else}}请输入 API Key{{end}}"></label>
+    <label class="check-row"><input type="checkbox" name="clear" value="1"> 清除已保存的润色密钥（需关闭润色）</label>
+    <p class="muted">检查连接会用当前表单发送一条简短测试消息，可能产生少量费用。测试不会保存配置。</p>
+    <div class="polish-settings-actions">
+      <button type="button" id="polish-test" class="btn btn-ghost">检查连接</button>
+      <button type="submit" class="btn btn-primary">保存设置</button>
+    </div>
+    <p role="status" id="polish-result"></p>
+  </section>
+</form>
+{{end}}

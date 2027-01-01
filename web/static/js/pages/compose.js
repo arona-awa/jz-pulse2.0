@@ -42,6 +42,85 @@
     };
   }
 
+  function initPolish(submit) {
+    var start = document.getElementById('polish-start');
+    if (!start) return;
+    var field = document.getElementById('compose-text');
+    var save = document.getElementById('polish-save');
+    var cancel = document.getElementById('polish-cancel');
+    var progress = document.getElementById('polish-progress');
+    var note = document.getElementById('polish-note');
+    var initialHint = note.textContent;
+    var draft = null;
+    var request = null;
+
+    function display(phase, message) {
+      field.readOnly = submit.disabled = phase !== 'edit';
+      field.setAttribute('aria-busy', String(phase === 'busy'));
+      start.hidden = phase !== 'edit';
+      progress.hidden = phase !== 'busy';
+      save.hidden = phase !== 'review';
+      cancel.hidden = phase === 'edit';
+      note.textContent = message;
+    }
+
+    function finish(keep, message) {
+      if (!draft) return;
+      if (request) request.abort();
+      request = null;
+      if (!keep) {
+        field.value = draft.value;
+        field.setSelectionRange(draft.begin, draft.end);
+        field.scrollTop = draft.scroll;
+      }
+      draft = null;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      display('edit', message);
+      field.focus({ preventScroll: true });
+    }
+
+    start.addEventListener('click', async function () {
+      if (draft || submit.disabled) return;
+      if (!field.value.trim()) {
+        note.textContent = '先写一点内容，再使用 AI 润色。';
+        field.focus();
+        return;
+      }
+      draft = { value: field.value, begin: field.selectionStart, end: field.selectionEnd, scroll: field.scrollTop };
+      var active = new AbortController();
+      request = active;
+      display('busy', 'AI 正在润色正文，可以随时取消。');
+      cancel.focus({ preventScroll: true });
+      var timer = setTimeout(function () { active.abort(); }, 80000);
+      try {
+        var data = await CLV.api('/compose/polish', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          signal: active.signal, body: JSON.stringify({ text: draft.value })
+        });
+        if (request !== active) return;
+        request = null;
+        if (!data.ok || typeof data.text !== 'string' || !data.text.trim() || data.text.length > field.maxLength) {
+          finish(false, data.msg || '没有获取到完整结果，已保留原文。');
+          return;
+        }
+        field.value = data.text;
+        field.scrollTop = 0;
+        display('review', '润色完成。保存内容可继续编辑，取消可恢复原文。');
+        save.focus({ preventScroll: true });
+      } catch (err) {
+        if (request === active) finish(false, '润色超时或网络异常，已保留原文。');
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    save.addEventListener('click', function () {
+      if (!request) finish(true, '已保留润色内容，帖子尚未发布。');
+    });
+    cancel.addEventListener('click', function () { finish(false, '已恢复原文。'); });
+    field.addEventListener('input', function () { if (!draft) note.textContent = initialHint; });
+    window.addEventListener('pagehide', function () { if (draft) finish(false, initialHint); });
+  }
+
   function initCompose() {
     var form = document.getElementById('compose-form');
     if (!form) return;
@@ -158,6 +237,7 @@
     var confirmBtn = document.getElementById('captcha-confirm');
     var cancelBtn = document.getElementById('captcha-cancel');
     var submitBtn = document.getElementById('compose-submit');
+    initPolish(submitBtn);
 
     var captchaCtrl = modal && CLV.modal ? CLV.modal.bind(modal, {
       initialFocus: codeInput,
@@ -323,6 +403,7 @@
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
+      if (submitBtn && submitBtn.disabled) return;
       if (errBox) errBox.hidden = true;
       var content = form.querySelector('[name=content]');
       if (content && !content.value.trim()) { showErr('请填写内容'); return; }
