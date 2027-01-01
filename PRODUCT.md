@@ -34,11 +34,12 @@ web
 
 - 技术栈：Go 1.27.4+、`html/template` + `embed`、原生 CSS/JS（无前端构建、无 package.json）、SQLite/MySQL；CGO 关闭即可编译。
 - 仓库结构：`main.go`（入口/路由/安装/启动）、`internal/`（handlers/models/database/middleware/mailer/notify/plugin 等）、`web/templates`、`web/static`、`plugins/`、`docs/`、`android/`。
-- 版本：站点 v2.4.2；Android App 1.0.4（README）。
+- 版本：站点 v2.5.0；Android App 1.0.4（README）。
 - 插件：声明式（html 注入 / filter 内容过滤 / http 事件 Webhook / guard 发帖守卫 / badge 帖子标识）与应用型（`kind=app`，脚本注册路由 / 数据表 / 后台菜单 / 定时任务）；支持模板覆盖与 `filter.theme.css`。
 - 主题：后台“网站设置 → 主题管理”切换；内置主题 `default` 不可删除；支持自定义主题 CSS 变量换肤、直接选择器覆盖与自定义背景图。
 - 管理员权限边界：下载/恢复备份、旧版数据迁移、一键自更新、上传/安装/启用/重载插件、创建或删除超级管理员、修改 `update_url`/更新公钥/`site_url` 仅限 `role=super`。
-- 本轮（v2.4.2 前端基础层）确认约束：保留全部主题（light/dark/auto/sakura/mint/ocean/violet/sunset）与后台深色；不引入新依赖/构建工具/SPA；保留 `--clv-*` 兼容变量、`window.CLV`、`pg_*` 模板名、`/theme.css`、插件 `filter.theme.css`、DOM id；视觉方向为“仅修复一致性与无障碍”，不改变现有粉紫品牌与整体布局。
+- 当前（v2.5.0 视觉焕新）确认约束：采用方向 A「晨雾蓝紫 Periwinkle Pulse」、新版 DINA 标志（去白底透明 PNG，圆角方形白底徽章承载）、自托管 Space Grotesk、氛围背景与首页「主信息流 + 右侧栏」；全站与后台统一新视觉；保留全部 7 主题（light/dark/auto/sakura/mint/ocean/violet/sunset）与后台深色；不引入新依赖/构建工具/SPA；保留 `--clv-*` 兼容变量、`window.CLV`、`pg_*` 模板名、`/theme.css`、插件 `filter.theme.css`、DOM id；交互动效遵守 100–500ms、transform/opacity 与 prefers-reduced-motion。
+- 历史（v2.4.2 前端基础层）：当时仅修复一致性与无障碍、不改变品牌与布局的约束已被 v2.5.0 取代。
 - 未确认：正式浏览器支持矩阵、性能预算、国际化范围（README 仅称“轻量中英双语”）、后续版本路线图。
 
 ## Brand Commitments

@@ -600,7 +600,7 @@ body.modal-open { overflow: hidden; }
   border-color: var(--clv-text);
   box-shadow: 0 0 0 2px var(--clv-card), 0 0 0 3px var(--clv-accent);
 }
-.card-styles button[data-style="aurora"] { background: linear-gradient(135deg, #ff7ba9, #8f7bff); }
+.card-styles button[data-style="aurora"] { background: linear-gradient(135deg, var(--clv-accent), var(--clv-accent-2)); }
 .card-styles button[data-style="sakura"] { background: linear-gradient(135deg, #ff9ec4, #ffd1e0); }
 .card-styles button[data-style="ocean"] { background: linear-gradient(135deg, #5aa9ff, #9b8cff); }
 .card-styles button[data-style="sunset"] { background: linear-gradient(135deg, #ffb26b, #ff7a9c); }
@@ -1472,4 +1472,397 @@ label, .media-field .field-title { font-size: 15px; margin: 12px 0 6px; }
 .form-ok {
   color: var(--clv-success-text); font-size: 13px; background: var(--clv-success-soft);
   padding: 8px 12px; border-radius: var(--clv-radius-sm);
+}
+
+/* ===================================================================
+   Batch A2 · 共享组件视觉升级（方向 A「晨雾蓝紫 Periwinkle Pulse」）
+   说明：本段位于 components.css 末尾，仅统一表面/圆角/阴影/状态与交互语言；
+   所有既有 class / id / JS 行为与钩子保持不变。hover 一律包在精细指针媒体查询内。
+   =================================================================== */
+
+/* ---------------- 1. 按钮体系 ---------------- */
+.btn {
+  min-height: 42px; padding: 9px 16px; border-radius: 12px;
+  border: 1px solid transparent; font-size: 14px; font-weight: 600; letter-spacing: 0;
+  background: var(--clv-border); color: var(--clv-text); box-shadow: none;
+  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast),
+    background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+.btn-primary {
+  background-color: var(--clv-accent);
+  background-image: linear-gradient(135deg, var(--clv-accent), var(--clv-accent-2));
+  color: var(--clv-on-accent); border-color: transparent;
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--clv-accent) 72%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .24);
+}
+.btn-ghost {
+  background: color-mix(in srgb, var(--clv-card) 72%, transparent);
+  border-color: var(--clv-border); color: var(--clv-text-2);
+}
+.btn-soft { background: var(--clv-accent-soft); border-color: transparent; color: var(--clv-accent-text); }
+.btn-block { width: 100%; }
+.btn.danger { color: var(--clv-danger-text); border-color: color-mix(in srgb, var(--clv-danger) 32%, var(--clv-border)); }
+.btn.danger:not(.btn-primary) { background: var(--clv-card); }
+.mini-btn {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 5px 12px;
+  border-radius: 999px; border: 1px solid var(--clv-border);
+  background: var(--clv-card-2); color: var(--clv-text-2); font-size: 12px; font-weight: 500;
+  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast),
+    background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+.mini-btn.danger { color: var(--clv-danger-text); border-color: color-mix(in srgb, var(--clv-danger) 35%, var(--clv-border)); }
+.mini-select { border-radius: 999px; padding: 5px 10px; background: var(--clv-card-2); }
+.icon-btn {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--clv-muted);
+  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast),
+    background-color var(--clv-motion-fast), color var(--clv-motion-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary:hover {
+    /* 提亮 4%：白字对 accent/accent-2 仍 ≥4.69:1（AA），避免叠加层削弱对比度 */
+    filter: brightness(1.04);
+    box-shadow: var(--clv-glow-accent), inset 0 1px 0 rgba(255, 255, 255, .3);
+  }
+  .btn-ghost:hover { border-color: color-mix(in srgb, var(--clv-accent) 45%, var(--clv-border)); background: var(--clv-accent-soft); color: var(--clv-accent-text); }
+  .btn-soft:hover { background: var(--clv-accent-soft-strong); color: var(--clv-accent-text); }
+  .btn.danger:hover { background: var(--clv-danger-soft); border-color: color-mix(in srgb, var(--clv-danger) 50%, var(--clv-border)); }
+  .mini-btn:hover { border-color: color-mix(in srgb, var(--clv-accent) 40%, var(--clv-border)); color: var(--clv-accent-text); background: var(--clv-card); }
+  .icon-btn:hover { background: var(--clv-accent-soft); color: var(--clv-accent-text); }
+}
+
+/* ---------------- 2. 表单 ---------------- */
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=tel], input[type=number],
+select, textarea {
+  min-height: 44px; padding: 10px 13px; border-radius: 12px;
+  border: 1px solid var(--clv-border);
+  background-color: var(--clv-card); color: var(--clv-text);
+  box-shadow: inset 0 1px 2px rgba(17, 21, 47, .035);
+  transition: border-color var(--clv-motion-fast), box-shadow var(--clv-motion-fast), background-color var(--clv-motion-fast);
+}
+input[type=file] {
+  min-height: 44px; padding: 7px 12px; border-radius: 12px;
+  border: 1px solid var(--clv-border); background-color: var(--clv-card); color: var(--clv-muted);
+  box-shadow: inset 0 1px 2px rgba(17, 21, 47, .035);
+}
+input[type=file]::file-selector-button {
+  margin-right: 10px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--clv-accent) 24%, var(--clv-border));
+  background: var(--clv-accent-soft); color: var(--clv-accent-text);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+}
+/* 自定义下拉箭头：纯 CSS 双斜线组成 V 形，跟随 muted 令牌 */
+select:not(.mini-select) {
+  -webkit-appearance: none; appearance: none; padding-right: 38px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--clv-muted) 50%),
+    linear-gradient(135deg, var(--clv-muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--clv-accent);
+  box-shadow: 0 0 0 3px var(--clv-accent-soft-strong);
+}
+input:disabled, select:disabled, textarea:disabled {
+  opacity: .62; cursor: not-allowed; background-color: var(--clv-bg-alt);
+}
+input[type=checkbox], input[type=radio] { accent-color: var(--clv-accent); }
+@media (hover: hover) and (pointer: fine) {
+  input[type=text]:hover:not(:focus), input[type=password]:hover:not(:focus),
+  input[type=email]:hover:not(:focus), input[type=url]:hover:not(:focus),
+  input[type=tel]:hover:not(:focus), input[type=number]:hover:not(:focus),
+  select:hover:not(:focus), textarea:hover:not(:focus) { border-color: var(--clv-border-strong); }
+}
+.drop-zone {
+  border: 1.5px dashed color-mix(in srgb, var(--clv-accent) 34%, var(--clv-border-strong));
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--clv-accent-soft), color-mix(in srgb, var(--clv-card) 94%, transparent) 72%);
+  block-size: auto;
+  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast),
+    border-color var(--clv-motion-fast), background-color var(--clv-motion-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .drop-zone:hover { border-color: var(--clv-accent); color: var(--clv-text); }
+}
+.drop-zone svg { color: var(--clv-accent-text); }
+.media-thumb, .media-item { border-radius: 14px; border-color: var(--clv-border); box-shadow: var(--clv-shadow-xs); }
+.media-remove { border-radius: 50%; }
+
+/* ---------------- 3. 卡片 / 表面 / 状态 ---------------- */
+.card {
+  border-radius: 18px; border-color: var(--clv-border);
+  box-shadow: var(--clv-shadow-card); padding: 16px; margin-bottom: 16px;
+}
+.card h3 { font-size: 16px; letter-spacing: -.01em; }
+.table-card { padding: 0; overflow: hidden; border-radius: 18px; border: 1px solid var(--clv-border); box-shadow: var(--clv-shadow-card); }
+.profile-card { padding: 0; overflow: hidden; }
+.table th { background: var(--clv-bg-alt); color: var(--clv-text-2); font-weight: 600; }
+.table td { border-bottom-color: var(--clv-border-subtle); }
+.empty-state {
+  padding: 44px 20px; border: 1px dashed var(--clv-border-strong); border-radius: 18px;
+  background: linear-gradient(135deg, var(--clv-accent-soft), transparent 68%);
+}
+.modal-box {
+  border-radius: 20px; padding: 24px; border: 1px solid var(--clv-border);
+  box-shadow: var(--clv-shadow-pop);
+}
+.avatar-dialog {
+  border-radius: 20px; padding: 20px; border: 1px solid var(--clv-border);
+  box-shadow: var(--clv-shadow-pop);
+}
+.toast {
+  padding: 11px 16px; border-radius: 14px;
+  background: var(--clv-text); color: var(--clv-bg);
+  border: 1px solid color-mix(in srgb, var(--clv-text) 82%, var(--clv-accent));
+  box-shadow: var(--clv-shadow-pop); font-size: 13px; font-weight: 500;
+}
+.progress { height: 8px; border-radius: 999px; background: var(--clv-accent-soft); }
+.progress span { border-radius: inherit; }
+.pager { gap: 8px; padding: 16px; }
+.pager a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; min-height: 36px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--clv-border); background: var(--clv-card); color: var(--clv-text-2);
+  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast),
+    background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+.prefs-options button {
+  min-height: 40px; border-radius: 12px; border: 1px solid var(--clv-border);
+  background: var(--clv-card-2); color: var(--clv-text-2); font-weight: 500;
+}
+.summary-link, summary { cursor: pointer; }
+summary::marker { color: var(--clv-accent); }
+.tag {
+  padding: 3px 10px; border-radius: 999px; font-weight: 600;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.post-badge {
+  padding: 2px 9px; border-radius: 999px; letter-spacing: .02em;
+  box-shadow: 0 5px 14px -9px color-mix(in srgb, var(--clv-accent) 75%, transparent);
+}
+.level-badge { padding: 2px 8px; letter-spacing: .01em; }
+.rules summary { color: var(--clv-text); }
+@media (hover: hover) and (pointer: fine) {
+  .pager a:hover { border-color: color-mix(in srgb, var(--clv-accent) 45%, var(--clv-border)); color: var(--clv-accent-text); background: var(--clv-accent-soft); transform: translateY(-1px); }
+  .rules summary:hover { color: var(--clv-accent-text); }
+}
+
+/* ---------------- 4. 信息流卡片（feed.js 生成的 DOM；纯 CSS） ---------------- */
+.masonry { column-gap: 16px; }
+.masonry .card { margin-bottom: 16px; }
+.post-card {
+  padding: 16px 16px 10px; border-radius: 18px;
+  border-color: var(--clv-border); background: var(--clv-card);
+  box-shadow: var(--clv-shadow-card);
+  transition: transform var(--clv-motion-base), opacity var(--clv-motion-base);
+}
+@media (hover: hover) and (pointer: fine) {
+  .post-card:hover { transform: translateY(-3px); box-shadow: var(--clv-shadow-float); }
+}
+.post-card .card-head { gap: 10px; margin-bottom: 10px; }
+.post-card .card-head .meta { flex-direction: row; align-items: center; flex-wrap: wrap; column-gap: 7px; row-gap: 2px; }
+.post-card .card-head .avatar { width: 36px; height: 36px; font-size: 14px; }
+.post-card .nickname { font-size: 14.5px; color: var(--clv-text); }
+.post-card .card-head time { font-size: 11.5px; }
+.post-card .level-badge { min-width: 30px; padding: 1px 6px; font-size: 10.5px; }
+.post-card .chip {
+  min-height: 26px !important; padding: 0 10px !important; margin-bottom: 6px;
+  border-radius: 999px !important;
+  background: var(--clv-accent-soft) !important; background-image: none !important;
+  color: var(--clv-accent-text) !important;
+  border: 1px solid color-mix(in srgb, var(--clv-accent) 22%, transparent) !important;
+  font-size: 12px !important; font-weight: 600; line-height: 1; box-shadow: none !important;
+}
+.post-card .content {
+  margin: 8px 0 10px; font-size: 15.5px; line-height: 1.7; color: var(--clv-text);
+}
+.post-card .media-grid { gap: 8px; margin: 10px 0 4px; }
+.post-card .media, .post-card .video {
+  border-radius: 14px; box-shadow: var(--clv-shadow-xs); background: var(--clv-bg-alt);
+}
+.post-card .card-actions {
+  margin-top: 10px; padding-top: 10px; gap: 6px;
+  border-top: 1px solid var(--clv-border-subtle);
+}
+.post-card .act {
+  min-height: 32px; padding: 6px 10px; border-radius: 999px; gap: 6px;
+  font-size: 13px; color: var(--clv-muted);
+  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast),
+    background-color var(--clv-motion-fast), color var(--clv-motion-fast);
+}
+.post-card .act.liked { color: var(--clv-coral-text); }
+.post-card .act.liked svg { fill: var(--clv-coral); stroke: var(--clv-coral); }
+.post-card .act.coin-btn.is-tipped, .post-card .act.coin-stat.is-tipped,
+.post-card .act.coin-btn.is-tipped .coin-count, .post-card .act.coin-stat.is-tipped .coin-count {
+  color: var(--clv-coral-text);
+}
+.post-card .preview-comments {
+  margin-top: 10px; padding: 9px 12px; border-radius: 12px;
+  background: var(--clv-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--clv-accent) 14%, transparent);
+}
+.post-card .preview-comments p { font-size: 12.5px; line-height: 1.55; color: var(--clv-text-2); }
+.post-card .preview-comments .pc-nick { color: var(--clv-accent-text); }
+.post-card .view-all { margin-top: 6px; color: var(--clv-accent-text); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .post-card .act:not(.is-tipped):hover { background: var(--clv-accent-soft); color: var(--clv-accent-text); }
+  .post-card .act.liked:hover { background: var(--clv-coral-soft); color: var(--clv-coral-text); }
+}
+
+/* Feed 骨架：新表面 + 轻微蓝紫纹理 */
+.feed-skeleton-card {
+  padding: 16px; border-radius: 18px;
+  background:
+    radial-gradient(70% 60% at 0% 0%, var(--clv-accent-soft), transparent 72%),
+    var(--clv-card);
+  border: 1px solid var(--clv-border); box-shadow: var(--clv-shadow-card);
+}
+.feed-skeleton-card .sk-line,
+.feed-skeleton-card .sk-media {
+  background: color-mix(in srgb, var(--clv-accent) 8%, var(--clv-border));
+}
+.feed-skeleton-card .sk-line.sk-title { width: 42%; height: 15px; }
+.feed-skeleton-card .sk-media { border-radius: 14px; height: 132px; }
+
+/* 话题条：胶囊化，仍使用既有 chip 语义令牌（提示色/激活色不变） */
+.page-head { margin-bottom: 14px; }
+.topic-bar { gap: 8px; }
+.topic-chips { gap: 6px; }
+.topic-chips .chip, .chip.chip {
+  min-height: 34px; padding: 0 14px; border-radius: 999px;
+  font-weight: 600; transition: background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+.chip-toggle {
+  min-height: 34px; padding: 0 10px; border-radius: 999px;
+  transition: background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .chip.chip:hover { border-color: color-mix(in srgb, var(--clv-accent) 30%, transparent) !important; }
+  .topic-chips .chip:hover { border-color: color-mix(in srgb, var(--clv-accent) 30%, transparent); }
+  .chip-toggle:hover { background: var(--clv-accent-soft) !important; color: var(--clv-accent-text) !important; }
+}
+
+/* ===================================================================
+   Batch C1 · 投币弹层（coin.html + tip_modal）视觉收口
+   新语言：蓝紫描边卡片外框 + 柔光舞台 + 金色砖块 + 珊瑚/长春花蓝点缀。
+   保留全部 DOM（tip-carousel/tip-option/tip-brick/tip-screw/tip-stage/tip-girl/
+   tip-lightning/tip-like/tip-help/tip-msg）、数据属性与投币/动画逻辑；
+   仅覆盖视觉；金色砖块本体与既有动画关键帧保持不动。
+   =================================================================== */
+.tip-modal { padding: 16px; }
+.tip-backdrop {
+  background: color-mix(in srgb, var(--clv-overlay-strong) 86%, var(--clv-palette-ink));
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+}
+.tip-sheet {
+  width: min(420px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto; overflow-x: hidden;
+  padding: 24px 22px 16px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--clv-border) 62%, var(--clv-accent) 24%);
+  background-color: var(--clv-card);
+  background-image:
+    radial-gradient(120% 62% at 50% 0%, var(--clv-accent-soft), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--clv-card) 94%, transparent), var(--clv-card));
+  color: var(--clv-text);
+  box-shadow: var(--clv-shadow-pop), 0 0 0 1px color-mix(in srgb, var(--clv-accent) 10%, transparent);
+  display: flex; flex-direction: column; align-items: center;
+}
+.tip-close {
+  top: 14px; right: 14px; width: 36px; height: 36px;
+  border: 1px solid var(--clv-border); border-radius: 50%;
+  background: var(--clv-bg-alt); color: var(--clv-text-2);
+  box-shadow: var(--clv-shadow-xs);
+  transition: background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tip-close:hover {
+    background: var(--clv-accent-soft); color: var(--clv-accent-text);
+    border-color: color-mix(in srgb, var(--clv-accent) 32%, var(--clv-border));
+  }
+}
+.tip-carousel { width: 100%; max-width: 400px; gap: 8px; }
+.tip-nav {
+  width: 24px; height: 46px; border-radius: 12px;
+  border: 1px solid var(--clv-border-subtle);
+  background: var(--clv-bg-alt); color: var(--clv-text-2);
+  transition: background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tip-nav:hover {
+    background: var(--clv-accent-soft); color: var(--clv-accent-text);
+    border-color: color-mix(in srgb, var(--clv-accent) 32%, var(--clv-border));
+  }
+}
+.tip-option.is-selected .tip-brick {
+  border-color: color-mix(in srgb, var(--clv-star-active) 82%, var(--clv-card));
+  box-shadow:
+    inset 0 2px 1px color-mix(in srgb, var(--clv-star-active) 42%, transparent),
+    inset 0 -6px 10px color-mix(in srgb, var(--clv-palette-ink) 34%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--clv-star-active) 24%, transparent),
+    0 14px 28px -12px color-mix(in srgb, var(--clv-accent) 62%, transparent);
+}
+.tip-option-label { white-space: nowrap; }
+.tip-stage {
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 96%, var(--clv-accent-soft), transparent 72%),
+    color-mix(in srgb, var(--clv-bg) 34%, transparent);
+}
+.tip-girl {
+  filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--clv-palette-ink) 32%, transparent));
+}
+.tip-hint {
+  margin: 8px 0 0; padding: 4px 12px; border-radius: 999px;
+  background: var(--clv-accent-soft); color: var(--clv-accent-text);
+  font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+}
+.tip-balance-line { margin: 6px 0 0; color: var(--clv-muted); font-size: 12px; }
+.tip-balance-line b {
+  margin-left: 3px; color: var(--clv-text);
+  font-family: var(--clv-font-display); font-size: 20px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tip-bottom {
+  width: 100%; max-width: 100%; margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid var(--clv-border-subtle);
+}
+.tip-like { color: var(--clv-text-2); font-size: 12.5px; }
+.tip-like input { accent-color: var(--clv-accent); }
+.tip-like input[type="checkbox"] {
+  border-color: var(--clv-border-strong); background: var(--clv-card-2);
+}
+.tip-like input[type="checkbox"]:checked {
+  background: var(--clv-accent); border-color: var(--clv-accent);
+}
+.tip-like input[type="checkbox"]:checked::after { border-color: var(--clv-on-accent); }
+.tip-help { color: var(--clv-muted); font-size: 12px; font-weight: 500; }
+@media (hover: hover) and (pointer: fine) {
+  .tip-help:hover { color: var(--clv-accent-text); }
+}
+.tip-msg { min-height: 16px; margin: 8px 0 0; color: var(--clv-accent-text); font-size: 12px; font-weight: 600; }
+.tip-msg.is-error { color: var(--clv-danger-text); }
+@media (max-width: 600px) {
+  .tip-modal { align-items: flex-end; padding: 0; }
+  .tip-sheet {
+    width: 100%; max-width: 100%;
+    max-height: 92vh; max-height: 92dvh;
+    padding: 22px 18px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+    border-left: 0; border-right: 0; border-bottom: 0;
+  }
+  .tip-close { top: 12px; right: 12px; }
+  .tip-bottom { max-width: 100%; }
+  .tip-stage { height: 164px; }
+  .tip-girl { height: 159px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip-sheet { transition: none; }
 }

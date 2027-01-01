@@ -1,12 +1,12 @@
 /* ===================================================================
-   ClearLove 表白墙 默认主题（theme: default）
+   ClearLove 表白墙 默认主题（theme: default）· 方向 A 晨雾蓝紫快照
    -------------------------------------------------------------------
    /theme.css 在主题设置为 default / 主题缺失时输出本文件，并在
    tokens/themes 与分层 CSS 之后加载。自定义主题请创建 data/themes/<name>/theme.json
    与 style.css，详见 docs/THEME.md；插件 filter.theme.css 由
    ThemeCSS 追加在本文件之后，仍拥有最终覆盖能力。
 
-   本文件是兼容接口的“默认浅色快照”：
+   本文件是兼容接口的“默认浅色快照”（与 tokens.css 值一致）：
    - 常规页面由 tokens.css 提供完整令牌；这里使用零优先级的
      :where(:root)，即使后加载也不会覆盖 tokens.css 的默认值。
    - 仅加载 app.css（兼容入口）+ /theme.css 的插件独立页依赖这里的兜底值。
@@ -19,30 +19,54 @@
 
 :where(:root) {
   /* 主色与辅助色 */
-  --clv-accent: #ff7ba9;
-  --clv-accent-2: #8f7bff;
-  --clv-accent-soft: rgba(255, 123, 169, .12);
+  --clv-accent: #4f5bff;
+  --clv-accent-hover: #3f4be6;
+  --clv-accent-2: #6d52ff;
+  --clv-accent-soft: rgba(79, 91, 255, .12);
+  --clv-accent-soft-strong: rgba(79, 91, 255, .2);
+  --clv-accent-text: #3641c9;
+  --clv-on-accent: #ffffff;
+  --clv-coral: #ff6b6b;
+  --clv-coral-text: #c93b4b;
+  --clv-coral-soft: #fff2f2;
 
   /* 背景与卡片 */
-  --clv-bg: #f6f7fb;
+  --clv-bg: #f4f6ff;
+  --clv-bg-alt: #edf1ff;
   --clv-bg-image: none; /* 由后台设置或主题覆盖 */
   --clv-card: #ffffff;
+  --clv-card-2: #fafbff;
 
   /* 文字（--clv-muted 必须保持 AA） */
-  --clv-text: #23262f;
-  --clv-muted: #5f6674;
-  --clv-text-2: #4b5060;
-  --clv-accent-text: #b83a63;
-  --clv-on-accent: #141821;
+  --clv-text: #11152f;
+  --clv-text-2: #3f4665;
+  --clv-muted: #5a6180;
   --clv-warn-text: #b45309;
   --clv-danger-text: #c0354a;
-  --clv-border: #eceef4;
-  --clv-line: #eadfe4;
-  --clv-soft: #f5f1f3;
+  --clv-guest-bg: #ffffff;
+  --clv-border: #e2e6f5;
+  --clv-border-strong: #cfd6ef;
+  --clv-border-subtle: #edeffa;
+  --clv-line: #dfe4f5;
+  --clv-soft: #eef1fb;
 
-  /* 形态 */
+  /* chip / 评分星 */
+  --clv-chip-bg: #eef1fb;
+  --clv-chip-color: #1c2240;
+  --clv-chip-hover-bg: #e4e9f8;
+  --clv-chip-border: transparent;
+  --clv-chip-active-bg: #e8ebff;
+  --clv-chip-active-color: var(--clv-accent-text);
+  --clv-chip-active-border: #4f5bff;
+  --clv-chip-toggle-color: #5a6180;
+  --clv-chip-toggle-hover-color: #1c2240;
+  --clv-star-empty: #8a90a8;
+  --clv-star-active: #c26a00;
+
+  /* 形态与字体 */
   --clv-radius: 16px;
   --clv-radius-sm: 10px;
-  --clv-shadow: 0 2px 14px rgba(35, 38, 47, .06);
-  --clv-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif;
+  --clv-shadow: 0 2px 14px rgba(24, 34, 100, .07);
+  --clv-font: "Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif;
+  --clv-font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif;
 }

@@ -2,15 +2,21 @@
 {{define "pg_admin_login"}}
 <h1 class="sr-only">管理员登录</h1>
 <div class="admin-login-wrap">
-  <form class="auth card" method="post" action="/admin/login">
-    <h2>管理员登录</h2>
-    {{template "csrf_field" .csrf}}
-    {{with .err}}<p class="form-err">{{.}}</p>{{end}}
-    <label>用户名<input type="text" name="username" required maxlength="20"></label>
-    <label>密码<input type="password" name="password" required minlength="6"></label>
-    <button class="btn btn-primary btn-block" type="submit">登录后台</button>
-    <p class="auth-alt"><a href="/">返回前台</a></p>
-  </form>
+  <div class="admin-auth-shell">
+    <div class="admin-auth-brand">
+      <span class="admin-auth-mark"><img src="/static/favicon-192x192.png?v={{.assetVer}}" alt="" width="44" height="44"></span>
+      <span class="admin-auth-copy"><strong>{{.site}}</strong><span>管理后台</span></span>
+    </div>
+    <form class="auth card" method="post" action="/admin/login">
+      <h2>管理员登录</h2>
+      {{template "csrf_field" .csrf}}
+      {{with .err}}<p class="form-err">{{.}}</p>{{end}}
+      <label>用户名<input type="text" name="username" required maxlength="20" autocomplete="username"></label>
+      <label>密码<input type="password" name="password" required minlength="6" autocomplete="current-password"></label>
+      <button class="btn btn-primary btn-block" type="submit">登录后台</button>
+      <p class="auth-alt"><a href="/">返回前台</a></p>
+    </form>
+  </div>
 </div>
 {{end}}
 
@@ -35,12 +41,12 @@
 {{define "pg_dashboard"}}
 <h1 class="page-title">仪表盘</h1>
 <div class="stat-grid">
-  <div class="stat card"><span class="stat-num">{{.users}}</span><span class="stat-label">注册用户</span></div>
-  <div class="stat card"><span class="stat-num">{{.posts}}</span><span class="stat-label">帖子总数</span></div>
-  <div class="stat card"><span class="stat-num">{{.today}}</span><span class="stat-label">今日新增帖子</span></div>
-  <div class="stat card"><span class="stat-num">{{.active7}}</span><span class="stat-label">近7天活跃用户</span></div>
-  <div class="stat card"><span class="stat-num">{{.comments}}</span><span class="stat-label">评论总数</span></div>
-  <div class="stat card"><span class="stat-num {{if gt .reports 0}}warn{{end}}">{{.reports}}</span><span class="stat-label">待处理举报</span></div>
+  <div class="stat card stat--accent"><span class="stat-num">{{.users}}</span><span class="stat-label">注册用户</span></div>
+  <div class="stat card stat--iris"><span class="stat-num">{{.posts}}</span><span class="stat-label">帖子总数</span></div>
+  <div class="stat card stat--accent"><span class="stat-num">{{.today}}</span><span class="stat-label">今日新增帖子</span></div>
+  <div class="stat card stat--iris"><span class="stat-num">{{.active7}}</span><span class="stat-label">近7天活跃用户</span></div>
+  <div class="stat card stat--accent"><span class="stat-num">{{.comments}}</span><span class="stat-label">评论总数</span></div>
+  <div class="stat card stat--coral"><span class="stat-num {{if gt .reports 0}}warn{{end}}">{{.reports}}</span><span class="stat-label">待处理举报</span></div>
 </div>
 <div class="grid2">
   <div class="card">

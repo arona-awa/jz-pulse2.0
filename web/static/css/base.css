@@ -1,6 +1,22 @@
-/* base.css · 全局基座：reset / 排版 / 无障碍 / 焦点 / 减少动效 / 状态占位
+/* base.css · 全局基座：字体 / reset / 排版 / 环境氛围 / 无障碍 / 焦点 / 减少动效 / 状态占位
    加载顺序：tokens.css → themes.css → base.css → layout.css → components.css → pages.css →（admin.css，仅后台）→ liquid-glass.css → /theme.css
-   来源：原 web/static/app.css 按行号脚本化切分（映射见 DESIGN.md §2.4），随后在 Batch 2 修复对齐。 */
+   来源：原 web/static/app.css 按行号脚本化切分（映射见 DESIGN.md §2.4），随后在 Batch 2 修复对齐。
+   方向 A「晨雾蓝紫 Periwinkle Pulse」：自托管 Space Grotesk + 氛围背景 + 基础排版。 */
+
+/* ===================================================================
+   0. 自托管字体：Space Grotesk 可变字重 400–700（latin 子集，OFL 1.1）
+   文件：web/static/fonts/space-grotesk-latin-var.woff2
+   许可：web/static/fonts/OFL-SpaceGrotesk.txt
+   仅自托管，无外部字体 CDN；中文回落由 --clv-font / --clv-font-display 的系统栈承担。
+   =================================================================== */
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/static/fonts/space-grotesk-latin-var.woff2?v=1") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* ===================================================================
    1. reset 与排版基座
@@ -9,7 +25,12 @@
 html, body { margin: 0; padding: 0; }
 /* hidden 属性必须真正隐藏元素（否则 .btn 的 display 会覆盖 UA 样式） */
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  accent-color: var(--clv-accent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--clv-border-strong) transparent;
+}
 body {
   font-family: var(--clv-font);
   color: var(--clv-text);
@@ -17,6 +38,9 @@ body {
   line-height: 1.6;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip; /* 固定氛围层不会产生横向滚动；此处仅作最后一道保险，不影响纵向滚动 */
 }
 a { color: inherit; text-decoration: none; }
 img, video { max-width: 100%; display: block; }
@@ -26,9 +50,76 @@ button { font-family: inherit; }
 .warn { color: var(--clv-warn-text); }
 .empty { color: var(--clv-muted); text-align: center; padding: 14px 0; }
 
+/* ---------------- 基础排版：标题 / 品牌 / 数字使用展示字体 ---------------- */
+h1, h2, h3, h4, h5, h6,
+.brand, .page-title, .stat-num, .coin-count, .like-count {
+  font-family: var(--clv-font-display);
+}
+h1, h2, h3, .page-title, .stat-num {
+  letter-spacing: var(--clv-tracking-tight);
+}
+.stat-num, .coin-count, .like-count { font-variant-numeric: tabular-nums; }
+:where(p, li) a:not([class]) { color: var(--clv-text-link); }
+::placeholder { color: var(--clv-muted); opacity: 1; }
+::selection { background: var(--clv-accent); color: var(--clv-on-accent); }
+
+/* 细滚动条：跟随主题令牌（深色自动切换）；聊天列表等局部滚动条仍可自行覆盖 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--clv-border-strong);
+  border-radius: var(--clv-radius-pill);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner { background: transparent; }
+
 .site-bg {
   position: fixed; inset: 0; z-index: var(--clv-z-below);
   background: center / cover no-repeat; filter: blur(2px); opacity: .55;
+}
+
+/* ---------------- 1.1 环境氛围背景（晨雾蓝紫 · 纯 CSS，无外部资源） ----------------
+   浅色：雾白底上的蓝/紫光晕 + 少量珊瑚 + 极细网格；深色墨蓝底 + 靛蓝/紫光晕（themes.css 覆写令牌）。
+   固定层 z-index 低于文档流、pointer-events:none，不拦截点击；只动画 transform / opacity。
+   body.has-site-bg（自定义站点背景）让位隐藏；访客页同样显示氛围（--clv-guest-bg 仅作底色）。 */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: var(--clv-z-below);
+  pointer-events: none;
+}
+body::before {
+  background:
+    radial-gradient(58% 52% at 8% 4%, var(--clv-atmos-glow-1) 0%, transparent 72%),
+    radial-gradient(52% 48% at 92% 10%, var(--clv-atmos-glow-2) 0%, transparent 74%),
+    radial-gradient(64% 56% at 76% 96%, var(--clv-atmos-glow-3) 0%, transparent 76%);
+  animation: clv-atmos-drift var(--clv-motion-ambient) infinite alternate;
+}
+body::after {
+  background-image:
+    linear-gradient(to right, var(--clv-atmos-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--clv-atmos-grid) 1px, transparent 1px);
+  background-size: var(--clv-atmos-grid-size) var(--clv-atmos-grid-size);
+  opacity: .8;
+  animation: clv-atmos-breathe var(--clv-motion-ambient-slow) infinite alternate;
+}
+@keyframes clv-atmos-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
+  to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); }
+}
+@keyframes clv-atmos-breathe {
+  from { opacity: .55; }
+  to { opacity: .85; }
+}
+body.has-site-bg::before,
+body.has-site-bg::after { display: none; }
+/* 移动端降低复杂度：关闭漂移/呼吸，仅保留静态氛围与更淡的网格 */
+@media (max-width: 640px) {
+  body::before, body::after { animation: none; }
+  body::after { opacity: .5; }
 }
 
 /* 触屏按压反馈由各层 :active + 本文件末尾的统一规则提供，不再只用 tap-highlight 透明。 */
@@ -39,10 +130,13 @@ html { -webkit-tap-highlight-color: transparent; }
    =================================================================== */
 .skip-link {
   position: absolute; left: -9999px; top: 0;
-  display: inline-flex; align-items: center; min-height: var(--clv-touch-target-dense);
-  padding: 8px 14px; border-radius: 0 0 10px 0;
-  background: var(--clv-accent); color: var(--clv-on-accent);
+  display: inline-flex; align-items: center; min-height: var(--clv-touch-target);
+  padding: 10px 18px; border-radius: 0 0 14px 0;
+  background: var(--clv-accent); background-image: var(--clv-gradient-accent);
+  color: var(--clv-on-accent);
+  box-shadow: var(--clv-shadow-md);
   font-size: 14px; font-weight: 600; z-index: var(--clv-z-skip-link);
+  transition: transform var(--clv-motion-base), opacity var(--clv-motion-base);
 }
 .skip-link:focus { left: 0; }
 .skip-link:focus-visible {
@@ -51,7 +145,8 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 
 /* ===================================================================
-   3. 访客页：仅隐藏站点背景图，底色跟随主题（浅色保持纯白，深色不再被白底覆盖）
+   3. 访客页：底色跟随主题（--clv-guest-bg），不再遮蔽 body::before/::after 晨雾氛围；
+      body 背景只铺在最底层，固定氛围层 z-below 绘制于其上、正文之下。
    =================================================================== */
 body.guest-plain {
   background-color: var(--clv-guest-bg) !important;
@@ -147,7 +242,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] { pointer-events: none; }
 }
 
 /* ===================================================================
-   6. 减少动态效果：关闭位移与动画（含本批新增的 hover / active / reveal / skeleton）
+   6. 减少动态效果：关闭位移与动画（含本批新增的 hover / active / reveal / skeleton / 氛围漂移）
    =================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -173,13 +268,17 @@ button[aria-busy="true"], .btn[aria-busy="true"] { pointer-events: none; }
     animation: none !important;
   }
   .scan-bar > span.indeterminate { transform: translateX(69%) !important; }
+  body::before, body::after { animation: none !important; }
 }
 /* hover 位移动画仅在可悬停精细指针设备生效；reduced 下同时取消（扁平条件，避免嵌套 @media） */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
   .post-card:hover, .food-card:hover, .fab:hover, .avatar-quick:hover,
   .card-styles button:hover, .star-input button:hover, .tip-option:hover,
   .about-app-download:hover,
-  .chat-send:hover, .chat-file-btn:hover {
+  .chat-send:hover, .chat-file-btn:hover,
+  .side-card:hover, .side-link:hover, .side-topic:hover, .btn:hover,
+  .btn-primary:hover, .btn-soft:hover, .brand:hover .brand-mark,
+  .capsule-item:hover svg, .act:hover, .pager a:hover {
     transform: none !important;
   }
 }
