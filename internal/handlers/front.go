@@ -714,6 +714,7 @@ func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else if bad {
+			ai.QueueReview("发帖预审", 0, content, reason, util.ClientIP(r), fp)
 			cleanupMediaPaths(savedPaths)
 			fail(w, 422, "内容未通过自动审核："+reason+"，请修改后重新发布")
 			return
@@ -797,7 +798,7 @@ func toggleLike(postID int64, fp string) (int64, bool) {
 }
 
 // addComment 发表评论（parentID 为 0 表示顶层评论）。
-func addComment(postID, parentID int64, nickname, content, fp string, u *models.User) (int64, string) {
+func addComment(postID, parentID int64, nickname, content, ip, fp string, u *models.User) (int64, string) {
 	content = util.StripHTML(content)
 	if content == "" || len([]rune(content)) > 500 {
 		return 0, "评论需为 1-500 字"
@@ -815,6 +816,7 @@ func addComment(postID, parentID int64, nickname, content, fp string, u *models.
 				return 0, "自动审核服务暂时不可用，请稍后再试"
 			}
 		} else if bad {
+			ai.QueueReview("评论预审", postID, content, reason, ip, fp)
 			return 0, "评论未通过自动审核：" + reason
 		}
 	}
@@ -928,6 +930,7 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else if bad {
+			ai.QueueReview("编辑预审", id, content, reason, util.ClientIP(r), util.FingerprintOf(r))
 			http.Error(w, "内容未通过自动审核："+reason, http.StatusUnprocessableEntity)
 			return
 		}

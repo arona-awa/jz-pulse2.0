@@ -124,6 +124,8 @@ func ValidateConfig(base, key, model string) error {
 
 // ValidateStoredConfig 在启动时对已启用配置做一次连通性检查。
 func ValidateStoredConfig() error {
+	configMu.RLock()
+	defer configMu.RUnlock()
 	if models.GetSetting("ai_enabled") != "1" {
 		return nil
 	}
@@ -163,8 +165,19 @@ func aiChatURL(base string) string {
 	return normalizeAIBase(base) + "/chat/completions"
 }
 
+var configMu sync.RWMutex
+
+// SaveModerationSettings 避免巡查在提供商切换过程中混用新旧地址和密钥。
+func SaveModerationSettings(values map[string]string) error {
+	configMu.Lock()
+	defer configMu.Unlock()
+	return models.SetSettingGroup(values)
+}
+
 // aiConf 从设置表读取 AI 配置；未启用返回 nil
 func aiConf() *struct{ Base, Key, Model string } {
+	configMu.RLock()
+	defer configMu.RUnlock()
 	if models.GetSetting("ai_enabled") != "1" {
 		return nil
 	}
@@ -706,9 +719,21 @@ func applyVerdict(c *struct{ Base, Key, Model string }, t patrolTask) string {
 		reason = strings.TrimSpace(reason + "；AI 建议删除，已按策略改为隐藏，请人工确认")
 	}
 
+	// 先保存人工复核所需的信息，旧版自动封禁开关不再生效。
+	if action != "keep" {
+		table := "posts"
+		if t.Kind == "comment" {
+			table = "comments"
+		}
+		var ip, fp string
+		err := database.DB.QueryRow("SELECT IFNULL(ip,''),IFNULL(fingerprint,'') FROM "+table+" WHERE id=? AND content=? AND status=1", t.ID, t.Content).Scan(&ip, &fp)
+		if err != nil || !QueueReview(label+"巡查", t.ID, t.Content, reason, ip, fp) {
+			return "error"
+		}
+	}
 	switch t.Kind {
 	case "post":
-		applyPostAction(t.ID, action, reason)
+		applyPostAction(t.ID, action)
 	case "comment":
 		applyCommentAction(t.ID, action)
 	}
@@ -732,7 +757,7 @@ func applyVerdict(c *struct{ Base, Key, Model string }, t patrolTask) string {
 }
 
 // applyPostAction 对帖子执行 hide/delete
-func applyPostAction(postID int64, action, reason string) {
+func applyPostAction(postID int64, action string) {
 	if action == "hide" {
 		_, _ = database.DB.Exec("UPDATE posts SET status=0 WHERE id=?", postID)
 		return
@@ -740,10 +765,6 @@ func applyPostAction(postID int64, action, reason string) {
 	if action != "delete" {
 		return
 	}
-	// 删除前取发布者信息（用于可选的自动封禁）
-	var ip, fp string
-	_ = database.DB.QueryRow("SELECT IFNULL(ip,''),IFNULL(fingerprint,'') FROM posts WHERE id=?", postID).Scan(&ip, &fp)
-
 	tx, err := database.DB.Begin()
 	if err != nil {
 		util.Log("error", "AI 删除帖子 %d 失败: %v", postID, err)
@@ -779,10 +800,6 @@ func applyPostAction(postID int64, action, reason string) {
 	// 事务提交后清理磁盘媒体文件（失败只记日志，不影响 DB 一致性）
 	for _, p := range mediaPaths {
 		util.RemoveUpload(p)
-	}
-	// 可选：严重违规自动封禁（后台开关 ai_auto_ban）
-	if models.GetSetting("ai_auto_ban") == "1" {
-		autoBan(ip, fp)
 	}
 }
 
@@ -820,14 +837,12 @@ func applyCommentAction(commentID int64, action string) {
 	}
 }
 
-// autoBan 按落库的 ip/fingerprint 自动封禁（已存在则跳过）
-func autoBan(ip, fp string) {
-	if ip != "" && models.QueryInt("SELECT COUNT(1) FROM bans WHERE btype='ip' AND bvalue=?", ip) == 0 {
-		_, _ = database.DB.Exec("INSERT INTO bans(btype,bvalue,created_at) VALUES('ip',?,?)", ip, models.Now())
-		util.Log("info", "AI 自动封禁 IP: %s", ip)
+// QueueReview 暂存本次判定的正文和发布来源。管理员处理后清除，不保存上传文件。
+func QueueReview(source string, id int64, content, reason, ip, fp string) bool {
+	_, err := database.DB.Exec("INSERT INTO ai_ban_reviews(source,subject_id,content,reason,ip,fingerprint,created_at) VALUES(?,?,?,?,?,?,?)",
+		source, id, truncateRunes(content, 3000), truncateRunes(reason, 500), ip, fp, models.Now())
+	if err != nil {
+		util.Log("error", "AI 人工复核记录写入失败：%s #%d", source, id)
 	}
-	if fp != "" && models.QueryInt("SELECT COUNT(1) FROM bans WHERE btype='fingerprint' AND bvalue=?", fp) == 0 {
-		_, _ = database.DB.Exec("INSERT INTO bans(btype,bvalue,created_at) VALUES('fingerprint',?,?)", fp, models.Now())
-		util.Log("info", "AI 自动封禁指纹: %s", fp)
-	}
+	return err == nil
 }

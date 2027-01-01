@@ -307,15 +307,13 @@ func addBan(btype, value string) {
 
 // ---------- 网站设置 ----------
 
-// AdminSettings 设置页（基本信息/主题/开关/SMTP/AI）
+// AdminSettings 设置页（基本信息/主题/开关/SMTP）
 func AdminSettings(w http.ResponseWriter, r *http.Request) {
 	if a := requireAdmin(w, r, models.PermSetting); a == nil {
 		return
 	}
 	keys := []string{"site_name", "site_url", "new_post_mail", "theme", "theme_bg", "allow_register", "require_login_post",
 		"smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from",
-		"ai_enabled", "ai_base", "ai_key", "ai_model", "ai_autopatrol", "ai_precheck",
-		"ai_vision", "ai_precheck_fail", "ai_auto_delete", "ai_auto_ban",
 		"update_url", "update_pubkey", "cdn_base", "video_transcode", "donate_img", "cloud_api", "admin_nicknames",
 		"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback"}
 	s := map[string]string{}
@@ -323,11 +321,11 @@ func AdminSettings(w http.ResponseWriter, r *http.Request) {
 		s[k] = models.GetSetting(k)
 	}
 	// 密钥永不进入模板数据（插件模板覆盖也读不到），只传“是否已设置”。
-	smtpPassSet, aiKeySet, oauthKeySet := s["smtp_pass"] != "", s["ai_key"] != "", s["suyan_appkey"] != ""
-	s["smtp_pass"], s["ai_key"], s["suyan_appkey"] = "", "", ""
+	smtpPassSet, oauthKeySet := s["smtp_pass"] != "", s["suyan_appkey"] != ""
+	s["smtp_pass"], s["suyan_appkey"] = "", ""
 	Render(w, r, "admin_layout.html", "pg_admin_settings", map[string]any{
 		"s": s, "themes": themeList(), "err": r.URL.Query().Get("err"),
-		"smtpPassSet": smtpPassSet, "aiKeySet": aiKeySet, "oauthKeySet": oauthKeySet,
+		"smtpPassSet": smtpPassSet, "oauthKeySet": oauthKeySet,
 	})
 }
 
@@ -339,17 +337,17 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = r.ParseForm()
 	textKeys := []string{"site_name", "site_url", "theme_bg", "smtp_host", "smtp_port", "smtp_user",
-		"smtp_pass", "smtp_from", "ai_base", "ai_key", "ai_model", "update_url", "update_pubkey",
+		"smtp_pass", "smtp_from", "update_url", "update_pubkey",
 		"cdn_base", "donate_img", "cloud_api", "admin_nicknames",
 		"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback"}
 	vals := map[string]string{}
 	for _, k := range textKeys {
-		// 以“表单是否包含该字段”为准，允许管理员清空输入框来关闭 SMTP/AI/更新源。
+		// 以“表单是否包含该字段”为准，允许管理员清空输入框来关闭 SMTP/更新源。
 		if !r.Form.Has(k) {
 			continue
 		}
 		v := r.FormValue(k)
-		if k == "smtp_pass" || k == "ai_key" || k == "suyan_appkey" {
+		if k == "smtp_pass" || k == "suyan_appkey" {
 			// 密钥输入框留空表示保持原值；需要清除时勾选对应复选框。
 			if v == "" && r.FormValue(k+"_clear") != "1" {
 				continue
@@ -362,9 +360,6 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 	// 密钥字段默认“留空保持原值”，需要清除时勾选对应复选框。
 	if r.FormValue("smtp_pass_clear") == "1" {
 		vals["smtp_pass"] = ""
-	}
-	if r.FormValue("ai_key_clear") == "1" {
-		vals["ai_key"] = ""
 	}
 	if r.FormValue("suyan_appkey_clear") == "1" {
 		vals["suyan_appkey"] = ""
@@ -429,18 +424,8 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		return models.GetSetting(key)
 	}
-	// 更换 AI/SMTP 主机时不得沿用旧密钥：否则持有 settings 权限的账号
-	// 可以把已保存的 Key/密码“验证”到自己的服务器上完成窃取。
-	if oldBase, newBase := models.GetSetting("ai_base"), valueOrCurrent("ai_base"); oldBase != newBase &&
-		r.FormValue("ai_key") == "" && r.FormValue("ai_key_clear") != "1" {
-		msg := "修改 AI 接口地址后需重新输入 API Key（不会把旧 Key 发送到新地址）"
-		if isAJAX(r) {
-			fail(w, http.StatusBadRequest, msg)
-			return
-		}
-		http.Redirect(w, r, "/admin/settings?err="+url.QueryEscape(msg), http.StatusSeeOther)
-		return
-	}
+	// 更换 SMTP 主机时不得沿用旧密钥：否则持有 settings 权限的账号
+	// 可以把已保存的 密码“验证”到自己的服务器上完成窃取。
 	if oldHost, newHost := models.GetSetting("smtp_host"), valueOrCurrent("smtp_host"); oldHost != newHost &&
 		r.FormValue("smtp_pass") == "" && r.FormValue("smtp_pass_clear") != "1" {
 		msg := "修改 SMTP 主机后需重新输入密码/授权码（不会把旧密码发送到新地址）"
@@ -476,49 +461,16 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 			delete(vals, "update_pubkey")
 		}
 	}
-	// 保存 AI 配置前做一次真实连通性测试，避免把 /v4 之类的错误地址写进库。
-	// 只在“启用 AI 或修改连接参数”时测试，日常改其它设置不会额外请求上游。
-	if r.FormValue("ai_enabled") == "1" {
-		base := valueOrCurrent("ai_base")
-		key := valueOrCurrent("ai_key")
-		model := valueOrCurrent("ai_model")
-		featureTurnedOn := (r.FormValue("ai_precheck") == "1" && models.GetSetting("ai_precheck") != "1") ||
-			(r.FormValue("ai_autopatrol") == "1" && models.GetSetting("ai_autopatrol") != "1")
-		changed := models.GetSetting("ai_enabled") != "1" ||
-			base != models.GetSetting("ai_base") ||
-			key != models.GetSetting("ai_key") ||
-			model != models.GetSetting("ai_model") ||
-			featureTurnedOn
-		if changed {
-			if err := ai.ValidateConfig(base, key, model); err != nil {
-				msg := "AI 配置校验失败：" + err.Error()
-				if isAJAX(r) {
-					fail(w, http.StatusBadRequest, msg)
-					return
-				}
-				http.Redirect(w, r, "/admin/settings?err="+url.QueryEscape(msg), http.StatusSeeOther)
-				return
-			}
-		}
-	}
-
 	for k, v := range vals {
 		_ = models.SetSetting(k, v)
 	}
-	for _, k := range []string{"allow_register", "require_login_post", "new_post_mail", "ai_enabled", "ai_autopatrol", "ai_precheck",
-		"ai_vision", "ai_auto_delete", "ai_auto_ban", "video_transcode"} {
+	for _, k := range []string{"allow_register", "require_login_post", "new_post_mail", "video_transcode"} {
 		v := "0"
 		if r.FormValue(k) == "1" {
 			v = "1"
 		}
 		_ = models.SetSetting(k, v)
 	}
-	// 预审失败策略默认 closed：AI 异常时宁可拦截，也不静默放行。
-	failMode := "closed"
-	if r.FormValue("ai_precheck_fail") == "open" {
-		failMode = "open"
-	}
-	_ = models.SetSetting("ai_precheck_fail", failMode)
 	if v := strings.TrimSpace(r.FormValue("theme")); v != "" {
 		v = filepath.Base(v)
 		if v == "" || v == "." || v == ".." || strings.HasPrefix(v, ".") {
@@ -957,12 +909,12 @@ func AdminReports(w http.ResponseWriter, r *http.Request) {
 	errMsg := ""
 	switch r.URL.Query().Get("err") {
 	case "noai":
-		errMsg = "尚未接入 AI 模型，请先在「网站设置 → AI 模型接入」中完成配置"
+		errMsg = "尚未接入 AI 模型，请先在「AI 设置 → AI 审核与巡查」中完成配置"
 	case "running":
 		errMsg = "已有一轮 AI 巡查正在进行中，请等待完成后再试"
 	}
 	Render(w, r, "admin_layout.html", "pg_admin_reports", map[string]any{
-		"reports": reports, "logs": logs,
+		"reports": reports, "logs": logs, "review": pendingAIReviews(r),
 		"aiOn":     models.GetSetting("ai_enabled") == "1",
 		"patrol":   models.GetSetting("ai_autopatrol") == "1",
 		"precheck": models.GetSetting("ai_precheck") == "1",
@@ -989,7 +941,7 @@ func AdminPatrolStart(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ai.Enabled() {
 		if isAJAX(r) {
-			fail(w, 400, "尚未接入 AI 模型，请先在「网站设置 → AI 模型接入」中完成配置")
+			fail(w, 400, "尚未接入 AI 模型，请先在「AI 设置 → AI 审核与巡查」中完成配置")
 			return
 		}
 		back("noai")

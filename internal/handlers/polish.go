@@ -36,7 +36,9 @@ func AdminPolishPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := loadPolish()
+	s := moderationSettings()
 	Render(w, r, "admin_layout.html", "pg_admin_polish", map[string]any{
+		"s": s, "aiKeySet": models.GetSetting("ai_key") != "", "saved": r.URL.Query().Get("saved") == "1", "err": r.URL.Query().Get("err"),
 		"enabled": c.Enabled, "base": c.Base, "model": c.Model, "hasKey": c.Key != "",
 	})
 }

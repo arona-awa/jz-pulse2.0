@@ -1,0 +1,40 @@
+{{define "ai_review_queue"}}
+<section class="card" id="ai-review">
+  <h3>AI 封禁复核 <span class="tag warn">{{.review.Count}} 条待处理</span></h3>
+  <p class="muted">AI 不会自动封禁。预审未通过的内容没有发布，巡查按内容策略处理。复核只决定是否封禁，不会恢复或重新发布内容。</p>
+  {{if .review.Failed}}<p class="form-err">复核列表暂时无法加载，请刷新重试。</p>
+  {{else}}
+  {{range .review.Rows}}
+    <details class="ai-case">
+      <summary>{{.Source}}{{if .SubjectID}} #{{.SubjectID}}{{end}} · {{datefmt .Created}} · {{snippet .Reason 64}}</summary>
+      <p>AI 理由：{{.Reason}}</p>
+      <div class="ai-case-body">{{.Content}}</div>
+      <p class="muted">仅保留待复核正文，不含上传文件。请核实证据，共享 IP 可能影响其他用户。</p>
+      {{if $.admin.HasPerm "users"}}
+      {{if or .HasIP .HasFP}}
+      <form action="/admin/reports/review" method="post" data-confirm="确认永久封禁所选目标？此操作会限制对方发布内容。">
+        {{template "csrf_field" $.csrf}}
+        <input type="hidden" name="id" value="{{.ID}}">
+        <select name="decision" required aria-label="封禁范围">
+          <option value="">选择封禁范围</option>
+          {{if .HasFP}}<option value="fingerprint">浏览器指纹</option>{{end}}
+          {{if .HasIP}}<option value="ip">IP 地址</option>{{end}}
+          {{if and .HasIP .HasFP}}<option value="both">IP 和浏览器指纹</option>{{end}}
+        </select>
+        <label class="check-row"><input type="checkbox" name="confirm" required value="1">我已核实本条违规</label>
+        <button class="btn btn-ghost danger" type="submit">确认永久封禁</button>
+      </form>
+      {{else}}<p class="muted">无可用封禁目标。</p>{{end}}
+      <form action="/admin/reports/review" method="post" class="ai-dismiss">
+        {{template "csrf_field" $.csrf}}
+        <input type="hidden" name="id" value="{{.ID}}">
+        <button type="submit" class="btn btn-ghost" name="decision" value="dismiss">不封禁，完成复核</button>
+      </form>
+      {{else}}<p class="muted">需要用户管理权限才能处理。</p>{{end}}
+    </details>
+  {{else}}<p class="muted">本页没有待复核内容。</p>{{end}}
+  {{if .review.Next}}<a href="/admin/reports?after={{.review.Next}}#ai-review">下一页</a>{{end}}
+  {{if .review.Count}}<a href="/admin/reports#ai-review">返回最早待办</a>{{end}}
+  {{end}}
+</section>
+{{end}}

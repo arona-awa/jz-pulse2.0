@@ -213,6 +213,13 @@ func GetSettingOK(k string) (string, bool) {
 	return v, true
 }
 
+func settingUpsert() string {
+	if database.Driver == "mysql" {
+		return "INSERT INTO settings(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)"
+	}
+	return "INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v"
+}
+
 // SetSetting 写入设置项并刷新缓存（按驱动选择 UPSERT 语法）
 func SetSetting(k, v string) error {
 	if database.DB == nil {
@@ -220,14 +227,34 @@ func SetSetting(k, v string) error {
 	}
 	setCacheMu.Lock()
 	defer setCacheMu.Unlock()
-	sql := "INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v"
-	if database.Driver == "mysql" {
-		sql = "INSERT INTO settings(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)"
-	}
+	sql := settingUpsert()
 	if _, err := database.DB.Exec(sql, k, v); err != nil {
 		return err
 	}
 	setCache.Store(k, settingCacheEntry{value: v, exp: time.Now().Add(settingCacheTTL)})
+	return nil
+}
+
+// SetSettingGroup 事务提交同一表单的配置，失败时不更新缓存。
+func SetSettingGroup(values map[string]string) error {
+	setCacheMu.Lock()
+	defer setCacheMu.Unlock()
+	tx, err := database.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for k, v := range values {
+		if _, err = tx.Exec(settingUpsert(), k, v); err != nil {
+			return err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	for k, v := range values {
+		setCache.Store(k, settingCacheEntry{value: v, exp: time.Now().Add(settingCacheTTL)})
+	}
 	return nil
 }
 

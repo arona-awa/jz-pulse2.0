@@ -11,7 +11,7 @@ import (
 )
 
 // Version 当前应用版本号，用于检查更新
-const Version = "2.4.7"
+const Version = "2.4.8"
 
 // Cfg 全局配置单例
 var Cfg Config

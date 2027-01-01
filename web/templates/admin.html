@@ -193,25 +193,6 @@
     <p class="muted">配置 AppID 与 AppKey 后，登录页、注册页会显示 微信、QQ、支付宝、GitHub、谷歌、抖音、微软登录入口，个人主页可绑定第三方账号；AppKey 不会回显。</p>
   </div>
 
-  <div class="card" id="ai">
-    <h3>AI 审核与巡查 <small>发帖润色请前往 <a href="/admin/ai">AI 设置</a></small></h3>
-    <label class="check-row"><input type="checkbox" name="ai_enabled" value="1" {{if eq .s.ai_enabled "1"}}checked{{end}}> 启用 AI 审核功能</label>
-    <div class="grid2">
-      <label>接口地址<input type="text" name="ai_base" value="{{.s.ai_base}}" placeholder="https://api.deepseek.com"></label>
-      <label>模型名<input type="text" name="ai_model" value="{{.s.ai_model}}" placeholder="deepseek-flash"></label>
-    </div>
-    <p class="muted">只填 Base URL（例如 https://api.deepseek.com），不要带 /v4 或 /chat/completions。保存启用中的 AI 配置时，系统会先做一次最小请求校验地址、Key 和模型。</p>
-    <label>API Key<input type="password" name="ai_key" value="" placeholder="{{if .aiKeySet}}已设置，留空保持不变{{else}}未设置{{end}}" autocomplete="new-password"></label>
-    <label class="check-row"><input type="checkbox" name="ai_key_clear" value="1"> 清除已保存的 AI API Key（停用 AI 时勾选）</label>
-    <label class="check-row"><input type="checkbox" name="ai_autopatrol" value="1" {{if eq .s.ai_autopatrol "1"}}checked{{end}}> 开启 AI 智能体自动巡查（每10分钟一次，对未审过的帖子和评论执行保留/隐藏/删除并留痕）</label>
-    <label class="check-row"><input type="checkbox" name="ai_precheck" value="1" {{if eq .s.ai_precheck "1"}}checked{{end}}> 发帖与评论自动审核（违规阻止发布并提示用户修改）</label>
-    <label class="check-row"><input type="checkbox" name="ai_vision" value="1" {{if eq .s.ai_vision "1"}}checked{{end}}> 启用图片审核（需多模态模型，如 gpt-4o / qwen-vl；发帖与巡查时自动识别图片违规内容）</label>
-    <label class="check-row"><input type="checkbox" name="ai_auto_delete" value="1" {{if eq .s.ai_auto_delete "1"}}checked{{end}}> 允许 AI 直接删除严重违规内容（默认关闭：AI 判定删除时降级为隐藏，由人工确认删除，防误判丢数据）</label>
-    <label class="check-row"><input type="checkbox" name="ai_auto_ban" value="1" {{if eq .s.ai_auto_ban "1"}}checked{{end}}> AI 删除时自动封禁发布者（IP 与浏览器指纹，仅配合上一项生效）</label>
-    <label class="check-row"><input type="radio" name="ai_precheck_fail" value="closed" {{if ne .s.ai_precheck_fail "open"}}checked{{end}}> 审核服务异常时阻止发布（推荐，默认）：提示用户稍后重试</label>
-    <label class="check-row"><input type="radio" name="ai_precheck_fail" value="open" {{if eq .s.ai_precheck_fail "open"}}checked{{end}}> 审核服务异常时放行：仅记录日志，不阻断发布</label>
-  </div>
-
   <div class="card">
     <h3>其他</h3>
     <label>检查更新接口地址<input type="text" name="update_url" value="{{.s.update_url}}"></label>
@@ -292,12 +273,14 @@
       {{template "csrf_field" .csrf}}
       <button class="btn btn-primary" type="submit" id="patrol-btn" {{if not .aiReady}}disabled{{end}}>立即执行一轮 AI 巡查</button>
     </form>
-    <a class="btn btn-ghost" href="/admin/settings#ai">前往 AI 设置</a>
+    {{if .admin.HasPerm "settings"}}<a class="btn btn-ghost" href="/admin/ai#ai">前往 AI 设置</a>{{end}}
   </div>
   {{with .errMsg}}<p class="form-err">{{.}}</p>{{end}}
   {{if .progress.Running}}<p class="muted">AI 巡查正在后台进行中，完成后刷新本页即可查看结果。</p>{{end}}
-  {{if not .aiReady}}<p class="muted">尚未接入 AI 模型：请先在「网站设置 → AI 模型接入」填写接口地址、模型名与 API Key，巡查与发帖预审方可生效。</p>{{end}}
+  {{if not .aiReady}}<p class="muted">尚未接入 AI 模型：请先在「AI 设置 → AI 审核与巡查」填写接口地址、模型名与 API Key，巡查与发帖预审方可生效。</p>{{end}}
 </div>
+
+{{template "ai_review_queue" .}}
 
 <div class="card table-card">
   <h3>举报列表</h3>

@@ -194,3 +194,12 @@ html .admin-body .table th { background: var(--clv-bg); color: var(--clv-text); 
 @media (prefers-reduced-motion: no-preference) {
   .side-nav a:active, .side-foot a:active, .plugin-config-head:active { transform: scale(.98); opacity: .88; }
 }
+
+#ai, #polish-settings, #ai-review { scroll-margin-top: 76px; }
+.ai-case { padding: 16px 0; border-top: 1px solid var(--clv-border); }
+.ai-case summary { cursor: pointer; overflow-wrap: anywhere; }
+.ai-case-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 15rem; overflow: auto; padding: 12px; border-radius: 10px; background: var(--clv-accent-soft); }
+.ai-case form { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ai-case select { width: auto; margin: 0; }
+.ai-case .check-row { margin: 0; }
+.ai-case .ai-dismiss { margin-top: 12px; }

@@ -276,6 +276,9 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 		aa := *a
 		aa.Password = ""
 		data["admin"] = &aa
+		if layout == "admin_layout.html" && a.HasPerm(models.PermReports) {
+			data["aiReviewCount"] = models.QueryInt("SELECT COUNT(*) FROM ai_ban_reviews")
+		}
 		adminCanSeePluginUI = a.Role == "super" || a.HasPerm(models.PermPlugin)
 	}
 

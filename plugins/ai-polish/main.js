@@ -4,7 +4,7 @@
 //   1. 声明式 hook（footer_html）：静态注入按钮脚本，页面渲染零额外开销
 //   2. 应用型路由：GET /x/ai-polish/config 探测可用性；POST /x/ai-polish/polish 调用 AI 润色
 //
-// 复用站点「网站设置 → AI 模型接入」里已配置的接口，无需重复填写密钥。
+// 复用站点「AI 设置 → AI 审核与巡查」里已配置的接口，无需重复填写密钥。
 
 function setup() {
   clv.route("GET", "/config", "readConfig", { auth: "none", json: true });
@@ -41,7 +41,7 @@ function readConfig(ctx) {
 
 function polish(ctx) {
   if (!aiReady()) {
-    return { status: 400, json: { ok: false, msg: "站点尚未开启 AI 模型，请联系管理员在「网站设置 → AI 模型接入」中配置" } };
+    return { status: 400, json: { ok: false, msg: "站点尚未开启 AI 模型，请联系管理员在「AI 设置 → AI 审核与巡查」中配置" } };
   }
   if (clv.plugin.config("require_login") === "1" && !ctx.userId) {
     return { status: 401, json: { ok: false, msg: "请先登录后再使用 AI 美化" } };

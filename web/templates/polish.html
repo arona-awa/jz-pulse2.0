@@ -1,10 +1,11 @@
 {{define "pg_admin_polish"}}
 <h1 class="page-title">AI 设置</h1>
+<div class="btn-row"><a class="btn btn-ghost" href="#polish-settings">发帖润色</a><a class="btn btn-ghost" href="#ai">审核与巡查</a></div>
 <form id="polish-settings" method="post" action="/admin/ai" class="settings-form">
   {{template "csrf_field" .csrf}}
   <section class="card">
     <h3>发帖润色</h3>
-    <p class="muted">这里的配置仅用于发帖框中的 AI 润色。<a href="/admin/settings#ai">内容审核与巡查</a>使用独立配置。</p>
+    <p class="muted">这里的配置仅用于发帖框中的 AI 润色。<a href="#ai">内容审核与巡查</a>使用独立配置。</p>
     <label class="check-row"><input type="checkbox" name="enabled" value="1" {{if .enabled}}checked{{end}}> 启用 AI 润色</label>
     <label>AI 提供商 · 接口基础地址
       <input type="text" name="base" inputmode="url" list="polish-providers" maxlength="512" value="{{.base}}" placeholder="选择提供商或输入 HTTPS 接口地址" autocomplete="off" spellcheck="false">
@@ -21,9 +22,33 @@
     <p class="muted">检查连接会用当前表单发送一条简短测试消息，可能产生少量费用。测试不会保存配置。</p>
     <div class="polish-settings-actions">
       <button type="button" id="polish-test" class="btn btn-ghost">检查连接</button>
-      <button type="submit" class="btn btn-primary">保存设置</button>
+      <button type="submit" class="btn btn-primary">保存润色设置</button>
     </div>
     <p role="status" id="polish-result"></p>
   </section>
+</form>
+<form method="post" class="settings-form" action="/admin/ai/moderation">
+  {{template "csrf_field" .csrf}}
+  <div class="card" id="ai">
+    <h3>AI 审核与巡查</h3>
+    {{if .saved}}<p class="form-ok" role="status">审核与巡查设置已保存。</p>{{end}}
+    {{with .err}}<p class="form-err" role="alert">{{.}}</p>{{end}}
+    <p class="muted">本区只配置审核与巡查。AI 发现问题后，封禁必须由管理员逐条确认。{{if .admin.HasPerm "reports"}}<a href="/admin/reports#ai-review">查看待复核内容</a>{{end}}</p>
+    <label class="check-row"><input type="checkbox" name="ai_enabled" value="1" {{if eq .s.ai_enabled "1"}}checked{{end}}> 启用 AI 审核功能</label>
+    <div class="grid2">
+      <label>接口地址<input type="text" name="ai_base" value="{{.s.ai_base}}" placeholder="https://api.deepseek.com"></label>
+      <label>模型名<input type="text" name="ai_model" value="{{.s.ai_model}}" placeholder="deepseek-flash"></label>
+    </div>
+    <p class="muted">填写接口基础地址，不带 /chat/completions。启用审核或更换连接参数时会检查连接。</p>
+    <label>API Key<input type="password" name="ai_key" value="" placeholder="{{if .aiKeySet}}已设置，留空保持不变{{else}}未设置{{end}}" autocomplete="new-password"></label>
+    <label class="check-row"><input type="checkbox" name="ai_key_clear" value="1"> 清除已保存的 AI API Key（停用 AI 时勾选）</label>
+    <label class="check-row"><input type="checkbox" name="ai_autopatrol" value="1" {{if eq .s.ai_autopatrol "1"}}checked{{end}}> 开启 AI 智能体自动巡查（每10分钟一次，对未审过的帖子和评论执行保留/隐藏/删除并留痕）</label>
+    <label class="check-row"><input type="checkbox" name="ai_precheck" value="1" {{if eq .s.ai_precheck "1"}}checked{{end}}> 发帖与评论自动审核（违规阻止发布并提示用户修改）</label>
+    <label class="check-row"><input type="checkbox" name="ai_vision" value="1" {{if eq .s.ai_vision "1"}}checked{{end}}> 启用图片审核（需多模态模型，如 gpt-4o / qwen-vl；发帖与巡查时自动识别图片违规内容）</label>
+    <label class="check-row"><input type="checkbox" name="ai_auto_delete" value="1" {{if eq .s.ai_auto_delete "1"}}checked{{end}}> 允许 AI 直接删除严重违规内容（默认关闭：AI 判定删除时降级为隐藏，由人工确认删除，防误判丢数据）</label>
+    <label class="check-row"><input type="radio" name="ai_precheck_fail" value="closed" {{if ne .s.ai_precheck_fail "open"}}checked{{end}}> 审核服务异常时阻止发布（推荐，默认）：提示用户稍后重试</label>
+    <label class="check-row"><input type="radio" name="ai_precheck_fail" value="open" {{if eq .s.ai_precheck_fail "open"}}checked{{end}}> 审核服务异常时放行：仅记录日志，不阻断发布</label>
+    <button class="btn btn-primary" type="submit">保存审核与巡查设置</button>
+  </div>
 </form>
 {{end}}

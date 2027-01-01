@@ -197,7 +197,7 @@ func APIComment(w http.ResponseWriter, r *http.Request) {
 	postID := formInt64(r, "post_id")
 	parentID := formInt64(r, "parent_id")
 	content := plugin.ApplyFilterStr("filter.content", util.StripHTML(r.FormValue("content")))
-	cid, errMsg := addComment(postID, parentID, util.StripHTML(r.FormValue("nickname")), content, util.FingerprintOf(r), CurrentUser(r))
+	cid, errMsg := addComment(postID, parentID, util.StripHTML(r.FormValue("nickname")), content, util.ClientIP(r), fp, CurrentUser(r))
 	if errMsg != "" {
 		fail(w, 400, errMsg)
 		return
@@ -298,6 +298,7 @@ func APICreatePost(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else if bad {
+			ai.QueueReview("API 发帖预审", 0, content, reason, util.ClientIP(r), util.FingerprintOf(r))
 			fail(w, 422, "内容未通过自动审核："+reason)
 			return
 		}
