@@ -438,6 +438,7 @@
 {{with .account}}
 <section class="card account-card" id="account-bind" aria-labelledby="account-bind-title">
   <h3 id="account-bind-title">账号与绑定</h3>
+  {{with $.bindError}}<p class="form-err" role="alert">{{.}}</p>{{end}}
   <div class="account-row">
     <span class="account-label">邮箱</span>
     <span class="account-value">

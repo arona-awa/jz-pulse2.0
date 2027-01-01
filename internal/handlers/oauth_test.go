@@ -691,7 +691,8 @@ func TestOAuthPickLoginURL(t *testing.T) {
 
 func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 	setupOAuthTest(t)
-	var mode int32 // 0=正常, 1=qrcode 缺失, 2=qrcode 非法
+	var hits int32
+	var mode int32 // 0=正常, 1=qrcode 缺失, 2=qrcode 非法, 3=通道未配置
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		typ := r.URL.Query().Get("type")
 		qr := "https://example.com/" + typ + "/qr"
@@ -700,6 +701,10 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 			qr = ""
 		case 2:
 			qr = "javascript:alert(1)"
+		case 3:
+			atomic.AddInt32(&hits, 1)
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": -1, "msg": "当前登录方式未配置密钥"})
+			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"code": 0, "msg": "ok", "type": typ,
@@ -720,7 +725,7 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 	)
 
 	loginLoc := func(providerType, ua string) string {
-		req := httptest.NewRequest(http.MethodGet, "/oauth/login?type="+providerType+"&next=/", nil)
+		req := httptest.NewRequest(http.MethodGet, "/oauth/login?type="+providerType+"&next=/compose", nil)
 		req.Header.Set("User-Agent", ua)
 		w := httptest.NewRecorder()
 		OAuthLogin(w, req)
@@ -784,7 +789,16 @@ func TestOAuthLoginAndBindUseQRCodeOnDesktopWX(t *testing.T) {
 			t.Errorf("%s: /oauth/bind Location = %q, want %q", c.name, got, c.want)
 		}
 	}
+	atomic.StoreInt32(&mode, 3)
+	login, _ := url.Parse(loginLoc("wx", desktopUA))
+	bind, _ := url.Parse(bindLoc("wx", desktopUA))
+	if login.Path != "/login" || login.Query().Get("next") != "/compose" || !strings.Contains(login.Query().Get("err"), "微信授权服务暂不可用") || bind.Fragment != "account-bind" || !strings.Contains(bind.Query().Get("bind_err"), "本次未绑定") || atomic.LoadInt32(&hits) != 2 {
+		t.Fatalf("通道未配置时每次只请求一次，并在原入口提示：%v %v hits=%d", login, bind, hits)
+	}
 	atomic.StoreInt32(&mode, 0)
+	if got := bindLoc("wx", desktopUA); got != "https://example.com/wx/qr" {
+		t.Fatal("通道恢复后应立即可用")
+	}
 }
 
 func TestOAuthLoginRetriesTransientProviderFailures(t *testing.T) {

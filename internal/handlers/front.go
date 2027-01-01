@@ -1160,6 +1160,7 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 		"card":       models.GetCard(uid),
 		"self":       isSelf, "admin": a != nil,
 		"account":        account,
+		"bindError":      r.URL.Query().Get("bind_err"),
 		"accountNotice":  profileNotice(r.URL.Query().Get("ok")),
 		"following":      !isSelf && isFollowing(userIDOf(self), uid),
 		"followers":      followerCount(uid),

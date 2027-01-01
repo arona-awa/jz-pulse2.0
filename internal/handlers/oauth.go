@@ -381,6 +381,27 @@ func oauthCall(r *http.Request, base, act string, params url.Values) (map[string
 	return m, nil
 }
 
+// 仅识别明确的通道配置错误，不向用户或日志转发第三方原始消息。
+func oauthChannelUnconfigured(resp map[string]any) bool {
+	return oauthMapInt(resp, "code") == -1 && strings.TrimSpace(oauthMapStr(resp, "msg")) == "当前登录方式未配置密钥"
+}
+
+func oauthAddressFailure(resp map[string]any, provider string, binding bool) string {
+	name := oauthProviderName(provider)
+	if oauthChannelUnconfigured(resp) {
+		util.Log("warn", "聚合登录通道未配置密钥(%s), bind=%t", provider, binding)
+		if binding {
+			return name + "授权服务暂不可用，本次未绑定。请在服务恢复后重试。"
+		}
+		return name + "授权服务暂不可用，请先用用户名和密码登录。"
+	}
+	util.Log("warn", "聚合登录地址异常(%s), bind=%t, code=%d", provider, binding, oauthMapInt(resp, "code"))
+	if binding {
+		return "暂时无法获取" + name + "授权地址，本次未绑定，请稍后重试。"
+	}
+	return "暂时无法获取" + name + "登录地址，请稍后重试或使用账号密码登录。"
+}
+
 // oauthCallLogin 获取登录/绑定地址。聚合平台的 QQ 上游响应较慢且偶发返回
 // code!=0，这里在失败或超时时做有限重试，避免用户一次点击就落到失败页。
 func oauthCallLogin(r *http.Request, base string, params url.Values) (map[string]any, error) {
@@ -388,7 +409,7 @@ func oauthCallLogin(r *http.Request, base string, params url.Values) (map[string
 	var lastErr error
 	for attempt := 1; attempt <= oauthLoginAttempts; attempt++ {
 		resp, err := oauthCall(r, base, "login", params)
-		if err == nil && oauthMapInt(resp, "code") == 0 {
+		if err == nil && (oauthMapInt(resp, "code") == 0 || oauthChannelUnconfigured(resp)) {
 			return resp, nil
 		}
 		lastResp, lastErr = resp, err
@@ -495,15 +516,18 @@ func OAuthLogin(w http.ResponseWriter, r *http.Request) {
 	loginURL := oauthPickLoginURL(r, provider, resp)
 	if oauthMapInt(resp, "code") != 0 || !validOAuthRedirectURL(loginURL) {
 		clearOAuthCookie(w, r, oauthStateCookie)
-		util.Log("warn", "聚合登录返回异常(%s): code=%d", provider, oauthMapInt(resp, "code"))
-		oauthLoginErr(w, r, "获取登录地址失败，请稍后再试")
+		oauthLoginErr(w, r, oauthAddressFailure(resp, provider, false))
 		return
 	}
 	http.Redirect(w, r, loginURL, http.StatusFound)
 }
 
 func oauthLoginErr(w http.ResponseWriter, r *http.Request, msg string) {
-	http.Redirect(w, r, "/login?err="+url.QueryEscape(msg), http.StatusFound)
+	q := url.Values{"err": {msg}}
+	if next := safeNextPath(r.URL.Query().Get("next")); next != "/" {
+		q.Set("next", next)
+	}
+	http.Redirect(w, r, "/login?"+q.Encode(), http.StatusFound)
 }
 
 // OAuthBind GET /oauth/bind?type=qq|wx
@@ -517,7 +541,7 @@ func OAuthBind(w http.ResponseWriter, r *http.Request) {
 	}
 	uidStr := strconv.FormatInt(u.ID, 10)
 	backErr := func(msg string) {
-		http.Redirect(w, r, "/u/"+uidStr+"?err="+url.QueryEscape(msg)+"#account-bind", http.StatusFound)
+		http.Redirect(w, r, "/u/"+uidStr+"?bind_err="+url.QueryEscape(msg)+"#account-bind", http.StatusFound)
 	}
 	provider := strings.TrimSpace(r.URL.Query().Get("type"))
 	if !validOAuthProvider(provider) {
@@ -563,8 +587,7 @@ func OAuthBind(w http.ResponseWriter, r *http.Request) {
 	loginURL := oauthPickLoginURL(r, provider, resp)
 	if oauthMapInt(resp, "code") != 0 || !validOAuthRedirectURL(loginURL) {
 		clearOAuthCookie(w, r, oauthStateCookie)
-		util.Log("warn", "聚合绑定返回异常(%s): code=%d", provider, oauthMapInt(resp, "code"))
-		backErr("获取授权地址失败，请稍后再试")
+		backErr(oauthAddressFailure(resp, provider, true))
 		return
 	}
 	http.Redirect(w, r, loginURL, http.StatusFound)
