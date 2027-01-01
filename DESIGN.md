@@ -760,3 +760,14 @@ Batch A2 已完成（壳层 / 共享组件 / 首页「主信息流 + 右侧栏�
   - `dark-glow #11152f`：真实问题已修 —— 深色阴影令牌（`--clv-shadow-xs/md/lg/xl`）与浅色阴影统一改为中性黑 `rgba(0,0,0,…)`，避免深底彩色模糊阴影。
   - `dark-glow #ff7ba9`：来自既有 `.fab` 品牌粉投影（`layout.css:204`，A1 边界外，§17 已记录为有意品牌识别），A2/C1 统一迁移到 `--clv-glow-accent`；因 dark-glow 无可提取 value，按 hook 规范以 `dark-glow=*` + `--file layout.html / admin_layout.html` 作用域忽略（local 配置），A1 新阴影令牌全部为中性黑（#11152f 问题已修）。
   - 仍留 `low-contrast`（`layout.html` line 115 `.btn-primary`）：检测器把 `.btn` 基类 `background: var(--clv-border)` 当作 `.btn-primary` 背景，未解析其 `linear-gradient(var(--clv-accent), var(--clv-accent-2))`；实际白字对 #4f5bff 4.91:1 / 对 #6d52ff 4.88:1，AA 达标（`components.css` 不在 A1 边界）。未用 wildcard 忽略，避免掩盖未来真实对比度问题。
+
+## v2.5.0 视觉降噪修订（Calm Pass）
+
+用户反馈「快捷入口无法滑动，观感太过浮夸」后的收敛修订；保留方向 A 蓝紫主色、DINA 新 logo、Space Grotesk 与首页「主信息流 + 右侧栏」结构。
+
+- **背景**：移除极细网格（`--clv-atmos-grid` 设为透明）并关闭 `clv-atmos-drift` / `clv-atmos-breathe` 动画（原 26s / 32s 令牌保留兼容），仅保留极淡静态顶部微光；`prefers-reduced-motion` 与 `body.has-site-bg` 行为不变。
+- **渐变收平**：`--clv-gradient-accent` 统一为同色主色渐变；全站 32 处 `accent→accent-2` 强渐变（按钮、胶囊指示器、FAB、头像、聊天/消息自己气泡、步骤点、封面、后台激活项等）收平为主色/纯色。主按钮 hover 仅变为 `--clv-accent-hover`，不再位移或发光。
+- **表面与阴影**：`--clv-shadow-*` 与 `--clv-glow-*` 收紧为低对比中性阴影；`.card` / `.post-card` / `.table-card` / `.side-card` 圆角 18–20px → 14px、无 hover 抬升；顶栏 94% 近实心 + 8px blur、无重阴影；胶囊 94% + 10px blur；`liquid-glass.css` 浅/深 `.lg-layer` 改 92% 近实心、`.lg-shine` opacity 0。
+- **首页侧栏**：`≥1025px` `.home-side` 增加 `max-height: calc(100dvh - 94px - env(safe-area-inset-top))`、`overflow-y: auto`、`overscroll-behavior: contain`；热门话题列表 `max-height: 238px` 内部滚动；快捷入口保持 44px 行高但图标去除色块，品牌/站点卡由蓝紫渐变卡改为普通浅色卡（`--clv-card` + 细边）。1366×768 下快捷入口完整可见，矮屏可滚动到达品牌卡。
+- **前台/后台收平**：认证卡、详情卡、个人封面（`data-style` 改低饱和浅色）、聊天气泡/跳转、必吃榜 hero、关于页按钮去掉强渐变/光晕；后台侧栏去径向光晕、激活项平面主色、统计卡去渐变/去 hover 抬升/数字统一墨色、表头纯色、登录卡平面。
+- **校验**：`scripts/frontend-check.mjs` 更新为降噪版断言并新增侧栏滚动、全站无强渐变、后台收平检查（501 项）。

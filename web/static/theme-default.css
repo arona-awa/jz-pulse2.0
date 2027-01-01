@@ -66,7 +66,7 @@
   /* 形态与字体 */
   --clv-radius: 16px;
   --clv-radius-sm: 10px;
-  --clv-shadow: 0 2px 14px rgba(24, 34, 100, .07);
+  --clv-shadow: 0 1px 3px rgba(16, 24, 40, .06);
   --clv-font: "Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif;
   --clv-font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif;
 }

@@ -65,21 +65,21 @@ html[data-clv-theme="dark"] {
   --clv-info: #7dd3fc;
   --clv-info-soft: rgba(125, 211, 252, .14);
   --clv-info-text: #7dd3fc;
-  --clv-shadow: 0 2px 16px rgba(0, 0, 0, .45);
-  --clv-shadow-xs: 0 1px 6px rgba(0, 0, 0, .4);
-  --clv-shadow-md: 0 10px 28px rgba(0, 0, 0, .42);
-  --clv-shadow-lg: 0 20px 50px rgba(0, 0, 0, .52);
-  --clv-shadow-xl: 0 28px 70px rgba(0, 0, 0, .58);
-  --clv-shadow-card: 0 6px 24px rgba(0, 0, 0, .32);
-  --clv-shadow-float: 0 18px 48px rgba(0, 0, 0, .46);
-  --clv-shadow-pop: 0 28px 72px rgba(0, 0, 0, .58);
-  --clv-glow-accent: 0 10px 32px rgba(124, 138, 255, .3);
-  --clv-glow-accent-strong: 0 16px 48px rgba(124, 138, 255, .44);
-  --clv-glow-coral: 0 10px 28px rgba(255, 142, 142, .24);
-  --clv-atmos-glow-1: rgba(79, 91, 255, .24);
-  --clv-atmos-glow-2: rgba(124, 138, 255, .16);
-  --clv-atmos-glow-3: rgba(161, 140, 255, .12);
-  --clv-atmos-grid: rgba(182, 192, 255, .055);
+  --clv-shadow: 0 1px 4px rgba(0, 0, 0, .30);
+  --clv-shadow-xs: 0 1px 2px rgba(0, 0, 0, .25);
+  --clv-shadow-md: 0 4px 12px rgba(0, 0, 0, .30);
+  --clv-shadow-lg: 0 8px 20px rgba(0, 0, 0, .36);
+  --clv-shadow-xl: 0 12px 28px rgba(0, 0, 0, .42);
+  --clv-shadow-card: 0 1px 3px rgba(0, 0, 0, .22);
+  --clv-shadow-float: 0 4px 16px rgba(0, 0, 0, .32);
+  --clv-shadow-pop: 0 10px 28px rgba(0, 0, 0, .42);
+  --clv-glow-accent: 0 1px 2px rgba(0, 0, 0, .24);
+  --clv-glow-accent-strong: 0 2px 8px rgba(0, 0, 0, .32);
+  --clv-glow-coral: 0 1px 2px rgba(0, 0, 0, .24);
+  --clv-atmos-glow-1: rgba(124, 138, 255, 0.025);
+  --clv-atmos-glow-2: rgba(124, 138, 255, .03);
+  --clv-atmos-glow-3: rgba(161, 140, 255, .012);
+  --clv-atmos-grid: rgba(182, 192, 255, 0);
   --clv-overlay: rgba(2, 4, 14, .62);
   --clv-overlay-soft: rgba(2, 4, 14, .34);
   --clv-overlay-strong: rgba(2, 4, 14, .7);
@@ -137,21 +137,21 @@ html[data-clv-theme="dark"] {
     --clv-info: #7dd3fc;
     --clv-info-soft: rgba(125, 211, 252, .14);
     --clv-info-text: #7dd3fc;
-    --clv-shadow: 0 2px 16px rgba(0, 0, 0, .45);
-    --clv-shadow-xs: 0 1px 6px rgba(0, 0, 0, .4);
-    --clv-shadow-md: 0 10px 28px rgba(0, 0, 0, .42);
-    --clv-shadow-lg: 0 20px 50px rgba(0, 0, 0, .52);
-    --clv-shadow-xl: 0 28px 70px rgba(0, 0, 0, .58);
-    --clv-shadow-card: 0 6px 24px rgba(0, 0, 0, .32);
-    --clv-shadow-float: 0 18px 48px rgba(0, 0, 0, .46);
-    --clv-shadow-pop: 0 28px 72px rgba(0, 0, 0, .58);
-    --clv-glow-accent: 0 10px 32px rgba(124, 138, 255, .3);
-    --clv-glow-accent-strong: 0 16px 48px rgba(124, 138, 255, .44);
-    --clv-glow-coral: 0 10px 28px rgba(255, 142, 142, .24);
-    --clv-atmos-glow-1: rgba(79, 91, 255, .24);
-    --clv-atmos-glow-2: rgba(124, 138, 255, .16);
-    --clv-atmos-glow-3: rgba(161, 140, 255, .12);
-    --clv-atmos-grid: rgba(182, 192, 255, .055);
+    --clv-shadow: 0 1px 4px rgba(0, 0, 0, .30);
+    --clv-shadow-xs: 0 1px 2px rgba(0, 0, 0, .25);
+    --clv-shadow-md: 0 4px 12px rgba(0, 0, 0, .30);
+    --clv-shadow-lg: 0 8px 20px rgba(0, 0, 0, .36);
+    --clv-shadow-xl: 0 12px 28px rgba(0, 0, 0, .42);
+    --clv-shadow-card: 0 1px 3px rgba(0, 0, 0, .22);
+    --clv-shadow-float: 0 4px 16px rgba(0, 0, 0, .32);
+    --clv-shadow-pop: 0 10px 28px rgba(0, 0, 0, .42);
+    --clv-glow-accent: 0 1px 2px rgba(0, 0, 0, .24);
+    --clv-glow-accent-strong: 0 2px 8px rgba(0, 0, 0, .32);
+    --clv-glow-coral: 0 1px 2px rgba(0, 0, 0, .24);
+    --clv-atmos-glow-1: rgba(124, 138, 255, 0.025);
+    --clv-atmos-glow-2: rgba(124, 138, 255, .03);
+    --clv-atmos-glow-3: rgba(161, 140, 255, .012);
+    --clv-atmos-grid: rgba(182, 192, 255, 0);
     --clv-overlay: rgba(2, 4, 14, .62);
     --clv-overlay-soft: rgba(2, 4, 14, .34);
     --clv-overlay-strong: rgba(2, 4, 14, .7);
@@ -193,9 +193,9 @@ html[data-clv-theme="sakura"] {
   --clv-star-empty: #8a90a8;
   --clv-star-active: #c26a00;
   --clv-shadow: 0 2px 14px rgba(120, 40, 80, .08);
-  --clv-atmos-glow-1: rgba(201, 53, 107, .14);
-  --clv-atmos-glow-2: rgba(139, 63, 217, .1);
-  --clv-atmos-glow-3: rgba(255, 107, 107, .07);
+  --clv-atmos-glow-1: rgba(201, 53, 107, 0.049);
+  --clv-atmos-glow-2: rgba(139, 63, 217, 0.035);
+  --clv-atmos-glow-3: rgba(255, 107, 107, 0.025);
   --clv-atmos-grid: rgba(201, 53, 107, .05);
 }
 
@@ -232,9 +232,9 @@ html[data-clv-theme="mint"] {
   --clv-star-empty: #8a90a8;
   --clv-star-active: #c26a00;
   --clv-shadow: 0 2px 14px rgba(20, 90, 75, .08);
-  --clv-atmos-glow-1: rgba(11, 122, 103, .14);
-  --clv-atmos-glow-2: rgba(31, 111, 191, .1);
-  --clv-atmos-glow-3: rgba(255, 107, 107, .06);
+  --clv-atmos-glow-1: rgba(11, 122, 103, 0.049);
+  --clv-atmos-glow-2: rgba(31, 111, 191, 0.035);
+  --clv-atmos-glow-3: rgba(255, 107, 107, 0.021);
   --clv-atmos-grid: rgba(11, 122, 103, .05);
 }
 
@@ -271,9 +271,9 @@ html[data-clv-theme="ocean"] {
   --clv-star-empty: #8a90a8;
   --clv-star-active: #c26a00;
   --clv-shadow: 0 2px 14px rgba(40, 80, 140, .08);
-  --clv-atmos-glow-1: rgba(37, 99, 235, .14);
-  --clv-atmos-glow-2: rgba(79, 70, 229, .1);
-  --clv-atmos-glow-3: rgba(255, 107, 107, .06);
+  --clv-atmos-glow-1: rgba(37, 99, 235, 0.049);
+  --clv-atmos-glow-2: rgba(79, 70, 229, 0.035);
+  --clv-atmos-glow-3: rgba(255, 107, 107, 0.021);
   --clv-atmos-grid: rgba(37, 99, 235, .05);
 }
 
@@ -310,9 +310,9 @@ html[data-clv-theme="violet"] {
   --clv-star-empty: #8a90a8;
   --clv-star-active: #c26a00;
   --clv-shadow: 0 2px 14px rgba(90, 70, 140, .08);
-  --clv-atmos-glow-1: rgba(109, 74, 255, .14);
-  --clv-atmos-glow-2: rgba(139, 63, 217, .1);
-  --clv-atmos-glow-3: rgba(255, 107, 107, .06);
+  --clv-atmos-glow-1: rgba(109, 74, 255, 0.049);
+  --clv-atmos-glow-2: rgba(139, 63, 217, 0.035);
+  --clv-atmos-glow-3: rgba(255, 107, 107, 0.021);
   --clv-atmos-grid: rgba(109, 74, 255, .05);
 }
 
@@ -349,9 +349,9 @@ html[data-clv-theme="sunset"] {
   --clv-star-empty: #8a90a8;
   --clv-star-active: #c26a00;
   --clv-shadow: 0 2px 14px rgba(140, 90, 60, .08);
-  --clv-atmos-glow-1: rgba(196, 69, 31, .12);
-  --clv-atmos-glow-2: rgba(184, 47, 104, .1);
-  --clv-atmos-glow-3: rgba(255, 138, 91, .08);
+  --clv-atmos-glow-1: rgba(196, 69, 31, 0.042);
+  --clv-atmos-glow-2: rgba(184, 47, 104, 0.035);
+  --clv-atmos-glow-3: rgba(255, 138, 91, 0.028);
   --clv-atmos-grid: rgba(196, 69, 31, .05);
 }
 

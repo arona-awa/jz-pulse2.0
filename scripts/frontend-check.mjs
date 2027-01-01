@@ -669,11 +669,11 @@ check(
     /--clv-atmos-grid-size/.test(a1BaseCss),
 );
 check(
-  '氛围漂移动画使用 ambient 令牌（26s / 32s）且只动 transform / opacity',
-  /animation:\s*clv-atmos-drift\s+var\(--clv-motion-ambient\)/.test(a1BaseCss) &&
-    /animation:\s*clv-atmos-breathe\s+var\(--clv-motion-ambient-slow\)/.test(a1BaseCss) &&
-    /@keyframes\s+clv-atmos-drift\s*\{[^}]*transform:/.test(a1BaseCss) &&
-    /@keyframes\s+clv-atmos-breathe\s*\{[^}]*opacity:/.test(a1BaseCss) &&
+  '降噪版关闭氛围漂移动画（静态低对比微光；26s/32s 令牌保留兼容）',
+  /body::before\s*\{[^}]*animation:\s*none/.test(a1BaseCss) &&
+    /body::after\s*\{[^}]*animation:\s*none/.test(a1BaseCss) &&
+    !/@keyframes\s+clv-atmos-drift/.test(a1BaseCss) &&
+    !/@keyframes\s+clv-atmos-breathe/.test(a1BaseCss) &&
     tokens.get('--clv-duration-ambient') === '26s' &&
     tokens.get('--clv-duration-ambient-slow') === '32s',
 );
@@ -2136,9 +2136,9 @@ const b6AmbientDurations = b6AmbientAnims.map((a) => {
   return b6DurationMs('--clv-duration-ambient');
 });
 check(
-  '环境氛围动画仅 body::before/::after，时长 20–32s 且使用 ambient 令牌',
-  b6AmbientAnims.length === 2 && b6AmbientBad.length === 0 && b6AmbientDurations.every((ms) => Number.isFinite(ms) && ms >= 20000 && ms <= 32000),
-  b6AmbientBad.length ? `非法选择器: ${b6AmbientBad.map((a) => a.selector).join(' | ')}` : b6AmbientDurations.map((ms) => `${ms}ms`).join(' / ') || '未找到',
+  '降噪版无环境长时动画（ambient 动画数量为 0）',
+  b6AmbientAnims.length === 0,
+  b6AmbientAnims.length ? `仍有 ${b6AmbientAnims.length} 处` : '0 处',
 );
 const b6LongAnimations = allLayerRules.flatMap((r) =>
   [...r.decls.matchAll(/animation\s*:\s*([^;]+)/g)]
@@ -2381,11 +2381,12 @@ check(
     /\.brand-mark\s*\{[^}]*padding:\s*3px;[^}]*background:\s*#fff/.test(a2LayoutCss),
 );
 check(
-  '顶栏 sticky 半透明玻璃（blur/saturate + 细底边 + 轻阴影）',
+  '顶栏 sticky 近实心浅色条（轻微 blur 8px + 细底边 + 无重阴影）',
   hasDecl('.topbar', /position:\s*sticky/, { layer: 'layout' }) &&
-    /\.topbar\s*\{[^}]*backdrop-filter:\s*blur\(18px\)\s*saturate\(1\.45\)/.test(a2LayoutCss) &&
-    /\.topbar\s*\{[^}]*border-bottom:\s*1px solid/.test(a2LayoutCss) &&
-    /\.topbar\s*\{[^}]*color-mix\(in srgb,\s*var\(--clv-card\)\s*74%/.test(a2LayoutCss),
+    /\.topbar\s*\{[^}]*backdrop-filter:\s*blur\(8px\)/.test(a2LayoutCss) &&
+    /\.topbar\s*\{[^}]*border-bottom:\s*1px solid var\(--clv-border\)/.test(a2LayoutCss) &&
+    /\.topbar\s*\{[^}]*box-shadow:\s*none/.test(a2LayoutCss) &&
+    /\.topbar\s*\{[^}]*color-mix\(in srgb,\s*var\(--clv-card\)\s*94%/.test(a2LayoutCss),
 );
 check(
   '移动端顶栏两行重排（首行品牌+入口 / 次行全宽搜索）且保留登录/注册/私信入口',
@@ -2410,20 +2411,21 @@ check(
     /\.nav-badge\s*\{[^}]*color:\s*var\(--clv-on-accent\)/.test(a2LayoutCss),
 );
 check(
-  '公告 / App 推荐条 / 页脚新表面，公告关闭按钮 44px',
-  /\.notice-bar\s*\{[^}]*border-radius:\s*18px/.test(a2LayoutCss) &&
+  '公告 / App 推荐条 / 页脚平面化，公告关闭按钮 44px',
+  /\.notice-bar\s*\{[^}]*background:\s*var\(--clv-card\);[^}]*border-radius:\s*14px;[^}]*box-shadow:\s*none/.test(a2LayoutCss) &&
     /\.notice-close\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px/.test(a2LayoutCss) &&
-    /\.app-recommend\s*\{[^}]*border-radius:\s*18px/.test(a2LayoutCss) &&
+    /\.app-recommend\s*\{[^}]*border-radius:\s*18px;[^}]*background:\s*var\(--clv-card\);[^}]*box-shadow:\s*none/.test(a2LayoutCss) &&
     /\.site-footer\s*\{[^}]*max-width:\s*1100px/.test(a2LayoutCss) &&
     layoutHtml.includes('class="notice-icon"') &&
     layoutHtml.includes('class="site-footer-inner"'),
 );
 check(
-  '胶囊导航新玻璃悬浮 + 渐变激活药丸；FAB 钴蓝渐变光晕 + 按压反馈',
-  /\.capsule-nav\s*\{[^}]*backdrop-filter:\s*blur\(20px\)\s*saturate\(1\.6\)/.test(a2LayoutCss) &&
-    /\.capsule-indicator\s*\{[^}]*linear-gradient\(135deg,\s*var\(--clv-accent\),\s*var\(--clv-accent-2\)\)/.test(a2LayoutCss) &&
-    /\.fab\s*\{[^}]*var\(--clv-glow-accent\)/.test(a2LayoutCss) &&
-    /\.fab:active\s*\{[^}]*transform:\s*scale\(\.94\)/.test(a2LayoutCss) &&
+  '胶囊导航近实心悬浮 + 扁平激活药丸；FAB 扁平主色 + 按压反馈（无发光/强渐变）',
+  /\.capsule-nav\s*\{[^}]*backdrop-filter:\s*blur\(10px\)/.test(a2LayoutCss) &&
+    /\.capsule-nav\s*\{[^}]*background:\s*color-mix\(in srgb,\s*var\(--clv-card\)\s*94%/.test(a2LayoutCss) &&
+    /\.capsule-indicator\s*\{[^}]*background-color:\s*var\(--clv-accent\);[^}]*background-image:\s*none/.test(a2LayoutCss) &&
+    /\.fab\s*\{[^}]*background-color:\s*var\(--clv-accent\);[^}]*background-image:\s*none/.test(a2LayoutCss) &&
+    /\.fab:active\s*\{[^}]*transform:\s*scale\(\.96\)/.test(a2LayoutCss) &&
     !/#ff7ba9|255,\s*123,\s*169/i.test(a2LayoutCss),
 );
 check(
@@ -2444,12 +2446,13 @@ check(
     !layoutHtml.includes('#ff7ba9'),
 );
 check(
-  '共享按钮体系新圆角/渐变/soft/icon，主按钮 hover 保持 AA',
+  '共享按钮体系平面主色/soft/icon，主按钮 hover 仅变深（无渐变/发光/位移）',
   /\.btn\s*\{[^}]*min-height:\s*42px;[^}]*border-radius:\s*12px/.test(a2ComponentsCss) &&
-    /\.btn-primary\s*\{[^}]*linear-gradient\(135deg,\s*var\(--clv-accent\),\s*var\(--clv-accent-2\)\)/.test(a2ComponentsCss) &&
+    /\.btn-primary\s*\{[^}]*background-color:\s*var\(--clv-accent\);[^}]*background-image:\s*none;/.test(a2ComponentsCss) &&
     /\.btn-soft\s*\{[^}]*var\(--clv-accent-soft\)/.test(a2ComponentsCss) &&
     /\.icon-btn\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px/.test(a2ComponentsCss) &&
-    /\.btn-primary:hover\s*\{[^}]*filter:\s*brightness\(1\.04\)/.test(a2ComponentsCss) &&
+    /\.btn-primary:hover\s*\{[^}]*filter:\s*none;[^}]*background-color:\s*var\(--clv-accent-hover\)/.test(a2ComponentsCss) &&
+    /\.btn:hover\s*\{[^}]*transform:\s*none/.test(a2ComponentsCss) &&
     !/\.btn-primary::after/.test(a2ComponentsCss),
 );
 check(
@@ -2461,34 +2464,36 @@ check(
     /\.drop-zone\s*\{[^}]*border-radius:\s*18px/.test(a2ComponentsCss),
 );
 check(
-  '卡片/弹窗/浮层/表格/分页/偏好/标签统一 14–20 圆角与新表面',
-  /\.card\s*\{[^}]*border-radius:\s*18px;[^}]*box-shadow:\s*var\(--clv-shadow-card\)/.test(a2ComponentsCss) &&
+  '卡片/弹窗/浮层/表格/分页/偏好统一 12–20 圆角，主卡片 14px 平面化',
+  /\.card\s*\{[^}]*border-radius:\s*14px;[^}]*box-shadow:\s*var\(--clv-shadow-card\)/.test(a2ComponentsCss) &&
     /\.modal-box\s*\{[^}]*border-radius:\s*20px/.test(a2ComponentsCss) &&
     /\.avatar-dialog\s*\{[^}]*border-radius:\s*20px/.test(a2ComponentsCss) &&
     /\.toast\s*\{[^}]*border-radius:\s*14px/.test(a2ComponentsCss) &&
-    /\.table-card\s*\{[^}]*border-radius:\s*18px/.test(a2ComponentsCss) &&
+    /\.table-card\s*\{[^}]*border-radius:\s*14px/.test(a2ComponentsCss) &&
     /\.progress\s*\{[^}]*border-radius:\s*999px/.test(a2ComponentsCss) &&
     /\.pager a\s*\{[^}]*border-radius:\s*999px/.test(a2ComponentsCss) &&
     /\.prefs-options button\s*\{[^}]*border-radius:\s*12px/.test(a2ComponentsCss),
 );
 check(
-  '信息流卡片：18px 圆角/15.5px·1.7 正文/蓝紫 soft 话题/珊瑚已赞与已投币/蓝 soft 评论预览',
-  /\.post-card\s*\{[^}]*border-radius:\s*18px/.test(a2ComponentsCss) &&
+  '信息流卡片：14px 圆角/15.5px·1.7 正文/蓝 soft 话题/珊瑚已赞与已投币/中性评论预览，hover 不抬升',
+  /\.post-card\s*\{[^}]*border-radius:\s*14px/.test(a2ComponentsCss) &&
     /\.post-card \.content\s*\{[^}]*font-size:\s*15\.5px;[^}]*line-height:\s*1\.7/.test(a2ComponentsCss) &&
     /\.post-card \.chip\s*\{[\s\S]*?background:\s*var\(--clv-accent-soft\) !important;[\s\S]*?color:\s*var\(--clv-accent-text\) !important;/.test(a2ComponentsCss) &&
     /\.post-card \.act\.liked\s*\{[^}]*var\(--clv-coral-text\)/.test(a2ComponentsCss) &&
     /\.post-card \.act\.coin-btn\.is-tipped[\s\S]{0,200}?var\(--clv-coral-text\)/.test(a2ComponentsCss) &&
-    /\.post-card \.preview-comments\s*\{[^}]*background:\s*var\(--clv-accent-soft\)/.test(a2ComponentsCss) &&
-    /\.feed-skeleton-card\s*\{[\s\S]*?var\(--clv-accent-soft\)/.test(a2ComponentsCss) &&
-    /\.empty-state\s*\{[^}]*var\(--clv-accent-soft\)/.test(a2ComponentsCss),
+    /\.post-card \.preview-comments\s*\{[^}]*background:\s*var\(--clv-bg-alt\)/.test(a2ComponentsCss) &&
+    /\.feed-skeleton-card\s*\{[^}]*background:\s*var\(--clv-card\)/.test(a2ComponentsCss) &&
+    /\.empty-state\s*\{[^}]*background:\s*var\(--clv-card-2\)/.test(a2ComponentsCss) &&
+    /\.post-card:hover\s*\{[^}]*transform:\s*none;[^}]*box-shadow:\s*var\(--clv-shadow-card\)/.test(a2ComponentsCss),
 );
 check(
-  'liquid-glass 新浅/深玻璃色调并保持 .topbar sticky（:not(.topbar)）',
+  'liquid-glass 降噪为近实心浅/深色并关闭反光（.lg-shine opacity:0），保持 .topbar sticky',
   /\.lg-host\.lg-host\.lg-host\.lg-host\s*\{[^}]*isolation:\s*isolate/.test(a2LiquidCss) &&
     !/\.lg-host\.lg-host\.lg-host\.lg-host\s*\{[^}]*position:\s*relative/.test(a2LiquidCss) &&
     /\.lg-host\.lg-host\.lg-host\.lg-host:not\(\.topbar\)\s*\{[^}]*position:\s*relative/.test(a2LiquidCss) &&
-    /background:\s*rgba\(244,\s*246,\s*255,\s*0\.56\)/.test(a2LiquidCss) &&
-    /background:\s*rgba\(18,\s*24,\s*48,\s*0\.64\)/.test(a2LiquidCss),
+    /background:\s*rgba\(255,\s*255,\s*255,\s*0\.92\)/.test(a2LiquidCss) &&
+    /background:\s*rgba\(14,\s*19,\s*38,\s*0\.92\)/.test(a2LiquidCss) &&
+    /\.lg-host > \.lg-layer > \.lg-shine\s*\{[^}]*opacity:\s*0;/.test(a2LiquidCss),
 );
 const a2HomeBlock = frontHtml.slice(frontHtml.indexOf('{{define "pg_index"}}'), frontHtml.indexOf('{{define "pg_detail"}}'));
 check(
@@ -2529,13 +2534,19 @@ check(
     /@media\s*\(min-width:\s*1025px\)\s*\{[\s\S]*?\.home-side\s*\{[^}]*display:\s*flex[^}]*position:\s*sticky;\s*top:\s*calc\(78px \+ env\(safe-area-inset-top\)\)/.test(a2PagesCss),
 );
 check(
-  '侧栏卡片 20px 圆角 / 标题无 uppercase 小眉毛 / 快捷入口 44px / 品牌渐变卡',
-  /\.side-card\s*\{[^}]*border-radius:\s*20px/.test(a2PagesCss) &&
+  '侧栏卡片 14px 平面化 / 快捷入口 44px / 品牌卡改普通浅色卡（无渐变发光）',
+  /\.side-card\s*\{[^}]*border-radius:\s*14px;[^}]*box-shadow:\s*none/.test(a2PagesCss) &&
     !/\.side-title[^}]*text-transform:\s*uppercase/.test(a2PagesCss) &&
     !/\.side-title::(?:before|after)/.test(a2PagesCss) &&
     /\.side-link\s*\{[^}]*min-height:\s*44px/.test(a2PagesCss) &&
-    /\.side-card\.side-brand-card\s*\{[\s\S]*?linear-gradient\(135deg,\s*var\(--clv-accent\),\s*var\(--clv-accent-2\)\)/.test(a2PagesCss) &&
-    /\.side-brand-meta[\s\S]{0,400}?color:\s*inherit/.test(a2PagesCss),
+    /\.side-card\.side-brand-card\s*\{[^}]*background-color:\s*var\(--clv-card\);[^}]*background-image:\s*none;[^}]*color:\s*var\(--clv-text\)/.test(a2PagesCss) &&
+    /\.side-brand-meta[\s\S]{0,500}?color:\s*var\(--clv-muted\)/.test(a2PagesCss),
+);
+check(
+  '桌面侧栏限高独立滚动（快捷入口/品牌卡在矮屏可滚动到达），热门话题限高内滚',
+  /\.home-side\s*\{[^}]*max-height:\s*calc\(100dvh - 94px - env\(safe-area-inset-top\)\);[^}]*overflow-y:\s*auto;[^}]*overscroll-behavior:\s*contain/.test(a2PagesCss) &&
+    /\.side-topics-list\s*\{[^}]*max-height:\s*238px;[^}]*overflow-y:\s*auto/.test(a2PagesCss) &&
+    /\.home-side\s*\{[^}]*gap:\s*12px/.test(a2PagesCss),
 );
 check(
   '音乐插件避让（布局）：面板锚定胶囊/FAB 上方并预留 safe-area；手机按钮移至左下',
@@ -2574,10 +2585,10 @@ ck('浅色 accent-text / accent-soft（card 底）≥4.5', '--clv-accent-text', 
 ck('深色 accent-text / accent-soft（card 底）≥4.5', '--clv-accent-text', '--clv-accent-soft', darkAll, 4.5, '--clv-card');
 ck('浅色 text-2 / accent-soft（card 底）≥4.5', '--clv-text-2', '--clv-accent-soft', tokens, 4.5, '--clv-card');
 ck('深色 text-2 / accent-soft（card 底）≥4.5', '--clv-text-2', '--clv-accent-soft', darkAll, 4.5, '--clv-card');
-ck('浅色顶栏/胶囊玻璃（card 74%）muted ≥4.5', '--clv-muted', 'rgba(255,255,255,0.74)', tokens, 4.5, '--clv-bg');
-ck('深色顶栏/胶囊玻璃（card 74%）muted ≥4.5', '--clv-muted', 'rgba(18,24,48,0.74)', darkAll, 4.5, '--clv-bg');
-ck('浅色 liquid-glass（雾白 56%）muted ≥4.5', '--clv-muted', 'rgba(244,246,255,0.56)', tokens, 4.5, '--clv-bg');
-ck('深色 liquid-glass（墨蓝 64%）muted ≥4.5', '--clv-muted', 'rgba(18,24,48,0.64)', darkAll, 4.5, '--clv-bg');
+ck('浅色顶栏/胶囊近实心（card 94%）muted ≥4.5', '--clv-muted', 'rgba(255,255,255,0.94)', tokens, 4.5, '--clv-bg');
+ck('深色顶栏/胶囊近实心（card 94%）muted ≥4.5', '--clv-muted', 'rgba(18,24,48,0.94)', darkAll, 4.5, '--clv-bg');
+ck('浅色 liquid-glass 近实心（白 92%）muted ≥4.5', '--clv-muted', 'rgba(255,255,255,0.92)', tokens, 4.5, '--clv-bg');
+ck('深色 liquid-glass 近实心（墨蓝 92%）muted ≥4.5', '--clv-muted', 'rgba(14,19,38,0.92)', darkAll, 4.5, '--clv-bg');
 ck('浅色 danger-text / card（危险按钮）≥4.5', '--clv-danger-text', '--clv-card', tokens, 4.5, '--clv-card');
 ck('深色 danger-text / card（危险按钮）≥4.5', '--clv-danger-text', '--clv-card', darkAll, 4.5, '--clv-card');
 const a2HoverReduced = [
@@ -2716,6 +2727,34 @@ check(
     designMd.includes('v2.5.0 标志资产') &&
     designMd.includes('logo-dina.png') &&
     designMd.includes('新版 DINA 标志'),
+);
+
+// -------------------------------------------------------------------
+// 14. v2.5.0 视觉降噪修订（calm pass）
+// -------------------------------------------------------------------
+section('v2.5.0 视觉降噪修订');
+const calmCssAll = ['web/static/css/tokens.css', 'web/static/css/themes.css', 'web/static/css/base.css',
+  'web/static/css/layout.css', 'web/static/css/components.css', 'web/static/css/pages.css',
+  'web/static/css/admin.css', 'web/static/liquid-glass.css', 'web/static/theme-default.css']
+  .map(read).join('\n');
+check(
+  '全站不再使用 accent→accent-2 强渐变（32+ 处已收平为主色）',
+  !/linear-gradient\(135deg,\s*var\(--clv-accent\),\s*var\(--clv-accent-2\)\)/.test(calmCssAll) &&
+    /--clv-gradient-accent:\s*linear-gradient\(135deg,\s*var\(--clv-accent\),\s*var\(--clv-accent\)\)/.test(read('web/static/css/tokens.css')),
+);
+check(
+  '降噪阴影/发光令牌收紧（glow 不再是大范围彩色投影）',
+  /--clv-glow-accent:\s*0 1px 2px rgba\(16, 24, 40, \.06\)/.test(read('web/static/css/tokens.css')) &&
+    /--clv-shadow-card:\s*0 1px 2px rgba\(16, 24, 40, \.04\)/.test(read('web/static/css/tokens.css')) &&
+    /--clv-atmos-grid:\s*rgba\(79, 91, 255, 0\)/.test(read('web/static/css/tokens.css')) &&
+    /--clv-atmos-glow-1:\s*rgba\(79, 91, 255, \.06\)/.test(read('web/static/css/tokens.css')),
+);
+check(
+  '后台侧栏/顶栏/统计卡/表头收平（无径向光晕、无 hover 抬升、状态数字统一墨色）',
+  /\.side-nav a\.active\s*\{[^}]*background-color:\s*var\(--clv-accent\);[^}]*background-image:\s*none;[^}]*box-shadow:\s*none/.test(read('web/static/css/admin.css')) &&
+    /\.admin-top\s*\{[^}]*backdrop-filter:\s*blur\(8px\)/.test(read('web/static/css/admin.css')) &&
+    /\.admin-body \.stat--accent,[\s\S]{0,200}?background-image:\s*none/.test(read('web/static/css/admin.css')) &&
+    !/linear-gradient\(180deg, color-mix\(in srgb, var\(--clv-accent-soft\)/.test(read('web/static/css/admin.css')),
 );
 
 // -------------------------------------------------------------------
