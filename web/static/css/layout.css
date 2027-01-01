@@ -73,18 +73,14 @@
   box-shadow: none;
 }
 .topbar .topnav-guide span { display: none; }
-/* 访客登录/注册按钮在顶栏内保持紧凑（.topnav a 的 36px 下限优先于 .btn 的 42px） */
-.topnav .guest-btn { padding: 6px 10px; }
 
     @media (hover: hover) and (pointer: fine) {  .topbar .topnav-guide:hover { color: var(--clv-text); border-color: var(--clv-accent); background: var(--clv-accent-soft); }}
 
 
-/* 访客：手机显示「私信图标 + 登录头像」，平板/PC 显示登录/注册按钮 */
-.nav-msg-guest, .avatar-login-link { display: none; }
+/* 访客在所有屏幕上使用圆形登录入口。 */
+.nav-msg-guest { display: none; }
 @media (max-width: 640px) {
-  .topnav .guest-btn { display: none; }
   .topnav .nav-msg-guest { display: inline-flex; }
-  .topnav .avatar-login-link { display: inline-flex; }
 }
 @media (min-width: 641px) {
   .topbar {

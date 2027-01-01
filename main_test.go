@@ -436,6 +436,9 @@ func TestAssetVersionAndIndexPrefetch(t *testing.T) {
 	}
 
 	home := get("/")
+	if strings.Count(home, `class="avatar-link avatar-login-link" href="/login"`) != 1 || strings.Contains(home, "guest-btn") {
+		t.Fatal("访客顶栏应只保留一个圆形登录入口")
+	}
 	if !strings.Contains(home, "?v="+av) {
 		t.Fatalf("首页静态资源未使用 assetVer: %q 中找不到 ?v=%s", "home", av)
 	}

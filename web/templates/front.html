@@ -268,13 +268,17 @@
 {{/* ============ 登录 ============ */}}
 {{define "pg_login"}}
 <h1 class="sr-only">登录</h1>
-<form class="auth card" method="post" action="/login">
-  <h2>{{.T.Do "登录" "Log in"}}</h2>
+<form class="auth card auth-entry" method="post" action="/login">
+  <nav class="auth-switch" aria-label="账号">
+    <a href="/login?next={{urlquery .next}}" aria-current="page">{{.T.Do "登录" "Log in"}}</a>
+    <a href="/register?next={{urlquery .next}}">{{.T.Do "注册" "Sign up"}}</a>
+  </nav>
   {{template "csrf_field" .csrf}}
-  {{with .err}}<p class="form-err">{{.}}</p>{{end}}
+  {{with .err}}<p class="form-err" role="alert">{{.}}</p>{{end}}
   <input type="hidden" name="next" value="{{.next}}">
-  <label>用户名<input type="text" name="username" required maxlength="20"></label>
-  <label>密码<input type="password" name="password" required minlength="6"></label>
+  <label>用户名<input type="text" name="username" value="{{.formUsername}}" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="20"></label>
+  <a class="auth-recover" href="/forgot-password">{{.T.Do "忘记密码？" "Forgot password?"}}</a>
+  <label>密码<input type="password" name="password" autocomplete="current-password" required></label>
   <button class="btn btn-primary btn-block" type="submit">{{.T.Do "登录" "Log in"}}</button>
   {{if .oauthEnabled}}
   <div class="oauth-divider"><span>或使用第三方账号</span></div>
@@ -283,7 +287,6 @@
     <a class="btn oauth-btn oauth-wx" href="/oauth/login?type=wx&next={{urlquery .next}}">微信登录</a>
   </div>
   {{end}}
-  <p class="auth-alt"><a href="/forgot-password">{{.T.Do "忘记密码？" "Forgot password?"}}</a> · {{.T.Do "还没有账号？" "No account?"}} <a href="/register">{{.T.Do "立即注册" "Sign up"}}</a></p>
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 {{end}}
@@ -291,22 +294,26 @@
 {{/* ============ 注册 ============ */}}
 {{define "pg_register"}}
 <h1 class="sr-only">注册</h1>
-<form class="auth card" method="post" action="/register">
-  <h2>{{.T.Do "注册" "Sign up"}}</h2>
+<form class="auth card auth-entry" method="post" action="/register">
+  <nav class="auth-switch" aria-label="账号">
+    <a href="/login?next={{urlquery .next}}">{{.T.Do "登录" "Log in"}}</a>
+    <a href="/register?next={{urlquery .next}}" aria-current="page">{{.T.Do "注册" "Sign up"}}</a>
+  </nav>
   {{template "csrf_field" .csrf}}
-  {{with .err}}<p class="form-err">{{.}}</p>{{end}}
+  {{with .err}}<p class="form-err" role="alert">{{.}}</p>{{end}}
+  <input type="hidden" name="next" value="{{.next}}">
   {{if .allow}}
-  <label>用户名<input type="text" name="username" required maxlength="20" placeholder="3-20 位字母数字下划线或中文"></label>
-  <label>邮箱<input type="email" name="email" required></label>
+  <label>用户名<input type="text" name="username" value="{{.formUsername}}" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="20" minlength="3" pattern="[a-zA-Z0-9_一-龥]{3,20}" title="3–20 位字母、数字、下划线或中文" placeholder="3-20 位字母数字下划线或中文"></label>
+  <label>邮箱<input type="email" name="email" autocomplete="email" maxlength="128" value="{{.formEmail}}" required></label>
   {{if .needCode}}
   <label>邮箱验证码
     <div class="code-row">
-      <input type="text" name="code" required maxlength="6" inputmode="numeric" placeholder="6 位验证码">
+      <input type="text" name="code" autocomplete="one-time-code" pattern="[0-9]{6}" required maxlength="6" inputmode="numeric" placeholder="6 位验证码">
       <button class="btn btn-ghost" type="button" id="send-code" data-email="email">发送验证码</button>
     </div>
   </label>
   {{end}}
-  <label>密码<input type="password" name="password" required minlength="6"></label>
+  <label>密码<input type="password" name="password" autocomplete="new-password" required minlength="6" placeholder="至少 6 位，最多 72 字节"></label>
   <button class="btn btn-primary btn-block" type="submit">{{.T.Do "注册" "Sign up"}}</button>
   {{else}}
   <p class="empty">本站已关闭注册</p>
@@ -314,12 +321,11 @@
   {{if .oauthEnabled}}
   <div class="oauth-divider"><span>或使用第三方账号</span></div>
   <div class="oauth-buttons">
-    <a class="btn oauth-btn oauth-qq" href="/oauth/login?type=qq">使用 QQ 注册</a>
-    <a class="btn oauth-btn oauth-wx" href="/oauth/login?type=wx">使用微信注册</a>
+    <a class="btn oauth-btn oauth-qq" href="/oauth/login?type=qq&next={{urlquery .next}}">使用 QQ 注册</a>
+    <a class="btn oauth-btn oauth-wx" href="/oauth/login?type=wx&next={{urlquery .next}}">使用微信注册</a>
   </div>
   <p class="muted oauth-hint">首次使用 QQ / 微信登录后，需要设置本站用户名和密码（无需填写邮箱），之后可在个人主页绑定邮箱。</p>
   {{end}}
-  <p class="auth-alt">已有账号？<a href="/login">去登录</a></p>
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 {{end}}

@@ -757,7 +757,7 @@
 
 /* --- 触控目标：桌面（精细指针）下限 36px --- */
 .topnav a, .nav-quick a, .nav-search, .nav-search button,
-.topbar .topnav-guide, .guest-btn, .skip-link, .site-footer a, .pager a,
+.topbar .topnav-guide, .skip-link, .site-footer a, .pager a,
 .chip, .chip-toggle, .btn, .icon-btn, .mini-btn, .mini-select,
 .star-input button, .reply-btn, .chat-more, .chat-jump, .view-all, .act, .avatar-quick,
 .food-tags span, .help-back, .about-site, .about-app-download, .doc-back,
@@ -787,7 +787,7 @@
 /* --- 触控目标：触屏（pointer: coarse）一律 ≥44px --- */
 @media (pointer: coarse) {
   .topnav a, .nav-quick a, .nav-search, .nav-search button,
-  .topbar .topnav-guide, .guest-btn, .skip-link, .site-footer a, .pager a,
+  .topbar .topnav-guide, .skip-link, .site-footer a, .pager a,
   .chip, .chip-toggle, .btn, .icon-btn, .mini-btn, .mini-select,
   .star-input button, .reply-btn, .chat-more, .chat-jump, .view-all, .act, .avatar-quick,
   .food-tags span, .help-back, .about-site, .about-app-download, .doc-back,
@@ -850,3 +850,13 @@
   outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color);
   outline-offset: 2px;
 }
+
+.auth-switch { display: flex; padding: 4px; border-radius: 14px; background: var(--clv-accent-soft, rgba(100,110,220,.12)); }
+.auth-switch a { flex: 1; padding: 9px; text-align: center; border-radius: 11px; color: var(--clv-text); font-weight: 600; }
+.auth-switch a[aria-current] { background: var(--clv-card, white); color: var(--clv-accent-text); box-shadow: 0 2px 6px #17255414; }
+.auth-recover { float: right; margin-top: 0; font-size: 13px; color: var(--clv-accent-text); }
+.auth-entry input { scroll-margin-block: 96px; }
+.auth-entry .code-row input { min-width: 0; }
+.auth-entry .code-row button { white-space: nowrap; }
+.auth-entry .code-feedback { font-size: 13px; margin-top: 6px; color: var(--clv-text); }
+.auth-entry.card { margin-bottom: calc(96px + env(safe-area-inset-bottom)); }

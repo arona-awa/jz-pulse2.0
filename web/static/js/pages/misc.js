@@ -66,20 +66,38 @@
   }
 
   function initSendCode() {
+    var password = document.querySelector('.auth-entry input[autocomplete="new-password"]');
+    if (password && window.TextEncoder) {
+      password.addEventListener('input', function () {
+        password.setCustomValidity(new TextEncoder().encode(password.value).length > 72 ? '密码最多 72 字节，请缩短后重试' : '');
+      });
+    }
     var btn = document.getElementById('send-code');
     if (!btn) return;
+    var feedback = document.createElement('div');
+    feedback.className = 'code-feedback';
+    feedback.setAttribute('role', 'status');
+    btn.closest('label').after(feedback);
+    function failed(message) {
+      feedback.textContent = message;
+      btn.disabled = false;
+      btn.textContent = '发送验证码';
+    }
     btn.addEventListener('click', function () {
-      var emailInput = document.querySelector('input[name=' + btn.dataset.email + ']');
-      if (!emailInput || !emailInput.value) { CLV.toast('请先填写邮箱'); return; }
+      var emailInput = btn.form.elements.email;
+      if (!emailInput || !emailInput.reportValidity()) return;
       var fd = new FormData();
       fd.append('email', emailInput.value);
       btn.disabled = true;
+      btn.textContent = '发送中…';
+      feedback.textContent = '';
       CLV.api('/api/register-code', { method: 'POST', body: fd }).then(function (r) {
         if (!r || !r.ok) {
-          CLV.toast((r && r.msg) || '发送失败');
-          btn.disabled = false;
+          failed((r && r.msg) || '发送失败，请重试');
           return;
         }
+        feedback.textContent = '请查看收件箱或垃圾邮件，验证码 10 分钟内有效。已注册请直接登录。';
+        if (document.activeElement === btn || document.activeElement === document.body) btn.form.elements.code.focus();
         var left = 60;
         btn.textContent = left + ' 秒后重发';
         var timer = setInterval(function () {
@@ -91,7 +109,7 @@
             btn.textContent = '发送验证码';
           }
         }, 1000);
-      });
+      }).catch(function () { failed("网络异常，请重试"); });
     });
   }
 

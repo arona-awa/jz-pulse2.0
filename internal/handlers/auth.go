@@ -109,7 +109,7 @@ func LoginPage(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	Render(w, r, "layout.html", "pg_login", map[string]any{
 		"err":          r.URL.Query().Get("err"),
-		"next":         r.URL.Query().Get("next"),
+		"next":         safeNextPath(r.URL.Query().Get("next")),
 		"oauthEnabled": oauthConfigured(),
 	})
 }
@@ -118,13 +118,16 @@ func LoginPage(w http.ResponseWriter, r *http.Request) {
 func LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	ip := util.ClientIP(r)
-	username := strings.TrimSpace(r.FormValue("username"))
-	password := r.FormValue("password")
+	username := strings.TrimSpace(r.PostFormValue("username"))
+	password := r.PostFormValue("password")
+	fail := func(msg string) {
+		Render(w, r, "layout.html", "pg_login", map[string]any{"err": msg, "formUsername": username, "next": safeNextPath(r.PostFormValue("next")), "oauthEnabled": oauthConfigured()})
+	}
 	// IP + 用户名双维度限流，防在线爆破。用户名维度加入 IP，避免任意访客
 	// 用 10 次错误尝试把别人的账号全局锁死（账号锁定 DoS）。
 	if !util.RateAllow("login-ip:"+ip, 20, 10*time.Minute) ||
 		!util.RateAllow("login-user:"+strings.ToLower(username)+"|"+ip, 10, 10*time.Minute) {
-		Render(w, r, "layout.html", "pg_login", map[string]any{"err": "尝试次数过多，请 10 分钟后再试"})
+		fail("尝试次数过多，请 10 分钟后再试")
 		return
 	}
 	var id int64
@@ -136,27 +139,27 @@ func LoginSubmit(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// 账号不存在时也执行一次 bcrypt，避免响应时间泄露用户名是否存在。
 		_ = util.CheckPassword(loginDummyHash, password)
-		Render(w, r, "layout.html", "pg_login", map[string]any{"err": "用户名或密码错误"})
+		fail("用户名或密码错误")
 		return
 	}
 	if !util.CheckPassword(hash, password) {
-		Render(w, r, "layout.html", "pg_login", map[string]any{"err": "用户名或密码错误"})
+		fail("用户名或密码错误")
 		return
 	}
 	if status != 1 {
-		Render(w, r, "layout.html", "pg_login", map[string]any{"err": "账号已被禁用"})
+		fail("账号已被禁用")
 		return
 	}
 	// 应用型插件可拦截登录（filter.auth.login，如封禁名单、黑名单校验）
 	if !plugin.ApplyFilterBool("filter.auth.login", true, map[string]any{"user_id": id, "username": username}) {
-		Render(w, r, "layout.html", "pg_login", map[string]any{"err": "登录被站点插件拦截"})
+		fail("登录被站点插件拦截")
 		return
 	}
 	models.AwardDailyLogin(id)
 	setSessionCookie(w, r, "clv_user", id, util.SessionRoleUser, ver, 30*24*time.Hour)
 	rotateCSRFCookie(w, r)
 	plugin.Emit("user_login", map[string]any{"user_id": id, "username": username})
-	http.Redirect(w, r, safeNextPath(r.FormValue("next")), http.StatusSeeOther)
+	http.Redirect(w, r, safeNextPath(r.PostFormValue("next")), http.StatusSeeOther)
 }
 
 // Logout 登出
@@ -170,6 +173,7 @@ func RegisterPage(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
 	Render(w, r, "layout.html", "pg_register", map[string]any{
 		"err":          r.URL.Query().Get("err"),
+		"next":         safeNextPath(r.URL.Query().Get("next")),
 		"allow":        models.GetSetting("allow_register") == "1",
 		"needCode":     models.GetSetting("smtp_host") != "",
 		"oauthEnabled": oauthConfigured(),
@@ -178,6 +182,7 @@ func RegisterPage(w http.ResponseWriter, r *http.Request) {
 
 // RegisterSubmit 注册。配置了 SMTP 时必须校验邮箱验证码
 func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
 	if models.GetSetting("allow_register") != "1" {
 		http.Error(w, "站点已关闭注册", http.StatusForbidden)
 		return
@@ -187,12 +192,15 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "注册过于频繁，请稍后再试", http.StatusTooManyRequests)
 		return
 	}
-	username := strings.TrimSpace(r.FormValue("username"))
-	email := strings.TrimSpace(r.FormValue("email"))
-	password := r.FormValue("password")
-	code := strings.TrimSpace(r.FormValue("code"))
+	username := strings.TrimSpace(r.PostFormValue("username"))
+	email := strings.TrimSpace(r.PostFormValue("email"))
+	password := r.PostFormValue("password")
+	code := strings.TrimSpace(r.PostFormValue("code"))
 	q := func(msg string) {
-		http.Redirect(w, r, "/register?err="+urlQueryEscape(msg), http.StatusSeeOther)
+		Render(w, r, "layout.html", "pg_register", map[string]any{
+			"err": msg, "allow": true, "needCode": models.GetSetting("smtp_host") != "", "oauthEnabled": oauthConfigured(),
+			"formUsername": username, "formEmail": email, "next": safeNextPath(r.PostFormValue("next")),
+		})
 	}
 
 	if !usernameRe.MatchString(username) {
@@ -226,9 +234,9 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	// SMTP 已配置则强制校验验证码；验证通过才标记 email_verified=1。
 	emailVerified := 0
+	var vid int64
 	if models.GetSetting("smtp_host") != "" {
 		key := "vcode:" + email
-		var vid int64
 		var dbCode string
 		var exp string
 		err := database.DB.QueryRow(
@@ -258,19 +266,39 @@ func RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 新用户注册即获得 30 经验；当天登录奖励视为已领取，避免重复 +5。
-	res, err := database.DB.Exec(
+	tx, err := database.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		q("注册失败，请稍后重试")
+		return
+	}
+	defer tx.Rollback()
+	if emailVerified == 1 {
+		consumed, err := tx.Exec("DELETE FROM verifications WHERE id=? AND email=? AND code=?", vid, email, code)
+		if err != nil {
+			q("注册失败，请稍后重试")
+			return
+		}
+		if n, err := consumed.RowsAffected(); err != nil || n != 1 {
+			q("请重新获取邮箱验证码")
+			return
+		}
+	}
+	res, err := tx.Exec(
 		"INSERT INTO users(username,email,password,status,exp,exp_login_day,email_verified,created_at) VALUES(?,?,?,1,30,?,?,?)",
 		username, email, hash, models.Today(), emailVerified, models.Now())
 	if err != nil {
 		q("注册失败，请稍后重试")
 		return
 	}
-	uid, _ := res.LastInsertId()
+	uid, err := res.LastInsertId()
+	if err != nil || uid <= 0 || tx.Commit() != nil {
+		q("注册失败，请稍后重试")
+		return
+	}
 	plugin.Emit("user_registered", map[string]any{"user_id": uid, "username": username})
-	_, _ = database.DB.Exec("DELETE FROM verifications WHERE email=?", email)
 	setSessionCookie(w, r, "clv_user", uid, util.SessionRoleUser, 0, 30*24*time.Hour)
 	rotateCSRFCookie(w, r)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, safeNextPath(r.PostFormValue("next")), http.StatusSeeOther)
 }
 
 // codeValid 验证码 10 分钟有效期
