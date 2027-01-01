@@ -1,0 +1,185 @@
+/* base.css · 全局基座：reset / 排版 / 无障碍 / 焦点 / 减少动效 / 状态占位
+   加载顺序：tokens.css → themes.css → base.css → layout.css → components.css → pages.css →（admin.css，仅后台）→ liquid-glass.css → /theme.css
+   来源：原 web/static/app.css 按行号脚本化切分（映射见 DESIGN.md §2.4），随后在 Batch 2 修复对齐。 */
+
+/* ===================================================================
+   1. reset 与排版基座
+   =================================================================== */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+/* hidden 属性必须真正隐藏元素（否则 .btn 的 display 会覆盖 UA 样式） */
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  font-family: var(--clv-font);
+  color: var(--clv-text);
+  background: var(--clv-bg) var(--clv-bg-image) center / cover fixed no-repeat;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+img, video { max-width: 100%; display: block; }
+button { font-family: inherit; }
+.muted { color: var(--clv-muted); }
+.mono { font-family: var(--clv-font-mono); font-size: 12px; }
+.warn { color: var(--clv-warn-text); }
+.empty { color: var(--clv-muted); text-align: center; padding: 14px 0; }
+
+.site-bg {
+  position: fixed; inset: 0; z-index: var(--clv-z-below);
+  background: center / cover no-repeat; filter: blur(2px); opacity: .55;
+}
+
+/* 触屏按压反馈由各层 :active + 本文件末尾的统一规则提供，不再只用 tap-highlight 透明。 */
+html { -webkit-tap-highlight-color: transparent; }
+
+/* ===================================================================
+   2. 跳转主内容
+   =================================================================== */
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+  display: inline-flex; align-items: center; min-height: var(--clv-touch-target-dense);
+  padding: 8px 14px; border-radius: 0 0 10px 0;
+  background: var(--clv-accent); color: var(--clv-on-accent);
+  font-size: 14px; font-weight: 600; z-index: var(--clv-z-skip-link);
+}
+.skip-link:focus { left: 0; }
+.skip-link:focus-visible {
+  outline: var(--clv-focus-ring-width) solid var(--clv-text) !important;
+  outline-offset: var(--clv-focus-ring-offset) !important;
+}
+
+/* ===================================================================
+   3. 访客页：仅隐藏站点背景图，底色跟随主题（浅色保持纯白，深色不再被白底覆盖）
+   =================================================================== */
+body.guest-plain {
+  background-color: var(--clv-guest-bg) !important;
+  background-image: none !important;
+}
+body.guest-plain .site-bg { display: none !important; }
+
+/* ===================================================================
+   4. 键盘焦点：强制可见（!important 压过历史 outline:0/none 与插件内联样式）
+   =================================================================== */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color) !important;
+  outline-offset: var(--clv-focus-ring-offset) !important;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 1px !important; }
+
+/* 自定义控件（视觉隐藏的原生输入、滑块）用相邻/自身热区呈现焦点环 */
+.food-tags input:focus-visible + span,
+.media-item input:focus-visible + span {
+  outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color) !important;
+  outline-offset: var(--clv-focus-ring-offset) !important;
+}
+#prefs-font:focus-visible { outline-offset: 6px !important; }
+
+/* ===================================================================
+   5. 状态占位（最小 token 化，供后续 JS 使用；不做视觉换肤）
+   =================================================================== */
+.skeleton {
+  position: relative; overflow: hidden;
+  display: block; min-height: 1em; border-radius: var(--clv-radius-sm);
+  color: transparent !important; pointer-events: none; user-select: none;
+  background: var(--clv-border);
+}
+/* 骨架流光：只平移 ::after 的 transform，避免 background-position 重绘 */
+.skeleton::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--clv-card) 72%, var(--clv-border)), transparent);
+  transform: translateX(-100%);
+  animation: clv-skeleton var(--clv-duration-loop) var(--clv-ease-linear) infinite;
+}
+@keyframes clv-skeleton {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+[aria-busy="true"] { cursor: progress; }
+button[aria-busy="true"], .btn[aria-busy="true"] { pointer-events: none; }
+
+.toast-region {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: var(--clv-z-toast);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.toast {
+  max-width: 100%; padding: 10px 14px; border-radius: var(--clv-radius-sm);
+  background: var(--clv-text); color: var(--clv-bg);
+  box-shadow: var(--clv-shadow-md); font-size: 13px; line-height: 1.5;
+  pointer-events: auto;
+  transition: opacity var(--clv-motion-base), transform var(--clv-motion-base);
+}
+.toast.is-leaving, .toast.is-hiding { opacity: 0; transform: translateY(6px); }
+
+.empty-state { text-align: center; padding: 46px 20px; color: var(--clv-muted); }
+.empty-state .btn, .error-state .btn { margin-top: 10px; }
+.error-state {
+  margin: 12px 0; padding: 16px 18px; text-align: center;
+  color: var(--clv-danger-text); background: var(--clv-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--clv-danger) 30%, transparent);
+  border-radius: var(--clv-radius-sm);
+}
+
+/* 仅在 JS 确认可动且支持 IntersectionObserver（html.clv-motion）后隐藏；
+   无 JS / 不支持 IO / reduced-motion 时内容始终可见（不再依赖 noscript 才可见）。 */
+:where(html.clv-motion) .reveal {
+  opacity: 0; transform: translateY(8px);
+  transition: opacity var(--clv-motion-medium), transform var(--clv-motion-medium);
+}
+:where(html.clv-motion) .reveal.is-visible,
+:where(html.clv-motion) .reveal.is-revealed { opacity: 1; transform: none; }
+
+/* 页面进入：纯 CSS 在非 reduced 下启用；仅作用于 main 的直接子内容，避开固定定位弹层 */
+@keyframes clv-page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main.container > :not(.modal):not(.avatar-modal):not(.tip-modal):not(.scan-overlay):not([hidden]):not(script):not(style),
+  main.admin-main > :not(.modal):not(.avatar-modal):not(.tip-modal):not(.scan-overlay):not([hidden]):not(script):not(style) {
+    animation: clv-page-enter var(--clv-motion-page) backwards;
+  }
+}
+
+/* ===================================================================
+   6. 减少动态效果：关闭位移与动画（含本批新增的 hover / active / reveal / skeleton）
+   =================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .capsule-indicator { transition: none !important; }
+  .btn:active, .mini-btn:active, .icon-btn:active, .chip:active, .chip-toggle:active, .act:active, .view-all:active, .topnav a:active, .nav-msg:active, .avatar-link:active, .avatar-quick:active, .capsule-item:active, .reply-btn:active, .chat-more:active, .chat-file-btn:active, .chat-send:active, .star-input button:active, .tip-nav:active, .tip-close:active, .prefs-close:active, .notice-close:active, .media-remove:active, .chat-preview-remove:active, .btn.icon-btn:active, .side-nav a:active, .food-tags span:active, .search-item:active, .conv-item:active {
+    transform: none !important;
+  }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .skeleton, .skeleton::after { animation: none !important; }
+  .toast { transition: none !important; }
+  main.container > *, main.admin-main > * { animation: none !important; }
+  .post-card.is-entering { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .modal-mask, .modal-box, .avatar-modal, .avatar-dialog, .tip-backdrop, .tip-sheet, .scan-mask, .scan-card {
+    animation: none !important; transition: none !important;
+  }
+  .scan-card::before, .scan-card::after, .scan-bar > span, .scan-bar > span::after,
+  .dots i, .ring-fg.spin, .scan-sweep, .load-state.is-loading::before, .chat-send.is-sending svg {
+    animation: none !important;
+  }
+  .scan-bar > span.indeterminate { transform: translateX(69%) !important; }
+}
+/* hover 位移动画仅在可悬停精细指针设备生效；reduced 下同时取消（扁平条件，避免嵌套 @media） */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .post-card:hover, .food-card:hover, .fab:hover, .avatar-quick:hover,
+  .card-styles button:hover, .star-input button:hover, .tip-option:hover,
+  .about-app-download:hover,
+  .chat-send:hover, .chat-file-btn:hover {
+    transform: none !important;
+  }
+}

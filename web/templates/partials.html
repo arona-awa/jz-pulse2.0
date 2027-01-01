@@ -1,0 +1,61 @@
+{{/* ============ 共享局部模板（Batch 3） ============ */}}
+
+{{/* CSRF 隐藏域：调用方传入 csrf 字符串（.csrf / $.csrf） */}}
+{{define "csrf_field"}}<input type="hidden" name="_csrf" value="{{.}}">{{end}}
+
+{{/* 通知偏好 / 主题 / 个人背景图 / 每行帖子数 / 字体大小：pg_profile 设置弹窗与 pg_settings 共用 */}}
+{{define "prefs_controls"}}
+<div class="prefs-group">
+  <span class="prefs-label">通知偏好</span>
+  <label class="check-row"><input type="checkbox" id="pref-email-post" {{if eq .prefs.EmailNewPost 1}}checked{{end}}> 新帖邮件提醒</label>
+  <label class="check-row"><input type="checkbox" id="pref-email-comment" {{if eq .prefs.EmailComment 1}}checked{{end}}> 评论 / @提醒邮件</label>
+  <label>界面语言
+    <select id="pref-lang">
+      <option value="zh" {{if ne .prefs.Lang "en"}}selected{{end}}>中文</option>
+      <option value="en" {{if eq .prefs.Lang "en"}}selected{{end}}>{{if eq .Page "pg_profile"}}English (beta){{else}}English{{end}}</option>
+    </select>
+  </label>
+  <button class="btn btn-ghost" type="button" id="notify-enable">开启浏览器通知</button>
+  <p class="muted" id="notify-status" role="status" aria-live="polite"></p>
+</div>
+<div class="prefs-group">
+  <span class="prefs-label">主题</span>
+  <div class="prefs-options" data-group="theme" role="group" aria-label="主题">
+    <button type="button" data-value="light" aria-pressed="{{if eq .prefs.Theme "light"}}true{{else}}false{{end}}">浅色</button>
+    <button type="button" data-value="dark" aria-pressed="{{if eq .prefs.Theme "dark"}}true{{else}}false{{end}}">深色</button>
+    <button type="button" data-value="auto" aria-pressed="{{if eq .prefs.Theme "auto"}}true{{else}}false{{end}}">跟随系统</button>
+    <button type="button" data-value="sakura" aria-pressed="{{if eq .prefs.Theme "sakura"}}true{{else}}false{{end}}">樱花</button>
+    <button type="button" data-value="mint" aria-pressed="{{if eq .prefs.Theme "mint"}}true{{else}}false{{end}}">薄荷</button>
+    <button type="button" data-value="ocean" aria-pressed="{{if eq .prefs.Theme "ocean"}}true{{else}}false{{end}}">海洋</button>
+    <button type="button" data-value="violet" aria-pressed="{{if eq .prefs.Theme "violet"}}true{{else}}false{{end}}">紫罗兰</button>
+    <button type="button" data-value="sunset" aria-pressed="{{if eq .prefs.Theme "sunset"}}true{{else}}false{{end}}">暖阳</button>
+  </div>
+</div>
+<div class="prefs-group">
+  <span class="prefs-label">个人背景图</span>
+  <p class="muted">仅自己可见，不会共享给其他用户；未设置时使用站点背景。</p>
+  {{if .prefs.Bg}}
+  <div class="prefs-bg-preview" id="prefs-bg-preview" style="background-image:url('/api/v1/me/background?v={{.prefs.Bg}}')"></div>
+  {{else}}
+  <div class="prefs-bg-preview is-empty" id="prefs-bg-preview"><span>未设置</span></div>
+  {{end}}
+  <div class="prefs-actions">
+    <button class="btn btn-ghost" type="button" id="prefs-bg-pick">上传背景图</button>
+    <button class="btn btn-ghost" type="button" id="prefs-bg-reset" {{if not .prefs.Bg}}hidden{{end}}>恢复站点背景</button>
+  </div>
+  <input type="file" id="prefs-bg-input" accept="image/jpeg,image/png,image/webp" hidden>
+  <p class="muted" id="prefs-bg-status" role="status" aria-live="polite"></p>
+</div>
+<div class="prefs-group">
+  <span class="prefs-label">每行帖子数</span>
+  <div class="prefs-options" data-group="columns" role="group" aria-label="每行帖子数">
+    <button type="button" data-value="1" aria-pressed="{{if eq .prefs.Columns 1}}true{{else}}false{{end}}">1 列</button>
+    <button type="button" data-value="2" aria-pressed="{{if eq .prefs.Columns 2}}true{{else}}false{{end}}">2 列</button>
+    <button type="button" data-value="3" aria-pressed="{{if eq .prefs.Columns 3}}true{{else}}false{{end}}">3 列</button>
+  </div>
+</div>
+<div class="prefs-group">
+  <span class="prefs-label">字体大小 <b id="prefs-font-value">{{.prefs.FontScale}}%</b></span>
+  <input type="range" id="prefs-font" min="80" max="140" step="1" value="{{.prefs.FontScale}}" aria-label="字体大小">
+</div>
+{{end}}

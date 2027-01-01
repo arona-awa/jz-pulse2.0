@@ -1,9 +1,10 @@
 {{/* ============ 后台登录 ============ */}}
 {{define "pg_admin_login"}}
+<h1 class="sr-only">管理员登录</h1>
 <div class="admin-login-wrap">
   <form class="auth card" method="post" action="/admin/login">
     <h2>管理员登录</h2>
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     {{with .err}}<p class="form-err">{{.}}</p>{{end}}
     <label>用户名<input type="text" name="username" required maxlength="20"></label>
     <label>密码<input type="password" name="password" required minlength="6"></label>
@@ -15,12 +16,13 @@
 
 {{/* ============ 管理员修改密码 ============ */}}
 {{define "pg_admin_password"}}
+<h1 class="sr-only">修改管理员密码</h1>
 <div class="auth card">
   <h2>修改管理员密码</h2>
   {{if .ok}}<p class="muted">密码已更新，其它设备上的后台会话已失效。</p>{{end}}
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
   <form method="post" action="/admin/password">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
     <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
     <label>确认新密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
@@ -44,14 +46,16 @@
   <div class="card">
     <h3>近 7 天趋势</h3>
     <div class="table-scroll"><table class="table">
-      <thead><tr><th>日期</th><th>帖子</th><th>评论</th><th>新用户</th></tr></thead>
+      <caption class="sr-only">近 7 天趋势</caption>
+      <thead><tr><th scope="col">日期</th><th scope="col">帖子</th><th scope="col">评论</th><th scope="col">新用户</th></tr></thead>
       <tbody>{{range .daily}}<tr><td>{{.Day}}</td><td>{{.Posts}}</td><td>{{.Comments}}</td><td>{{.Users}}</td></tr>{{end}}</tbody>
     </table></div>
   </div>
   <div class="card">
     <h3>热门帖子</h3>
     <div class="table-scroll"><table class="table">
-      <thead><tr><th>帖子</th><th>赞</th><th>评论</th></tr></thead>
+      <caption class="sr-only">热门帖子</caption>
+      <thead><tr><th scope="col">帖子</th><th scope="col">赞</th><th scope="col">评论</th></tr></thead>
       <tbody>{{range .topPosts}}<tr><td><a href="/post/{{.ID}}">{{.Nickname}}：{{.Content}}</a></td><td>{{.Likes}}</td><td>{{.Comments}}</td></tr>{{else}}<tr><td colspan="3" class="empty">暂无数据</td></tr>{{end}}</tbody>
     </table></div>
   </div>
@@ -76,7 +80,8 @@
 <div class="card table-card">
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>作者</th><th>内容</th><th>话题</th><th>IP</th><th>指纹</th><th>状态</th><th>互动</th><th>时间</th><th>操作</th></tr></thead>
+      <caption class="sr-only">帖子管理列表</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">作者</th><th scope="col">内容</th><th scope="col">话题</th><th scope="col">IP</th><th scope="col">指纹</th><th scope="col">状态</th><th scope="col">互动</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range .posts}}
       <tr>
@@ -92,14 +97,14 @@
         <td class="ops">
           <a class="mini-btn" href="/post/{{.ID}}/edit" target="_blank">编辑</a>
           <form method="post" action="/admin/posts/delete" class="inline-form" data-confirm="确定删除该帖子吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
             <button class="mini-btn danger" type="submit">删除</button>
           </form>
           <form method="post" action="/admin/posts/ban" class="inline-form" data-confirm="确定封禁该用户吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
-            <select name="btype" class="mini-select">
+            <select name="btype" class="mini-select" aria-label="封禁方式">
               <option value="ip">封禁IP</option>
               <option value="fingerprint">封禁指纹</option>
               <option value="both">两者都封</option>
@@ -125,7 +130,7 @@
 <h1 class="page-title">网站设置</h1>
 {{with .err}}<p class="form-err">{{.}}</p>{{end}}
 <form method="post" action="/admin/settings" class="settings-form">
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
 
   <div class="card">
     <h3>基本信息</h3>
@@ -228,13 +233,13 @@
 <div class="card">
   <h3>主题安装</h3>
   <form method="post" action="/admin/theme/upload" enctype="multipart/form-data" class="inline-form">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
-    <input type="file" name="file" accept=".zip" required>
+    {{template "csrf_field" .csrf}}
+    <input type="file" name="file" accept=".zip" required aria-label="主题安装包">
     <button class="btn btn-ghost" type="submit">上传安装主题</button>
   </form>
   <form method="post" action="/admin/theme/delete" class="inline-form" data-confirm="确定删除该主题吗？">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
-    <input type="text" name="name" placeholder="要删除的主题目录名">
+    {{template "csrf_field" .csrf}}
+    <input type="text" name="name" placeholder="要删除的主题目录名" aria-label="要删除的主题目录名">
     <button class="btn btn-ghost danger" type="submit">删除主题</button>
   </form>
 </div>
@@ -246,7 +251,7 @@
 {{define "pg_admin_background"}}
 <h1 class="page-title">背景</h1>
 <form method="post" action="/admin/background/upload" enctype="multipart/form-data" class="settings-form">
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   <div class="card">
     <h3>网站背景 <small>全站显示，帖子卡片自动呈半透明玻璃效果</small></h3>
     {{if .err}}<p class="form-err">{{.err}}</p>{{end}}
@@ -266,7 +271,7 @@
 </form>
 {{if .bg}}
 <form method="post" action="/admin/background/reset" class="inline-form" data-confirm="确定移除当前背景吗？移除后卡片恢复不透明。">
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   <button class="btn btn-ghost danger" type="submit">移除当前背景</button>
 </form>
 {{end}}
@@ -284,7 +289,7 @@
   <div class="btn-row">
     {{/* 采用 POST 表单：刷新页面不会重复触发巡查（JS 可用时拦截提交并播放动画） */}}
     <form method="post" action="/admin/reports/patrol" id="patrol-form" class="inline-form">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <button class="btn btn-primary" type="submit" id="patrol-btn" {{if not .aiReady}}disabled{{end}}>立即执行一轮 AI 巡查</button>
     </form>
     <a class="btn btn-ghost" href="/admin/settings#ai">前往 AI 设置</a>
@@ -298,7 +303,8 @@
   <h3>举报列表</h3>
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>帖子</th><th>内容</th><th>举报理由</th><th>状态</th><th>AI/处理结果</th><th>时间</th><th>操作</th></tr></thead>
+      <caption class="sr-only">举报列表</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">帖子</th><th scope="col">内容</th><th scope="col">举报理由</th><th scope="col">状态</th><th scope="col">AI/处理结果</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range .reports}}
       <tr>
@@ -312,7 +318,7 @@
         <td class="ops">
           {{if .PostExists}}
           <form method="post" action="/admin/reports/handle" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
             <button class="mini-btn" name="action" value="keep" type="submit">保留</button>
             <button class="mini-btn" name="action" value="hide" type="submit">隐藏</button>
@@ -331,7 +337,8 @@
   <h3>AI 动作留痕（最近100条）</h3>
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>目标</th><th>动作</th><th>原因</th><th>时间</th></tr></thead>
+      <caption class="sr-only">AI 动作留痕（最近 100 条）</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">目标</th><th scope="col">动作</th><th scope="col">原因</th><th scope="col">时间</th></tr></thead>
       <tbody>
       {{range .logs}}
       <tr>
@@ -383,7 +390,8 @@
 <div class="card table-card">
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>帖子数</th><th>学校 / 认证</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+      <caption class="sr-only">用户管理列表</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">用户名</th><th scope="col">邮箱</th><th scope="col">帖子数</th><th scope="col">学校 / 认证</th><th scope="col">状态</th><th scope="col">注册时间</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range .users}}
       <tr>
@@ -393,9 +401,9 @@
         <td>{{.Posts}}</td>
         <td>
           <form method="post" action="/admin/users/school" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
-            <input type="text" name="school" value="{{.School}}" maxlength="40" placeholder="学校" style="width:8em">
+            <input type="text" name="school" value="{{.School}}" maxlength="40" placeholder="学校" style="width:8em" aria-label="学校名称">
             <label class="check-row"><input type="checkbox" name="verified" value="1" {{if eq .SchoolVerified 1}}checked{{end}}> 认证</label>
             <button class="mini-btn" type="submit">保存</button>
           </form>
@@ -404,7 +412,7 @@
         <td class="mono">{{datefmt .CreatedAt}}</td>
         <td class="ops">
           <form method="post" action="/admin/users/status" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
             {{if eq .Status 1}}
             <input type="hidden" name="status" value="0">
@@ -415,7 +423,7 @@
             {{end}}
           </form>
           <form method="post" action="/admin/users/delete" class="inline-form" data-confirm="确定删除该用户及其全部帖子吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
             <button class="mini-btn danger" type="submit">删除</button>
           </form>
@@ -435,7 +443,8 @@
   <h3>管理员列表</h3>
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>权限组</th><th>创建时间</th><th>操作</th></tr></thead>
+      <caption class="sr-only">管理员列表</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">用户名</th><th scope="col">角色</th><th scope="col">权限组</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range .admins}}
       <tr>
@@ -447,7 +456,7 @@
         <td class="ops">
           {{if ne .ID $.me}}
           <form method="post" action="/admin/admins/delete" class="inline-form" data-confirm="确定删除该管理员吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
             <button class="mini-btn danger" type="submit">删除</button>
           </form>
@@ -463,7 +472,7 @@
 <div class="card">
   <h3>添加管理员</h3>
   <form method="post" action="/admin/admins/create">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     <div class="grid2">
       <label>用户名<input type="text" name="username" required minlength="3" maxlength="20"></label>
       <label>密码<input type="password" name="password" required minlength="6"></label>
@@ -497,7 +506,7 @@
   <div class="card">
     <h3>发布公告</h3>
     <form method="post" action="/admin/notices">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <input type="hidden" name="op" value="notice_create">
       <label>标题<input type="text" name="title" maxlength="50" required></label>
       <label>内容<textarea name="content" maxlength="1000" rows="4" required></textarea></label>
@@ -512,7 +521,7 @@
       <li>
         <div><b>{{.title}}</b><small>{{snippet .content 40}}</small></div>
         <form method="post" action="/admin/notices" class="inline-form" data-confirm="确定删除该公告吗？">
-          <input type="hidden" name="_csrf" value="{{$.csrf}}">
+          {{template "csrf_field" $.csrf}}
           <input type="hidden" name="op" value="notice_delete">
           <input type="hidden" name="id" value="{{.id}}">
           <button class="mini-btn danger" type="submit">删除</button>
@@ -526,7 +535,7 @@
 <div class="card">
   <h3>站内投票</h3>
   <form method="post" action="/admin/notices">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     <input type="hidden" name="op" value="poll_create">
     <label>问题<input type="text" name="question" maxlength="100" required></label>
     <label>选项（每行一个，2-10 项）<textarea name="options" rows="4" required></textarea></label>
@@ -536,7 +545,7 @@
     {{range .polls}}
     <li><div><b>{{.question}}</b><small>{{if eq .active 1}}进行中{{else}}已结束{{end}}</small></div>
       {{if eq .active 1}}<form method="post" action="/admin/notices" class="inline-form">
-        <input type="hidden" name="_csrf" value="{{$.csrf}}"><input type="hidden" name="op" value="poll_close"><input type="hidden" name="id" value="{{.id}}">
+        {{template "csrf_field" $.csrf}}<input type="hidden" name="op" value="poll_close"><input type="hidden" name="id" value="{{.id}}">
         <button class="mini-btn" type="submit">结束投票</button></form>{{end}}
     </li>
     {{else}}<li class="empty">暂无投票</li>{{end}}
@@ -549,7 +558,7 @@
       {{range .topics}}
       <span class="chip"># {{.name}}
         <form method="post" action="/admin/notices" class="inline-form" data-confirm="确定删除该话题吗？">
-          <input type="hidden" name="_csrf" value="{{$.csrf}}">
+          {{template "csrf_field" $.csrf}}
           <input type="hidden" name="op" value="topic_delete">
           <input type="hidden" name="id" value="{{.id}}">
           <button class="chip-x" type="submit" aria-label="删除"><svg viewBox="0 0 24 24" width="10" height="10" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
@@ -558,18 +567,18 @@
       {{else}}<span class="empty">暂无话题</span>{{end}}
     </div>
     <form method="post" action="/admin/notices" class="inline-form">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <input type="hidden" name="op" value="topic_create">
-      <input type="text" name="name" maxlength="30" placeholder="新话题名称" required>
+      <input type="text" name="name" maxlength="30" placeholder="新话题名称" required aria-label="新话题名称">
       <button class="btn btn-ghost" type="submit">新建话题</button>
     </form>
   </div>
   <div class="card">
     <h3>社区守则</h3>
     <form method="post" action="/admin/notices">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <input type="hidden" name="op" value="rules_save">
-      <textarea name="rules" rows="8" maxlength="3000">{{.rules}}</textarea>
+      <textarea name="rules" rows="8" maxlength="3000" aria-label="社区守则">{{.rules}}</textarea>
       <button class="btn btn-primary" type="submit">保存守则</button>
     </form>
     <p class="muted">守则会展示在帖子详情页，同时作为 AI 审核与巡查的判定依据。</p>
@@ -583,8 +592,8 @@
 <div class="card">
   <h3>安装插件</h3>
   <form method="post" action="/admin/plugins/upload" enctype="multipart/form-data" class="inline-form">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
-    <input type="file" name="file" accept=".zip" required>
+    {{template "csrf_field" .csrf}}
+    <input type="file" name="file" accept=".zip" required aria-label="插件安装包">
     <button class="btn btn-primary" type="submit">上传并安装</button>
   </form>
   <p class="muted">插件为 zip 包，需包含 plugin.json。两种形态：声明式（html 注入 / filter 内容过滤 / http 事件 Webhook / guard 发帖守卫 / badge 帖子标识）与应用型（kind=app，脚本注册路由 / 数据表 / 后台菜单 / 定时任务）。开发文档见项目 docs/PLUGIN.md。</p>
@@ -606,7 +615,7 @@
   {{if .Enabled}}
   <div class="plugin-config-body">
   <form method="post" action="/admin/plugins/config" enctype="multipart/form-data">
-  <input type="hidden" name="_csrf" value="{{$.csrf}}">
+  {{template "csrf_field" $.csrf}}
   <input type="hidden" name="plugin" value="{{.Name}}">
   {{$cfg := index $.configs .Name}}
   {{range .Config}}
@@ -619,7 +628,7 @@
     <audio src="{{$audio}}" controls preload="none" class="plugin-audio-prev"></audio>
     <label class="check-row"><input type="checkbox" name="cfg_{{.Key}}__clear" value="1"> 删除当前音乐</label>
     {{else}}<span class="muted small">尚未上传</span>{{end}}
-    <input type="file" name="cfg_{{.Key}}__file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac">
+    <input type="file" name="cfg_{{.Key}}__file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac" aria-label="{{.Label}} 音频文件">
     <input type="hidden" name="cfg_{{.Key}}" value="{{$audio}}">
   </div>
   {{else}}
@@ -652,7 +661,8 @@
   <h3>已安装插件</h3>
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>名称</th><th>类型</th><th>版本</th><th>作者</th><th>说明</th><th>钩子数</th><th>状态</th><th>操作</th></tr></thead>
+      <caption class="sr-only">已安装插件</caption>
+      <thead><tr><th scope="col">名称</th><th scope="col">类型</th><th scope="col">版本</th><th scope="col">作者</th><th scope="col">说明</th><th scope="col">钩子数</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range $p := .plugins}}
       {{$info := index $.infos $p.Name}}
@@ -673,7 +683,7 @@
         <td>{{if $p.Enabled}}{{if $p.App}}{{if $info.Running}}<span class="tag ok">运行中</span>{{else}}<span class="tag warn">未运行</span>{{end}}{{else}}<span class="tag ok">已启用</span>{{end}}{{else}}<span class="tag warn">已禁用</span>{{end}}</td>
         <td class="ops">
           <form method="post" action="/admin/plugins/toggle" class="inline-form"{{if and $p.App (not $p.Enabled)}}{{if $info.Perms}} data-confirm="该插件声明了权限：{{range $info.Perms}}{{.}} {{end}}；确定启用吗？"{{end}}{{end}}>
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="name" value="{{$p.Name}}">
             {{if $p.Enabled}}
             <input type="hidden" name="on" value="0">
@@ -685,14 +695,14 @@
           </form>
           {{if and $p.App $p.Enabled}}
           <form method="post" action="/admin/plugins/reload" class="inline-form">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="name" value="{{$p.Name}}">
             <button class="mini-btn" type="submit">重载</button>
           </form>
           {{end}}
           <a class="mini-btn" href="/admin/plugin-logs?slug={{$p.Slug}}">日志</a>
           <form method="post" action="/admin/plugins/delete" class="inline-form" data-confirm="确定卸载该插件吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="name" value="{{$p.Name}}">
             <button class="mini-btn danger" type="submit">卸载</button>
           </form>
@@ -713,8 +723,8 @@
     <p class="muted">来自 ClearLove 云端插件社区 · <span class="mono">{{.cloud}}</span></p>
   </div>
   <form method="get" action="/admin/store" class="code-row">
-    <input type="text" name="q" value="{{.q}}" placeholder="搜索插件名称 / 描述">
-    <select name="kind">
+    <input type="text" name="q" value="{{.q}}" placeholder="搜索插件名称 / 描述" aria-label="搜索插件">
+    <select name="kind" aria-label="插件形态">
       <option value="">全部形态</option>
       <option value="declarative" {{if eq .kind "declarative"}}selected{{end}}>声明式</option>
       <option value="app" {{if eq .kind "app"}}selected{{end}}>应用型</option>
@@ -753,7 +763,7 @@
       {{else}}
       {{if .Version}}
       <form method="post" action="/admin/store/install" class="inline-form" data-confirm="确定从云端安装插件「{{.Name}}」吗？{{if .Permissions}}该插件声明权限：{{range .Permissions}}{{.}} {{end}}{{end}}">
-        <input type="hidden" name="_csrf" value="{{$.csrf}}">
+        {{template "csrf_field" $.csrf}}
         <input type="hidden" name="slug" value="{{.Slug}}">
         <input type="hidden" name="version" value="{{.Version}}">
         <input type="hidden" name="sha256" value="{{.SHA256}}">
@@ -777,8 +787,8 @@
 <div class="card">
   <h3>生成 API Key</h3>
   <form method="post" action="/admin/apikeys/create" class="inline-form">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
-    <input type="text" name="name" maxlength="30" placeholder="用途备注（例如：iOS 客户端）">
+    {{template "csrf_field" .csrf}}
+    <input type="text" name="name" maxlength="30" placeholder="用途备注（例如：iOS 客户端）" aria-label="用途备注">
     <button class="btn btn-primary" type="submit">生成密钥</button>
   </form>
   <p class="muted">第三方客户端在请求头携带 X-API-Key 即可调用 /api/v1 全部接口，无需登录。</p>
@@ -787,7 +797,8 @@
   <h3>密钥列表</h3>
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>ID</th><th>备注</th><th>密钥</th><th>最近使用</th><th>创建时间</th><th>操作</th></tr></thead>
+      <caption class="sr-only">API 密钥列表</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">备注</th><th scope="col">密钥</th><th scope="col">最近使用</th><th scope="col">创建时间</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range .keys}}
       <tr>
@@ -797,7 +808,7 @@
         <td class="mono">{{datefmt .CreatedAt}}</td>
         <td class="ops">
           <form method="post" action="/admin/apikeys/delete" class="inline-form" data-confirm="确定删除该密钥吗？">
-            <input type="hidden" name="_csrf" value="{{$.csrf}}">
+            {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
             <button class="mini-btn danger" type="submit">删除</button>
           </form>
@@ -845,7 +856,7 @@
 <div class="card">
   <h3>上传旧版数据库</h3>
   <form id="migrate-form" enctype="multipart/form-data">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     <label>数据库文件
       <input type="file" name="file" id="migrate-file" accept=".db,.sql,.sqlite,.sqlite3" required>
     </label>
@@ -862,9 +873,9 @@
       <button class="btn btn-primary" type="submit" id="migrate-start">开始迁移</button>
     </div>
   </form>
-  <div class="progress" id="migrate-progress" hidden><span></span></div>
-  <p class="form-ok" id="migrate-ok" hidden></p>
-  <p class="form-err" id="migrate-err" hidden></p>
+  <div class="progress" id="migrate-progress" role="progressbar" aria-label="迁移进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
+  <p class="form-ok" id="migrate-ok" role="status" aria-live="polite" hidden></p>
+  <p class="form-err" id="migrate-err" role="alert" hidden></p>
 </div>
 
 <div class="card" id="migrate-result" hidden>
@@ -886,23 +897,26 @@
 {{define "pg_admin_update"}}
 <h1 class="page-title">检查更新</h1>
 <div class="card">
-  <table class="kv-table">
-    <tr><th>当前版本</th><td>{{.result.current}}</td></tr>
-    <tr><th>运行平台</th><td>{{.platform}} {{if .canSelfUpdate}}<span class="tag ok">支持一键更新</span>{{else}}<span class="tag warn">一键更新仅支持 Linux x86_64</span>{{end}}</td></tr>
-    <tr><th>更新接口</th><td class="mono">{{.result.url}}</td></tr>
-    {{with .result.latest}}<tr><th>最新版本</th><td>{{.}}</td></tr>{{end}}
-    {{with .result.notes}}<tr><th>更新说明</th><td>{{.}}</td></tr>{{end}}
-    {{with .result.download}}<tr><th>下载地址</th><td class="mono">{{.}}</td></tr>{{end}}
-    {{with .result.sha256}}<tr><th>SHA256</th><td class="mono">{{.}}</td></tr>{{end}}
-    {{with .result.error}}<tr><th>结果</th><td class="warn">{{.}}</td></tr>{{end}}
-  </table>
+  <div class="table-scroll">
+    <table class="kv-table">
+      <caption class="sr-only">更新检查详情</caption>
+      <tr><th scope="row">当前版本</th><td>{{.result.current}}</td></tr>
+      <tr><th scope="row">运行平台</th><td>{{.platform}} {{if .canSelfUpdate}}<span class="tag ok">支持一键更新</span>{{else}}<span class="tag warn">一键更新仅支持 Linux x86_64</span>{{end}}</td></tr>
+      <tr><th scope="row">更新接口</th><td class="mono">{{.result.url}}</td></tr>
+      {{with .result.latest}}<tr><th scope="row">最新版本</th><td>{{.}}</td></tr>{{end}}
+      {{with .result.notes}}<tr><th scope="row">更新说明</th><td>{{.}}</td></tr>{{end}}
+      {{with .result.download}}<tr><th scope="row">下载地址</th><td class="mono">{{.}}</td></tr>{{end}}
+      {{with .result.sha256}}<tr><th scope="row">SHA256</th><td class="mono">{{.}}</td></tr>{{end}}
+      {{with .result.error}}<tr><th scope="row">结果</th><td class="warn">{{.}}</td></tr>{{end}}
+    </table>
+  </div>
   {{if .result.upToDate}}<p class="tag ok">当前已是最新版本</p>
   {{else if .result.latest}}
   <p class="tag warn">发现新版本</p>
   {{if .canSelfUpdate}}
   <div class="btn-row" style="margin-top:10px">
     <button class="btn btn-primary" id="self-update-btn" type="button">立即更新</button>
-    <span id="self-update-msg" class="muted"></span>
+    <span id="self-update-msg" class="muted" role="status" aria-live="polite"></span>
   </div>
   {{else}}
   <p class="muted small">请前往上方下载地址手动替换二进制文件后重启服务。</p>
@@ -915,36 +929,6 @@
     <code>{"version":"2.0.1","notes":"更新说明","packages":{"linux-amd64":{"url":"二进制直链","sha256":"文件SHA256"}}}</code>；
     一键更新必须提供 linux-amd64 的 sha256，更新时旧程序会备份为「程序名.bak」。</p>
 </div>
-<script>
-(function () {
-  var btn = document.getElementById("self-update-btn");
-  if (!btn) return;
-  var msg = document.getElementById("self-update-msg");
-  var csrf = "";
-  var m = document.querySelector('meta[name="csrf"]');
-  if (m) csrf = m.content || "";
-  btn.addEventListener("click", function () {
-    if (!confirm("确定立即更新到最新版本吗？\\n更新过程中服务会短暂重启（原地换载，一般 1-2 秒）。")) return;
-    btn.disabled = true;
-    msg.textContent = "正在下载并校验新版本，请勿关闭页面…";
-    fetch("/admin/update/apply", { method: "POST", headers: { "X-CSRF-Token": csrf } })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (res.ok) {
-          msg.textContent = (res.msg || "更新完成") + "，3 秒后自动刷新…";
-          setTimeout(function () { location.reload(); }, 3000);
-        } else {
-          msg.textContent = res.msg || "更新失败";
-          btn.disabled = false;
-        }
-      })
-      .catch(function () {
-        msg.textContent = "连接中断：若由重启所致，说明更新可能已成功，请刷新页面查看版本";
-        btn.disabled = false;
-      });
-  });
-})();
-</script>
 {{end}}
 
 {{/* ============ 插件运行日志 ============ */}}
@@ -955,13 +939,14 @@
     <a class="btn btn-ghost" href="/admin/plugins">返回插件管理</a>
     {{if .slug}}<a class="btn btn-ghost" href="/admin/plugin-logs">查看全部</a>{{end}}
     <form method="post" action="/admin/plugin-logs/clear" class="inline-form" data-confirm="确定清空全部插件运行日志吗？">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <button class="mini-btn danger" type="submit">清空日志</button>
     </form>
   </div>
   <div class="table-scroll">
     <table class="table">
-      <thead><tr><th>时间</th><th>插件</th><th>动作</th><th>详情</th><th>耗时</th></tr></thead>
+      <caption class="sr-only">插件运行日志</caption>
+      <thead><tr><th scope="col">时间</th><th scope="col">插件</th><th scope="col">动作</th><th scope="col">详情</th><th scope="col">耗时</th></tr></thead>
       <tbody>
       {{range .logs}}
       <tr>

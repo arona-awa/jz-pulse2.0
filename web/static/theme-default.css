@@ -1,11 +1,23 @@
 /* ===================================================================
    ClearLove 表白墙 默认主题（theme: default）
    -------------------------------------------------------------------
-   主题通过 CSS 变量 + 样式覆盖实现。自定义主题请创建
-   data/themes/<name>/theme.json 与 style.css，详见 docs/THEME.md
+   /theme.css 在主题设置为 default / 主题缺失时输出本文件，并在
+   tokens/themes 与分层 CSS 之后加载。自定义主题请创建 data/themes/<name>/theme.json
+   与 style.css，详见 docs/THEME.md；插件 filter.theme.css 由
+   ThemeCSS 追加在本文件之后，仍拥有最终覆盖能力。
+
+   本文件是兼容接口的“默认浅色快照”：
+   - 常规页面由 tokens.css 提供完整令牌；这里使用零优先级的
+     :where(:root)，即使后加载也不会覆盖 tokens.css 的默认值。
+   - 仅加载 app.css（兼容入口）+ /theme.css 的插件独立页依赖这里的兜底值。
+   - 不得再把 --clv-muted 写成 #8a8f9c（对比度仅 3.24:1）。
+   - 深色 / auto / 彩色预设的覆盖在 themes.css 中，选择器
+     html[data-clv-theme] 优先级高于这里的 :where(:root)。
+   - 自定义主题与插件 filter.theme.css 仍可覆盖这些变量。
+   - scripts/frontend-check.mjs 会校验本文件与 tokens.css 的变量值一致。
    =================================================================== */
 
-:root {
+:where(:root) {
   /* 主色与辅助色 */
   --clv-accent: #ff7ba9;
   --clv-accent-2: #8f7bff;
@@ -13,13 +25,20 @@
 
   /* 背景与卡片 */
   --clv-bg: #f6f7fb;
-  --clv-bg-image: none;          /* 由后台设置或主题覆盖 */
+  --clv-bg-image: none; /* 由后台设置或主题覆盖 */
   --clv-card: #ffffff;
 
-  /* 文字 */
+  /* 文字（--clv-muted 必须保持 AA） */
   --clv-text: #23262f;
-  --clv-muted: #8a8f9c;
+  --clv-muted: #5f6674;
+  --clv-text-2: #4b5060;
+  --clv-accent-text: #b83a63;
+  --clv-on-accent: #141821;
+  --clv-warn-text: #b45309;
+  --clv-danger-text: #c0354a;
   --clv-border: #eceef4;
+  --clv-line: #eadfe4;
+  --clv-soft: #f5f1f3;
 
   /* 形态 */
   --clv-radius: 16px;

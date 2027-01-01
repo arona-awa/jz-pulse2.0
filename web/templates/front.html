@@ -1,5 +1,6 @@
 {{/* ============ 首页：瀑布流 + 无限滚动 ============ */}}
 {{define "pg_index"}}
+<h1 class="sr-only">首页</h1>
 <div class="page-head">
   {{if .topics}}<div class="topic-bar" data-total="{{len .topics}}">
     <div class="topic-chips" id="topic-chips">
@@ -14,12 +15,13 @@
   </div>{{end}}
 </div>
 <div class="masonry" id="masonry" data-topic="{{.topic}}" aria-live="polite"></div>
-<div class="load-state" id="load-state">加载中...</div>
+<div class="load-state" id="load-state" aria-live="polite">加载中...</div>
 <div id="sentinel" class="sentinel"></div>
 {{end}}
 
 {{/* ============ 帖子详情 ============ */}}
 {{define "pg_detail"}}
+<h1 class="sr-only">帖子详情</h1>
 {{with .post}}
 <article class="detail-card card">
   <div class="card-head">
@@ -36,7 +38,7 @@
     <div class="row-actions">
       <a class="mini-btn" href="/post/{{.ID}}/edit">编辑</a>
       <form method="post" action="/post/{{.ID}}/delete" class="inline-form" data-confirm="确定删除该帖子吗？">
-        <input type="hidden" name="_csrf" value="{{$.csrf}}">
+        {{template "csrf_field" $.csrf}}
         <button class="mini-btn danger" type="submit">删除</button>
       </form>
     </div>
@@ -96,9 +98,9 @@
   {{if .commentMore}}<div class="btn-row"><button class="btn btn-ghost" type="button" id="comment-more" data-cursor="{{.commentCursor}}">加载更早的评论</button></div>{{end}}
   <form class="comment-form" id="comment-form" data-post="{{.post.ID}}">
     <input type="hidden" name="parent_id" id="comment-parent" value="0">
-    <p class="muted" id="comment-reply-tip" hidden></p>
-    <input type="text" name="nickname" maxlength="20" placeholder="昵称（可留空为匿名）">
-    <textarea name="content" maxlength="500" required placeholder="写下你的评论（500字以内，@昵称 可提醒对方）"></textarea>
+    <p class="muted" id="comment-reply-tip" role="status" aria-live="polite" hidden></p>
+    <input type="text" name="nickname" maxlength="20" placeholder="昵称（可留空为匿名）" aria-label="评论昵称">
+    <textarea name="content" maxlength="500" required placeholder="写下你的评论（500字以内，@昵称 可提醒对方）" aria-label="评论内容"></textarea>
     <button class="btn btn-primary" type="submit">发表评论</button>
   </form>
 </section>
@@ -114,10 +116,11 @@
 
 {{/* ============ 发帖页 ============ */}}
 {{define "pg_compose"}}
+<h1 class="sr-only">发布新帖</h1>
 <form class="compose card" id="compose-form" method="post" action="/compose" enctype="multipart/form-data"
       data-admin-nicks="{{.adminNicks}}">
   <h2>发布新帖</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   <label>昵称
     <input type="text" name="nickname" maxlength="20" placeholder="留空则显示为匿名" {{if and .user .requireLogin}}value="匿名"{{end}}>
   </label>
@@ -155,7 +158,7 @@
     <div class="progress" id="upload-progress" hidden><span></span></div>
   </div>
 
-  <p class="form-err" id="compose-err" hidden></p>
+  <p class="form-err" id="compose-err" role="alert" hidden></p>
   <button class="btn btn-primary btn-block" type="submit" id="compose-submit">发布</button>
   {{if .aiPrecheck}}<p class="muted ai-note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/></svg>发布后 AI 将自动审核内容，违规内容会被拦截</p>{{end}}
 </form>
@@ -163,14 +166,14 @@
 {{/* 发布前验证码弹窗：点击发布后弹出，验证通过再提交 */}}
 <div class="modal" id="captcha-modal" hidden>
   <div class="modal-mask"></div>
-  <div class="modal-box captcha-modal-box">
-    <h3>安全验证</h3>
+  <div class="modal-box captcha-modal-box" role="dialog" aria-modal="true" aria-labelledby="captcha-title">
+    <h3 id="captcha-title">安全验证</h3>
     <p class="muted">请输入下方 4 位数字验证码后完成发布</p>
     <div class="captcha-row modal-captcha">
-      <input type="text" id="captcha-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="验证码">
-      <div class="captcha-box" id="captcha-box" title="点击刷新"></div>
+      <input type="text" id="captcha-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="验证码" aria-label="验证码">
+      <div class="captcha-box" id="captcha-box" title="点击刷新" role="button" tabindex="0" aria-label="刷新验证码"></div>
     </div>
-    <p class="form-err" id="captcha-err" hidden></p>
+    <p class="form-err" id="captcha-err" role="alert" hidden></p>
     <div class="btn-row">
       <button type="button" class="btn btn-ghost btn-block" id="captcha-cancel">取消</button>
       <button type="button" class="btn btn-primary btn-block" id="captcha-confirm">确认发布</button>
@@ -181,8 +184,8 @@
 {{/* 管理员专享昵称：点击发布后弹出后台账号验证 */}}
 <div class="modal" id="admin-verify-modal" hidden>
   <div class="modal-mask"></div>
-  <div class="modal-box admin-verify-box">
-    <h3>管理员身份验证</h3>
+  <div class="modal-box admin-verify-box" role="dialog" aria-modal="true" aria-labelledby="admin-verify-title">
+    <h3 id="admin-verify-title">管理员身份验证</h3>
     <p class="muted">昵称「<b id="admin-verify-nick"></b>」为管理员专享，请验证后台账号后发布</p>
     <label>后台账号
       <input type="text" id="admin-user" maxlength="64" autocomplete="off" placeholder="管理员用户名">
@@ -190,7 +193,7 @@
     <label>后台密码
       <input type="password" id="admin-pass" maxlength="128" autocomplete="off" placeholder="管理员密码">
     </label>
-    <p class="form-err" id="admin-verify-err" hidden></p>
+    <p class="form-err" id="admin-verify-err" role="alert" hidden></p>
     <div class="btn-row">
       <button type="button" class="btn btn-ghost btn-block" id="admin-verify-cancel">取消</button>
       <button type="button" class="btn btn-primary btn-block" id="admin-verify-ok">验证并继续</button>
@@ -225,9 +228,10 @@
 
 {{/* ============ 编辑帖子 ============ */}}
 {{define "pg_edit"}}
+<h1 class="sr-only">编辑帖子</h1>
 <form class="compose card" method="post" action="/post/{{.post.ID}}/edit" enctype="multipart/form-data">
   <h2>编辑帖子</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   <label>内容（3000 字以内）
     <textarea name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
   </label>
@@ -263,9 +267,10 @@
 
 {{/* ============ 登录 ============ */}}
 {{define "pg_login"}}
+<h1 class="sr-only">登录</h1>
 <form class="auth card" method="post" action="/login">
   <h2>{{.T.Do "登录" "Log in"}}</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
   <input type="hidden" name="next" value="{{.next}}">
   <label>用户名<input type="text" name="username" required maxlength="20"></label>
@@ -285,9 +290,10 @@
 
 {{/* ============ 注册 ============ */}}
 {{define "pg_register"}}
+<h1 class="sr-only">注册</h1>
 <form class="auth card" method="post" action="/register">
   <h2>{{.T.Do "注册" "Sign up"}}</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
   {{if .allow}}
   <label>用户名<input type="text" name="username" required maxlength="20" placeholder="3-20 位字母数字下划线或中文"></label>
@@ -320,9 +326,10 @@
 
 {{/* ============ 第三方登录：完善账号信息 ============ */}}
 {{define "pg_oauth_complete"}}
+<h1 class="sr-only">完善账号信息</h1>
 <form class="auth card" method="post" action="/oauth/complete">
   <h2>完善账号信息</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
   <p class="muted oauth-welcome">你正在使用 {{.providerName}} 登录{{if .nickname}}（第三方昵称：{{.nickname}}）{{end}}。</p>
   <p class="muted">首次通过第三方登录需要设置本站用户名和密码，无需填写邮箱；注册后可在个人主页绑定邮箱。</p>
@@ -337,9 +344,10 @@
 
 {{/* ============ 忘记密码 ============ */}}
 {{define "pg_forgot_password"}}
+<h1 class="sr-only">找回密码</h1>
 <form class="auth card" method="post" action="/forgot-password">
   <h2>找回密码</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   {{if .sent}}
   <p class="muted">如果该邮箱已注册，我们已发送重置链接，请在 30 分钟内查收（含垃圾邮件箱）。</p>
   {{else}}
@@ -355,9 +363,10 @@
 
 {{/* ============ 重置密码 ============ */}}
 {{define "pg_reset_password"}}
+<h1 class="sr-only">设置新密码</h1>
 <form class="auth card" method="post" action="/reset-password">
   <h2>设置新密码</h2>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   <input type="hidden" name="token" value="{{.token}}">
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
   <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
@@ -369,6 +378,7 @@
 
 {{/* ============ 个人主页 ============ */}}
 {{define "pg_profile"}}
+<h1 class="sr-only">个人主页</h1>
 {{with .err}}<p class="form-err">{{.}}</p>{{end}}
 {{if .self}}{{if .accountNotice}}<p class="form-ok" role="status">{{.accountNotice}}</p>{{end}}{{end}}
 {{if .pw}}<p class="muted">密码已更新，其它设备上的登录已失效。</p>{{end}}
@@ -435,7 +445,7 @@
   </div>
   {{if .SMTPConfigured}}
   <form id="bind-email-form" class="bind-form" method="post" action="/profile/email">
-    <input type="hidden" name="_csrf" value="{{$.csrf}}">
+    {{template "csrf_field" $.csrf}}
     <label>邮箱地址
       <input type="email" id="bind-email-input" name="email" value="{{.Email}}" maxlength="128" required autocomplete="email" placeholder="name@example.com">
     </label>
@@ -446,7 +456,7 @@
       </div>
     </label>
     <button class="btn btn-primary" type="submit">保存并验证邮箱</button>
-    <p class="muted" id="bind-email-status" role="status"></p>
+    <p class="muted" id="bind-email-status" role="status" aria-live="polite"></p>
     <p class="muted account-tip">邮箱用于找回密码与接收站内通知，也是绑定 QQ / 微信的前提。</p>
   </form>
   {{else}}
@@ -523,7 +533,7 @@
       <input type="file" id="avatar-input" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
     </div>
     <form class="prefs-group" method="post" action="/profile/password">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <span class="prefs-label">修改密码</span>
       <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
       <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
@@ -532,66 +542,14 @@
       <p class="muted">修改后其它设备上的登录会立即失效。</p>
     </form>
     <form class="prefs-group" method="post" action="/profile/school">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <span class="prefs-label">学校 / 校园认证</span>
-      <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核">
+      <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核" aria-label="学校名称">
       <button class="btn btn-ghost" type="submit">保存学校</button>
       <p class="muted">认证用户会出现在校际榜并显示校园认证徽章。</p>
     </form>
-    <div class="prefs-group">
-      <span class="prefs-label">通知偏好</span>
-      <label class="check-row"><input type="checkbox" id="pref-email-post" {{if eq .prefs.EmailNewPost 1}}checked{{end}}> 新帖邮件提醒</label>
-      <label class="check-row"><input type="checkbox" id="pref-email-comment" {{if eq .prefs.EmailComment 1}}checked{{end}}> 评论 / @提醒邮件</label>
-      <label>界面语言
-        <select id="pref-lang">
-          <option value="zh" {{if ne .prefs.Lang "en"}}selected{{end}}>中文</option>
-          <option value="en" {{if eq .prefs.Lang "en"}}selected{{end}}>English (beta)</option>
-        </select>
-      </label>
-      <button class="btn btn-ghost" type="button" id="notify-enable">开启浏览器通知</button>
-      <p class="muted" id="notify-status"></p>
-    </div>
-    <div class="prefs-group">
-      <span class="prefs-label">主题</span>
-      <div class="prefs-options" data-group="theme">
-        <button type="button" data-value="light">浅色</button>
-        <button type="button" data-value="dark">深色</button>
-        <button type="button" data-value="auto">跟随系统</button>
-        <button type="button" data-value="sakura">樱花</button>
-        <button type="button" data-value="mint">薄荷</button>
-        <button type="button" data-value="ocean">海洋</button>
-        <button type="button" data-value="violet">紫罗兰</button>
-        <button type="button" data-value="sunset">暖阳</button>
-      </div>
-    </div>
-    <div class="prefs-group">
-      <span class="prefs-label">个人背景图</span>
-      <p class="muted">仅自己可见，不会共享给其他用户；未设置时使用站点背景。</p>
-      {{if .prefs.Bg}}
-      <div class="prefs-bg-preview" id="prefs-bg-preview" style="background-image:url('/api/v1/me/background?v={{.prefs.Bg}}')"></div>
-      {{else}}
-      <div class="prefs-bg-preview is-empty" id="prefs-bg-preview"><span>未设置</span></div>
-      {{end}}
-      <div class="prefs-actions">
-        <button class="btn btn-ghost" type="button" id="prefs-bg-pick">上传背景图</button>
-        <button class="btn btn-ghost" type="button" id="prefs-bg-reset" {{if not .prefs.Bg}}hidden{{end}}>恢复站点背景</button>
-      </div>
-      <input type="file" id="prefs-bg-input" accept="image/jpeg,image/png,image/webp" hidden>
-      <p class="muted" id="prefs-bg-status"></p>
-    </div>
-    <div class="prefs-group">
-      <span class="prefs-label">每行帖子数</span>
-      <div class="prefs-options" data-group="columns">
-        <button type="button" data-value="1">1 列</button>
-        <button type="button" data-value="2">2 列</button>
-        <button type="button" data-value="3">3 列</button>
-      </div>
-    </div>
-    <div class="prefs-group">
-      <span class="prefs-label">字体大小 <b id="prefs-font-value">{{.prefs.FontScale}}%</b></span>
-      <input type="range" id="prefs-font" min="80" max="140" step="1" value="{{.prefs.FontScale}}" aria-label="字体大小">
-    </div>
-    <p class="prefs-status muted" id="prefs-status">设置会自动保存</p>
+    {{template "prefs_controls" .}}
+    <p class="prefs-status muted" id="prefs-status" role="status" aria-live="polite">设置会自动保存</p>
   </div>
 </div>
 {{end}}
@@ -626,15 +584,15 @@
       <textarea id="card-bio-input" rows="3" maxlength="120" placeholder="写一句想展示的话">{{.card.Bio}}</textarea>
     </label>
     <span class="prefs-label">名片配色</span>
-    <div class="card-styles" id="card-styles">
-      <button type="button" data-style="aurora" class="{{if eq .card.Style "aurora"}}active{{end}}" title="极光" aria-label="极光"></button>
-      <button type="button" data-style="sakura" class="{{if eq .card.Style "sakura"}}active{{end}}" title="樱花" aria-label="樱花"></button>
-      <button type="button" data-style="ocean" class="{{if eq .card.Style "ocean"}}active{{end}}" title="海洋" aria-label="海洋"></button>
-      <button type="button" data-style="sunset" class="{{if eq .card.Style "sunset"}}active{{end}}" title="暖阳" aria-label="暖阳"></button>
-      <button type="button" data-style="forest" class="{{if eq .card.Style "forest"}}active{{end}}" title="森林" aria-label="森林"></button>
-      <button type="button" data-style="mono" class="{{if eq .card.Style "mono"}}active{{end}}" title="黑白" aria-label="黑白"></button>
+    <div class="card-styles" id="card-styles" role="group" aria-label="名片配色">
+      <button type="button" data-style="aurora" class="{{if eq .card.Style "aurora"}}active{{end}}" aria-pressed="{{if eq .card.Style "aurora"}}true{{else}}false{{end}}" title="极光" aria-label="极光"></button>
+      <button type="button" data-style="sakura" class="{{if eq .card.Style "sakura"}}active{{end}}" aria-pressed="{{if eq .card.Style "sakura"}}true{{else}}false{{end}}" title="樱花" aria-label="樱花"></button>
+      <button type="button" data-style="ocean" class="{{if eq .card.Style "ocean"}}active{{end}}" aria-pressed="{{if eq .card.Style "ocean"}}true{{else}}false{{end}}" title="海洋" aria-label="海洋"></button>
+      <button type="button" data-style="sunset" class="{{if eq .card.Style "sunset"}}active{{end}}" aria-pressed="{{if eq .card.Style "sunset"}}true{{else}}false{{end}}" title="暖阳" aria-label="暖阳"></button>
+      <button type="button" data-style="forest" class="{{if eq .card.Style "forest"}}active{{end}}" aria-pressed="{{if eq .card.Style "forest"}}true{{else}}false{{end}}" title="森林" aria-label="森林"></button>
+      <button type="button" data-style="mono" class="{{if eq .card.Style "mono"}}active{{end}}" aria-pressed="{{if eq .card.Style "mono"}}true{{else}}false{{end}}" title="黑白" aria-label="黑白"></button>
     </div>
-    <p class="prefs-status muted" id="card-status">修改后立即生效，自动保存</p>
+    <p class="prefs-status muted" id="card-status" role="status" aria-live="polite">修改后立即生效，自动保存</p>
   </div>
 </div>
 {{end}}
@@ -656,7 +614,7 @@
       <div class="row-actions">
         <a class="mini-btn" href="/post/{{.ID}}/edit">编辑</a>
         <form method="post" action="/post/{{.ID}}/delete" class="inline-form" data-confirm="确定删除该帖子吗？">
-          <input type="hidden" name="_csrf" value="{{$.csrf}}">
+          {{template "csrf_field" $.csrf}}
           <button class="mini-btn danger" type="submit">删除</button>
         </form>
       </div>
@@ -684,11 +642,11 @@
     <h1>必吃榜</h1>
   </div>
 </section>
-{{if .err}}<p class="form-err food-page-err">{{.err}}</p>{{end}}
+{{if .err}}<p class="form-err food-page-err" role="alert">{{.err}}</p>{{end}}
 {{if .places}}
 <div class="food-grid">
   {{range .places}}
-  <a class="food-card" href="/food/{{.ID}}">
+  <a class="food-card reveal" href="/food/{{.ID}}">
     <div class="food-card-cover{{if not .Image}} no-image{{end}}"{{if .Image}} style="background-image:url('{{.Image}}')"{{end}}></div>
     <div class="food-card-top">
       <span class="food-tag">{{.Tag}}</span>
@@ -717,10 +675,11 @@
 {{end}}
 
 {{define "pg_food_new"}}
+<h1 class="sr-only">添加店铺</h1>
 <form class="compose card food-form" method="post" action="/food/new" enctype="multipart/form-data">
   <h2>添加店铺</h2>
   <p class="muted">发布后会进入必吃榜，所有登录用户都可以评分和评价。</p>
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
+  {{template "csrf_field" .csrf}}
   <label>店名
     <input name="shop_name" maxlength="40" required value="{{.form.shop_name}}" placeholder="例如：老王面馆">
   </label>
@@ -734,7 +693,7 @@
     <input type="file" name="image" id="food-image-input" accept="image/jpeg,image/png,image/gif,image/webp">
   </label>
   <div class="food-image-preview" id="food-image-preview" hidden>
-    <img id="food-image-preview-img" alt="店铺图片预览">
+    <img id="food-image-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="店铺图片预览">
   </div>
   <div class="food-tag-field">
     <span class="prefs-label">标签</span>
@@ -748,10 +707,10 @@
     <label>验证码
       <input type="text" name="captcha_code" maxlength="4" inputmode="numeric" autocomplete="off" required placeholder="4 位数字">
     </label>
-    <div class="captcha-box" id="food-captcha-box" title="点击刷新"></div>
+    <div class="captcha-box" id="food-captcha-box" title="点击刷新" role="button" tabindex="0" aria-label="刷新验证码"></div>
     <input type="hidden" name="captcha_id" id="food-captcha-id">
   </div>
-  {{if .err}}<p class="form-err">{{.err}}</p>{{end}}
+  {{if .err}}<p class="form-err" role="alert">{{.err}}</p>{{end}}
   <button class="btn btn-primary btn-block" type="submit">发布到必吃榜</button>
 </form>
 {{end}}
@@ -776,14 +735,14 @@
     </span>
     <p class="muted"><span id="food-avg-count">{{.place.RatingCount}}</span> 人评分</p>
     {{if .user}}
-    <div class="star-input" data-place="{{.place.ID}}" data-my="{{.place.MyScore}}">
-      <button type="button" data-score="1" aria-label="1 星">★</button>
-      <button type="button" data-score="2" aria-label="2 星">★</button>
-      <button type="button" data-score="3" aria-label="3 星">★</button>
-      <button type="button" data-score="4" aria-label="4 星">★</button>
-      <button type="button" data-score="5" aria-label="5 星">★</button>
+    <div class="star-input" data-place="{{.place.ID}}" data-my="{{.place.MyScore}}" role="group" aria-label="评分">
+      <button type="button" data-score="1" aria-label="1 星" aria-pressed="{{if ge .place.MyScore 1}}true{{else}}false{{end}}">★</button>
+      <button type="button" data-score="2" aria-label="2 星" aria-pressed="{{if ge .place.MyScore 2}}true{{else}}false{{end}}">★</button>
+      <button type="button" data-score="3" aria-label="3 星" aria-pressed="{{if ge .place.MyScore 3}}true{{else}}false{{end}}">★</button>
+      <button type="button" data-score="4" aria-label="4 星" aria-pressed="{{if ge .place.MyScore 4}}true{{else}}false{{end}}">★</button>
+      <button type="button" data-score="5" aria-label="5 星" aria-pressed="{{if ge .place.MyScore 5}}true{{else}}false{{end}}">★</button>
     </div>
-    <p class="muted food-rate-status" id="food-rate-status">{{if .place.MyScore}}你的评分：{{.place.MyScore}} 星{{else}}点击星星评分{{end}}</p>
+    <p class="muted food-rate-status" id="food-rate-status" role="status" aria-live="polite">{{if .place.MyScore}}你的评分：{{.place.MyScore}} 星{{else}}点击星星评分{{end}}</p>
     {{else}}
     <p><a class="btn btn-primary" href="/login?next=/food/{{.place.ID}}">登录后评分</a></p>
     {{end}}
@@ -792,11 +751,11 @@
 
 <div class="card food-reviews" id="reviews">
   <h3>评价 <span class="muted">（{{len .reviews}}）</span></h3>
-  {{if .err}}<p class="form-err">{{.err}}</p>{{end}}
+  {{if .err}}<p class="form-err" role="alert">{{.err}}</p>{{end}}
   {{if .user}}
   <form class="food-review-form" method="post" action="/food/{{.place.ID}}/review">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
-    <textarea name="content" maxlength="500" rows="3" required placeholder="说说你的体验..."></textarea>
+    {{template "csrf_field" .csrf}}
+    <textarea name="content" maxlength="500" rows="3" required placeholder="说说你的体验..." aria-label="评价内容"></textarea>
     <button class="btn btn-primary" type="submit">发表评价</button>
   </form>
   {{else}}
@@ -874,9 +833,9 @@
     </div>
 
     <form class="chat-composer" id="chat-form" method="post" action="/chat/send" enctype="multipart/form-data">
-      <input type="hidden" name="_csrf" value="{{.csrf}}">
+      {{template "csrf_field" .csrf}}
       <div class="chat-preview" id="chat-preview" hidden>
-        <img id="chat-preview-img" alt="待发送图片预览">
+        <img id="chat-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="待发送图片预览">
         <button type="button" class="chat-preview-remove" id="chat-preview-remove" aria-label="移除图片">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
         </button>
@@ -899,12 +858,11 @@
     </form>
   </div>
 </section>
-<script src="/static/chat.js?v={{.assetVer}}" defer></script>
 {{end}}
 
 {{define "pg_about"}}
 <section class="about-page">
-  <div class="about-card card">
+  <div class="about-card card reveal">
     <a class="about-logo-link" href="https://dina-jz.top" target="_blank" rel="noopener" aria-label="访问 dina-jz 官网">
       <img class="about-logo" src="/static/dina-jz-logo-horizontal.png?v={{.assetVer}}" alt="江苏省姜堰中学数智网络协会（Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province）Logo" width="1746" height="437">
     </a>
@@ -993,8 +951,8 @@
   {{else}}<p class="empty">还没有消息，打个招呼吧</p>{{end}}
 </div>
 <form class="card msg-form" method="post" action="/messages/{{.peer.ID}}">
-  <input type="hidden" name="_csrf" value="{{.csrf}}">
-  <textarea name="content" maxlength="1000" required placeholder="输入私信内容（1000 字以内）"></textarea>
+  {{template "csrf_field" .csrf}}
+  <textarea name="content" maxlength="1000" required placeholder="输入私信内容（1000 字以内）" aria-label="私信内容"></textarea>
   <button class="btn btn-primary" type="submit">发送</button>
 </form>
 {{end}}
@@ -1022,7 +980,8 @@
 <h1 class="page-title">校际榜</h1>
 <p class="muted">按学校统计注册用户与帖子数量。填写学校后可在个人主页展示认证标识。</p>
 <div class="card table-card"><div class="table-scroll"><table class="table">
-  <thead><tr><th>排名</th><th>学校</th><th>用户数</th><th>认证用户</th><th>帖子数</th></tr></thead>
+  <caption class="sr-only">校际榜学校列表</caption>
+  <thead><tr><th scope="col">排名</th><th scope="col">学校</th><th scope="col">用户数</th><th scope="col">认证用户</th><th scope="col">帖子数</th></tr></thead>
   <tbody>{{range $i, $s := .schools}}<tr><td>{{plus1 $i}}</td><td>{{$s.Name}}</td><td>{{$s.Users}}</td><td>{{$s.Verified}}</td><td>{{$s.Posts}}</td></tr>{{else}}<tr><td colspan="5" class="empty">暂无学校数据</td></tr>{{end}}</tbody>
 </table></div></div>
 {{end}}
@@ -1036,7 +995,7 @@
   <h2>{{.Question}}</h2>
   <p class="muted">共 {{.Total}} 票</p>
   <form method="post" action="/poll/vote">
-    <input type="hidden" name="_csrf" value="{{$.csrf}}">
+    {{template "csrf_field" $.csrf}}
     <input type="hidden" name="id" value="{{.ID}}">
     {{if eq .Voted -1}}
       {{range $i, $opt := .Options}}<label class="check-row"><input type="radio" name="option" value="{{$i}}" required> {{$opt}}</label>{{end}}
@@ -1053,6 +1012,7 @@
 
 {{/* ============ 退订 ============ */}}
 {{define "pg_unsubscribe"}}
+<h1 class="sr-only">邮件提醒设置</h1>
 <div class="auth card">
   <h2>邮件提醒设置</h2>
   {{if .ok}}<p>已关闭新帖邮件与评论邮件提醒。你仍可登录后在个人设置中重新开启。</p>{{else}}<p>退订链接无效或已过期。请登录后到个人设置 → 通知偏好中关闭邮件提醒。</p>{{end}}
@@ -1062,6 +1022,7 @@
 
 {{/* ============ 独立设置页 ============ */}}
 {{define "pg_settings"}}
+<h1 class="sr-only">设置</h1>
 <div class="settings-page card" id="prefs-page">
   <div class="settings-head">
     <h2 class="settings-title">设置</h2>
@@ -1086,7 +1047,7 @@
   </div>
 
   <form class="prefs-group" method="post" action="/profile/password">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     <input type="hidden" name="username" value="{{.owner.Username}}" autocomplete="username">
     <span class="prefs-label">修改密码</span>
     <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
@@ -1097,71 +1058,15 @@
   </form>
 
   <form class="prefs-group" method="post" action="/profile/school">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
     <span class="prefs-label">学校 / 校园认证</span>
-    <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核">
+    <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核" aria-label="学校名称">
     <button class="btn btn-ghost" type="submit">保存学校</button>
     <p class="muted">认证用户会出现在校际榜并显示校园认证徽章。</p>
   </form>
 
-  <div class="prefs-group">
-    <span class="prefs-label">通知偏好</span>
-    <label class="check-row"><input type="checkbox" id="pref-email-post" {{if eq .prefs.EmailNewPost 1}}checked{{end}}> 新帖邮件提醒</label>
-    <label class="check-row"><input type="checkbox" id="pref-email-comment" {{if eq .prefs.EmailComment 1}}checked{{end}}> 评论 / @提醒邮件</label>
-    <label>界面语言
-      <select id="pref-lang">
-        <option value="zh" {{if eq .prefs.Lang "zh"}}selected{{end}}>中文</option>
-        <option value="en" {{if eq .prefs.Lang "en"}}selected{{end}}>English</option>
-      </select>
-    </label>
-    <button class="btn btn-ghost" type="button" id="notify-enable">开启浏览器通知</button>
-    <p class="muted" id="notify-status"></p>
-  </div>
+  {{template "prefs_controls" .}}
 
-  <div class="prefs-group">
-    <span class="prefs-label">主题</span>
-    <div class="prefs-options" data-group="theme">
-      <button type="button" data-value="light">浅色</button>
-      <button type="button" data-value="dark">深色</button>
-      <button type="button" data-value="auto">跟随系统</button>
-      <button type="button" data-value="sakura">樱花</button>
-      <button type="button" data-value="mint">薄荷</button>
-      <button type="button" data-value="ocean">海洋</button>
-      <button type="button" data-value="violet">紫罗兰</button>
-      <button type="button" data-value="sunset">暖阳</button>
-    </div>
-  </div>
-
-  <div class="prefs-group">
-    <span class="prefs-label">个人背景图</span>
-    <p class="muted">仅自己可见，不会共享给其他用户；未设置时使用站点背景。</p>
-    {{if .prefs.Bg}}
-    <div class="prefs-bg-preview" id="prefs-bg-preview" style="background-image:url('/api/v1/me/background?v={{.prefs.Bg}}')"></div>
-    {{else}}
-    <div class="prefs-bg-preview is-empty" id="prefs-bg-preview"><span>未设置</span></div>
-    {{end}}
-    <div class="prefs-actions">
-      <button class="btn btn-ghost" type="button" id="prefs-bg-pick">上传背景图</button>
-      <button class="btn btn-ghost" type="button" id="prefs-bg-reset" {{if not .prefs.Bg}}hidden{{end}}>恢复站点背景</button>
-    </div>
-    <input type="file" id="prefs-bg-input" accept="image/jpeg,image/png,image/webp" hidden>
-    <p class="muted" id="prefs-bg-status"></p>
-  </div>
-
-  <div class="prefs-group">
-    <span class="prefs-label">每行帖子数</span>
-    <div class="prefs-options" data-group="columns">
-      <button type="button" data-value="1">1 列</button>
-      <button type="button" data-value="2">2 列</button>
-      <button type="button" data-value="3">3 列</button>
-    </div>
-  </div>
-
-  <div class="prefs-group">
-    <span class="prefs-label">字体大小 <b id="prefs-font-value">{{.prefs.FontScale}}%</b></span>
-    <input type="range" id="prefs-font" min="80" max="140" step="1" value="{{.prefs.FontScale}}" aria-label="字体大小">
-  </div>
-
-  <p class="prefs-status muted" id="prefs-status">设置会自动保存</p>
+  <p class="prefs-status muted" id="prefs-status" role="status" aria-live="polite">设置会自动保存</p>
 </div>
 {{end}}

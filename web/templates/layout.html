@@ -29,15 +29,19 @@ setTimeout(function () {
   if (s) { s.style.display = 'none'; document.body.classList.remove('splash-on'); }
 }, 7000);
 </script>
-<noscript><style>#site-splash{display:none!important}</style></noscript>
+<noscript><style>#site-splash{display:none!important}.reveal{opacity:1!important;transform:none!important}</style></noscript>
 <title>{{.site}}</title>
 <link rel="icon" href="/static/favicon.ico?v={{.assetVer}}" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32x32.png?v={{.assetVer}}">
 <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16x16.png?v={{.assetVer}}">
 <link rel="icon" type="image/png" sizes="192x192" href="/static/favicon-192x192.png?v={{.assetVer}}">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v={{.assetVer}}">
-<link rel="stylesheet" href="/static/app.css?v={{.assetVer}}">
-<link rel="stylesheet" href="/theme.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/css/tokens.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/css/themes.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/css/base.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/css/layout.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/css/components.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/static/css/pages.css?v={{.assetVer}}">
 {{if and (eq .Page "pg_index") (not .topic)}}
 <script>
 (function () {
@@ -52,9 +56,10 @@ setTimeout(function () {
 {{end}}
 {{.head_end}}
 <link rel="stylesheet" href="/static/liquid-glass.css?v={{.assetVer}}">
+<link rel="stylesheet" href="/theme.css?v={{.assetVer}}">
 <script src="/static/liquid-glass.js?v={{.assetVer}}" defer></script>
 </head>
-<body class="{{if and (ne .Page "pg_install") (ne .Page "pg_manual")}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
+<body data-page="{{.Page}}" class="{{if and (ne .Page "pg_install") (ne .Page "pg_manual")}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
 {{if and (ne .Page "pg_install") (ne .Page "pg_terms") (ne .Page "pg_privacy") (ne .Page "pg_child_privacy") (ne .Page "pg_manual")}}
 <div id="site-splash" role="img" aria-label="{{.site}} 开屏">
@@ -132,100 +137,24 @@ setTimeout(function () {
 <div class="capsule-wrap">
   <nav class="capsule-nav" aria-label="主导航">
     <span class="capsule-indicator" aria-hidden="true"></span>
-    <a class="capsule-item {{if eq .Page "pg_index"}}is-active{{end}}" href="/" aria-label="首页">
+    <a class="capsule-item {{if eq .Page "pg_index"}}is-active{{end}}" href="/" aria-label="首页"{{if eq .Page "pg_index"}} aria-current="page"{{end}}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>
       <span>{{.T.Do "首页" "Home"}}</span>
     </a>
-    <a class="capsule-item {{if or (eq .Page "pg_food") (eq .Page "pg_food_detail")}}is-active{{end}}" href="/food" aria-label="必吃榜">
+    <a class="capsule-item {{if or (eq .Page "pg_food") (eq .Page "pg_food_detail")}}is-active{{end}}" href="/food" aria-label="必吃榜"{{if or (eq .Page "pg_food") (eq .Page "pg_food_detail")}} aria-current="page"{{end}}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v7M5 3v4a2 2 0 0 0 4 0V3M7 10v11"/><path d="M17 3c-1.8 1.7-2.6 4.1-2.6 6.5S15.2 14 17 14v7"/></svg>
       <span>{{.T.Do "必吃榜" "Food"}}</span>
     </a>
-    <a class="capsule-item {{if eq .Page "pg_chat"}}is-active{{end}}" href="/chat" aria-label="聊天室">
+    <a class="capsule-item {{if eq .Page "pg_chat"}}is-active{{end}}" href="/chat" aria-label="聊天室"{{if eq .Page "pg_chat"}} aria-current="page"{{end}}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.3-.6L3 21l1.8-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
       <span>{{.T.Do "聊天室" "Chat"}}</span>
     </a>
-    <a class="capsule-item {{if eq .Page "pg_about"}}is-active{{end}}" href="/about" aria-label="关于">
+    <a class="capsule-item {{if eq .Page "pg_about"}}is-active{{end}}" href="/about" aria-label="关于"{{if eq .Page "pg_about"}} aria-current="page"{{end}}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
       <span>{{.T.Do "关于" "About"}}</span>
     </a>
   </nav>
 </div>
-<script>
-(function () {
-  var wrap = document.querySelector('.capsule-wrap');
-  var nav = document.querySelector('.capsule-nav');
-  if (!nav || !wrap) return;
-  var ind = nav.querySelector('.capsule-indicator');
-  var items = Array.prototype.slice.call(nav.querySelectorAll('.capsule-item'));
-  var active = nav.querySelector('.capsule-item.is-active');
-  if (!ind || !items.length) return;
-  var activeIdx = active ? items.indexOf(active) : -1;
-
-  function place(el, animate) {
-    if (!el) return;
-    ind.style.transition = animate ? '' : 'none';
-    ind.style.transform = 'translate3d(' + el.offsetLeft + 'px, 0, 0)';
-    ind.style.width = el.offsetWidth + 'px';
-    if (!animate) {
-      void ind.offsetWidth;
-      ind.style.transition = '';
-    }
-  }
-
-  // 跨页面滑动：新页面从上一页的滑块位置滑到当前入口
-  var from = -1;
-  try { from = parseInt(sessionStorage.getItem('clvCapsuleIdx'), 10); } catch (e) {}
-  if (activeIdx < 0) {
-    ind.style.opacity = '0';
-  } else if (from >= 0 && from < items.length && from !== activeIdx) {
-    active.style.color = 'var(--clv-muted)';
-    place(items[from], false);
-    ind.style.opacity = '1';
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { place(items[activeIdx], true); });
-    });
-    setTimeout(function () { active.style.color = ''; }, 380);
-    try { sessionStorage.setItem('clvCapsuleIdx', String(activeIdx)); } catch (e) {}
-  } else {
-    place(items[activeIdx], false);
-    ind.style.opacity = '1';
-    try { sessionStorage.setItem('clvCapsuleIdx', String(activeIdx)); } catch (e) {}
-  }
-
-  function fit() {
-    var overflow = nav.scrollWidth > nav.clientWidth + 1;
-    wrap.classList.toggle('is-scrollable', overflow);
-    if (overflow && active) {
-      var nr = nav.getBoundingClientRect(), ar = active.getBoundingClientRect();
-      var delta = (ar.left - nr.left) - (nav.clientWidth - ar.width) / 2;
-      if (Math.abs(delta) >= 1) nav.scrollLeft += delta;
-    }
-    if (activeIdx >= 0) place(items[activeIdx], false);
-  }
-  fit();
-  var timer;
-  window.addEventListener('resize', function () {
-    clearTimeout(timer);
-    timer = setTimeout(fit, 120);
-  });
-
-  // 点击其他入口：先让紫色胶囊滑到目标位置，再跳转，形成跨页滑动
-  var going = false;
-  nav.addEventListener('click', function (e) {
-    if (going) return;
-    var a = e.target && e.target.closest ? e.target.closest('.capsule-item') : null;
-    if (!a || a.classList.contains('is-active')) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    var idx = items.indexOf(a);
-    if (idx < 0) return;
-    e.preventDefault();
-    going = true;
-    place(items[idx], true);
-    try { sessionStorage.setItem('clvCapsuleIdx', String(idx)); } catch (err) {}
-    setTimeout(function () { window.location.href = a.href; }, 300);
-  }, { passive: false });
-})();
-</script>
 {{end}}
 
 {{$isFood := or (eq .Page "pg_food") (eq .Page "pg_food_detail")}}
@@ -244,7 +173,25 @@ setTimeout(function () {
 
 {{if .user}}{{template "tip_modal" .}}{{end}}
 
-<script src="/static/app.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/core/utils.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/core/api.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/core/theme.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/core/motion.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/ui/toast.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/ui/modal.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/ui/actions.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/ui/tip.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/ui/capsule.js?v={{.assetVer}}" defer></script>
+{{if eq .Page "pg_index"}}<script src="/static/js/pages/feed.js?v={{.assetVer}}" defer></script>{{end}}
+{{if eq .Page "pg_detail"}}<script src="/static/js/pages/post.js?v={{.assetVer}}" defer></script>{{end}}
+{{if or (eq .Page "pg_compose") (eq .Page "pg_edit")}}<script src="/static/js/pages/compose.js?v={{.assetVer}}" defer></script>{{end}}
+{{if eq .Page "pg_profile"}}<script src="/static/js/pages/profile.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/pages/settings.js?v={{.assetVer}}" defer></script>{{end}}
+{{if eq .Page "pg_settings"}}<script src="/static/js/pages/settings.js?v={{.assetVer}}" defer></script>{{end}}
+{{if or (eq .Page "pg_food") (eq .Page "pg_food_new") (eq .Page "pg_food_detail")}}<script src="/static/js/pages/food.js?v={{.assetVer}}" defer></script>{{end}}
+{{if eq .Page "pg_chat"}}<script src="/static/chat.js?v={{.assetVer}}" defer></script>{{end}}
+<script src="/static/js/pages/misc.js?v={{.assetVer}}" defer></script>
+<script src="/static/js/main.js?v={{.assetVer}}" defer></script>
 {{.body_end}}
 </body>
 </html>{{end}}

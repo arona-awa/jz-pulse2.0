@@ -1,0 +1,215 @@
+/* ===================================================================
+   themes.css · 深色 / auto / 彩色预设 / 后台深色
+   -------------------------------------------------------------------
+   加载顺序：tokens.css → themes.css → base.css → layout.css → components.css → pages.css →（admin.css，仅后台）→ liquid-glass.css → /theme.css
+   选择器优先级高于 /theme.css 的 :root 默认值（html[data-clv-theme]
+   为 (0,1,1)，:root 为 (0,1,0)），因此自定义主题仍可覆盖变量，
+   但内置深色与预设不会在 /theme.css 之后被默认浅色值冲掉。
+   auto：系统浅色时回落到 tokens.css 浅色；系统深色时命中媒体查询。
+   admin_layout.html 使用 data-clv-theme="auto"，所以后台浅色不变、
+   系统深色自动启用深色令牌。
+   =================================================================== */
+
+/* ---------------- 深色 ---------------- */
+html[data-clv-theme="dark"] {
+  color-scheme: dark;
+  --clv-bg: #0f141b;
+  --clv-bg-image: none;
+  --clv-card: #1a212c;
+  --clv-text: #e8ecf3;
+  --clv-muted: #93a0b4; /* AA：对 #1a212c 6.11:1，对 #0f141b 6.98:1 */
+  --clv-border: #2b3542;
+  --clv-line: var(--clv-border);
+  --clv-soft: rgba(255, 255, 255, .06);
+  --clv-accent-soft: rgba(255, 123, 169, .16);
+  --clv-guest-bg: var(--clv-bg);
+  --clv-chip-bg: #2f3134;
+  --clv-chip-color: #e3e5e7; /* AA：10.33:1 */
+  --clv-chip-hover-bg: #3d3f43;
+  --clv-chip-border: transparent;
+  --clv-chip-active-bg: #3d2a33;
+  --clv-chip-active-color: #ff9bb5; /* AA：6.72:1 */
+  --clv-chip-active-border: #ff9bb5;
+  --clv-chip-toggle-color: #aeb3bd; /* AA：7.69:1 */
+  --clv-chip-toggle-hover-color: #ffffff;
+  --clv-star-empty: #93a0b4; /* 6.11:1 on card */
+  --clv-star-active: #f0b35a; /* 8.71:1 on card */
+  --clv-shadow: 0 2px 16px rgba(0, 0, 0, .4);
+  --clv-text-2: #c3cbd8;
+  --clv-accent-text: #ffa9c9;
+  --clv-warn-text: #f0b35a;
+  --clv-danger-text: #ff9aa8;
+  --clv-success: #34d399;
+  --clv-success-soft: rgba(110, 231, 168, .14);
+  --clv-success-text: #6ee7a8;
+  --clv-warning: #f0b35a;
+  --clv-warning-soft: rgba(240, 179, 90, .14);
+  --clv-danger: #ff9aa8;
+  --clv-danger-soft: rgba(255, 154, 168, .14);
+  --clv-info: #7dd3fc;
+  --clv-info-soft: rgba(125, 211, 252, .14);
+  --clv-info-text: #7dd3fc;
+  --clv-overlay: rgba(0, 0, 0, .6);
+  --clv-overlay-strong: rgba(0, 0, 0, .68);
+  --clv-overlay-heavy: rgba(0, 0, 0, .72);
+}
+
+/* ---------------- auto：跟随系统 ---------------- */
+@media (prefers-color-scheme: dark) {
+  html[data-clv-theme="auto"] {
+    color-scheme: dark;
+    --clv-bg: #0f141b;
+    --clv-bg-image: none;
+    --clv-card: #1a212c;
+    --clv-text: #e8ecf3;
+    --clv-muted: #93a0b4;
+    --clv-border: #2b3542;
+    --clv-line: var(--clv-border);
+    --clv-soft: rgba(255, 255, 255, .06);
+    --clv-accent-soft: rgba(255, 123, 169, .16);
+    --clv-guest-bg: var(--clv-bg);
+    --clv-chip-bg: #2f3134;
+    --clv-chip-color: #e3e5e7;
+    --clv-chip-hover-bg: #3d3f43;
+    --clv-chip-border: transparent;
+    --clv-chip-active-bg: #3d2a33;
+    --clv-chip-active-color: #ff9bb5;
+    --clv-chip-active-border: #ff9bb5;
+    --clv-chip-toggle-color: #aeb3bd;
+    --clv-chip-toggle-hover-color: #ffffff;
+    --clv-star-empty: #93a0b4;
+    --clv-star-active: #f0b35a;
+    --clv-shadow: 0 2px 16px rgba(0, 0, 0, .4);
+    --clv-text-2: #c3cbd8;
+    --clv-accent-text: #ffa9c9;
+    --clv-warn-text: #f0b35a;
+    --clv-danger-text: #ff9aa8;
+    --clv-success: #34d399;
+    --clv-success-soft: rgba(110, 231, 168, .14);
+    --clv-success-text: #6ee7a8;
+    --clv-warning: #f0b35a;
+    --clv-warning-soft: rgba(240, 179, 90, .14);
+    --clv-danger: #ff9aa8;
+    --clv-danger-soft: rgba(255, 154, 168, .14);
+    --clv-info: #7dd3fc;
+    --clv-info-soft: rgba(125, 211, 252, .14);
+    --clv-info-text: #7dd3fc;
+    --clv-overlay: rgba(0, 0, 0, .6);
+    --clv-overlay-strong: rgba(0, 0, 0, .68);
+    --clv-overlay-heavy: rgba(0, 0, 0, .72);
+  }
+}
+
+/* ---------------- 彩色预设（浅色皮肤） ---------------- */
+html[data-clv-theme="sakura"] {
+  --clv-accent: #ff6fa5;
+  --clv-accent-2: #9b7bff;
+  --clv-accent-soft: rgba(255, 111, 165, .14);
+  --clv-bg: #fff6f9;
+  --clv-bg-image: none;
+  --clv-card: #ffffff;
+  --clv-text: #2b2430;
+  --clv-muted: #5f6674; /* 统一 AA 次要文字（原 #8f7d87 对比不足） */
+  --clv-border: #f4e3ea;
+  --clv-shadow: 0 2px 14px rgba(140, 80, 105, .08);
+}
+
+html[data-clv-theme="mint"] {
+  --clv-accent: #2fbf9b;
+  --clv-accent-2: #35a7d8;
+  --clv-accent-soft: rgba(47, 191, 155, .14);
+  --clv-bg: #f2fbf8;
+  --clv-bg-image: none;
+  --clv-card: #ffffff;
+  --clv-text: #1f2b28;
+  --clv-muted: #5f6674;
+  --clv-border: #def0ea;
+  --clv-shadow: 0 2px 14px rgba(20, 90, 75, .08);
+}
+
+html[data-clv-theme="ocean"] {
+  --clv-accent: #4a9df8;
+  --clv-accent-2: #7b6cff;
+  --clv-accent-soft: rgba(74, 157, 248, .14);
+  --clv-bg: #f2f7ff;
+  --clv-bg-image: none;
+  --clv-card: #ffffff;
+  --clv-text: #1d2735;
+  --clv-muted: #5f6674;
+  --clv-border: #dfe9f7;
+  --clv-shadow: 0 2px 14px rgba(40, 80, 140, .08);
+}
+
+html[data-clv-theme="violet"] {
+  --clv-accent: #9b7bff;
+  --clv-accent-2: #ff7bd0;
+  --clv-accent-soft: rgba(155, 123, 255, .14);
+  --clv-bg: #f8f4ff;
+  --clv-bg-image: none;
+  --clv-card: #ffffff;
+  --clv-text: #272133;
+  --clv-muted: #5f6674;
+  --clv-border: #e9e0f7;
+  --clv-shadow: 0 2px 14px rgba(90, 70, 140, .08);
+}
+
+html[data-clv-theme="sunset"] {
+  --clv-accent: #ff8a5b;
+  --clv-accent-2: #ff5f8f;
+  --clv-accent-soft: rgba(255, 138, 91, .14);
+  --clv-bg: #fff6f0;
+  --clv-bg-image: none;
+  --clv-card: #ffffff;
+  --clv-text: #33231d;
+  --clv-muted: #5f6674;
+  --clv-border: #f6e4d9;
+  --clv-shadow: 0 2px 14px rgba(140, 90, 60, .08);
+}
+
+/* ---------------- 背景层：深色与预设隐藏站点背景（有 has-site-bg 时仍由 app.css 强制显示） ---------------- */
+html[data-clv-theme="dark"] .site-bg,
+html:is([data-clv-theme="sakura"], [data-clv-theme="mint"], [data-clv-theme="ocean"],
+  [data-clv-theme="violet"], [data-clv-theme="sunset"]) .site-bg {
+  display: none !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-clv-theme="auto"] .site-bg { display: none !important; }
+}
+
+/* ---------------- 深色组件覆盖（原 app.css 中仅 dark 的规则补齐 auto） ----------------
+   话题 chip / chip-toggle / 评分星已改为变量驱动（--clv-chip-* / --clv-star-*），
+   上面的 dark / auto 变量块已覆盖，无需这里再写组件选择器。 */
+html[data-clv-theme="dark"] .status-badge.ok { background: var(--clv-success-soft); color: var(--clv-success-text); }
+html[data-clv-theme="dark"] .status-badge.warn { background: var(--clv-warning-soft); color: var(--clv-warn-text); }
+html[data-clv-theme="dark"] #bind-email-status.is-ok { color: var(--clv-success-text); }
+html[data-clv-theme="dark"] .oauth-bind-btn.oauth-qq { color: var(--clv-info-text); }
+html[data-clv-theme="dark"] .oauth-bind-btn.oauth-wx { color: var(--clv-success-text); }
+html[data-clv-theme="dark"] .form-ok { color: var(--clv-success-text); background: var(--clv-success-soft); }
+
+/* 深色帮助文档玻璃表面：白高光叠加会把表面提亮到 muted/accent 文字不达标；深色下改用更实的卡片底并压低高光 */
+html[data-clv-theme="dark"] .help-paper {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0)),
+    color-mix(in srgb, var(--clv-card) 94%, transparent);
+}
+html[data-clv-theme="dark"] .help-paper::before { opacity: .2; }
+html[data-clv-theme="dark"] .help-back { background: color-mix(in srgb, var(--clv-card) 88%, transparent); }
+html[data-clv-theme="dark"] .help-tag { background: color-mix(in srgb, var(--clv-card) 82%, transparent); }
+
+@media (prefers-color-scheme: dark) {
+  html[data-clv-theme="auto"] .status-badge.ok { background: var(--clv-success-soft); color: var(--clv-success-text); }
+  html[data-clv-theme="auto"] .status-badge.warn { background: var(--clv-warning-soft); color: var(--clv-warn-text); }
+  html[data-clv-theme="auto"] #bind-email-status.is-ok { color: var(--clv-success-text); }
+  html[data-clv-theme="auto"] .oauth-bind-btn.oauth-qq { color: var(--clv-info-text); }
+  html[data-clv-theme="auto"] .oauth-bind-btn.oauth-wx { color: var(--clv-success-text); }
+  html[data-clv-theme="auto"] .form-ok { color: var(--clv-success-text); background: var(--clv-success-soft); }
+  html[data-clv-theme="auto"] .help-paper {
+    background:
+      linear-gradient(145deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0)),
+      color-mix(in srgb, var(--clv-card) 94%, transparent);
+  }
+  html[data-clv-theme="auto"] .help-paper::before { opacity: .2; }
+  html[data-clv-theme="auto"] .help-back { background: color-mix(in srgb, var(--clv-card) 88%, transparent); }
+  html[data-clv-theme="auto"] .help-tag { background: color-mix(in srgb, var(--clv-card) 82%, transparent); }
+}

@@ -15,7 +15,7 @@
   </div>
 
   <form class="install-card card" id="install-form" method="post" action="/install">
-    <input type="hidden" name="_csrf" value="{{.csrf}}">
+    {{template "csrf_field" .csrf}}
 
     <section class="install-step" data-step="1">
       <h2>第一步：选择数据库</h2>

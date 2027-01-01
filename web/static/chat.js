@@ -2,10 +2,13 @@
    ClearLove 聊天室前端（原生 JS，无第三方依赖）
    - 登录用户共享聊天：文字 + 图片
    - 首屏由服务端渲染，脚本负责发送、增量轮询、加载更早消息
-   - 昵称/头像全部来自账号，界面不提供匿名入口
+   - 复用 CLV.api / CLV.core / CLV.motion
    =================================================================== */
 (function () {
   'use strict';
+
+  var CLV = window.CLV || {};
+  if (!CLV.api || !CLV.core) return;
 
   var page = document.getElementById('chat-page');
   if (!page) return;
@@ -26,8 +29,9 @@
   var removeBtn = document.getElementById('chat-preview-remove');
   if (!list || !form || !textarea || !sendBtn) return;
 
-  var csrfMeta = document.querySelector('meta[name=csrf]');
-  var CSRF = csrfMeta ? csrfMeta.content : '';
+  var core = CLV.core;
+  var CSRF = CLV.csrf || '';
+  var AUTH_MSG = '登录状态已失效，请刷新页面后重新登录';
   var uid = String(page.getAttribute('data-uid') || '');
 
   var seen = Object.create(null);
@@ -38,23 +42,12 @@
   var sending = false;
   var pollBusy = false;
   var polling = true;
+  var pollFails = 0;
+  var pollErrorShown = false;
   var pendingFile = null;
   var previewURL = '';
 
   /* ---------------- 小工具 ---------------- */
-
-  function pad2(n) { return n < 10 ? '0' + n : String(n); }
-
-  function formatTime(raw) {
-    if (!raw) return '';
-    var d = new Date(raw);
-    if (isNaN(d.getTime())) return String(raw);
-    var now = new Date();
-    var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    var sameDay = d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-    return sameDay ? hm : pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + hm;
-  }
 
   function firstChar(name) {
     var chars = Array.from(String(name || '用'));
@@ -63,14 +56,33 @@
 
   function showError(msg) {
     if (!errEl) return;
+    pollErrorShown = false;
     errEl.textContent = msg || '操作失败，请稍后重试';
     errEl.hidden = false;
   }
 
   function hideError() {
     if (!errEl) return;
+    pollErrorShown = false;
     errEl.hidden = true;
     errEl.textContent = '';
+  }
+
+  function clearPollError() {
+    pollFails = 0;
+    if (!pollErrorShown || !errEl) return;
+    pollErrorShown = false;
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+
+  function notePollFailure() {
+    pollFails++;
+    if (!errEl || pollFails < 2) return;
+    if (!errEl.hidden && !pollErrorShown) return;
+    errEl.textContent = '网络异常，正在重试…';
+    errEl.hidden = false;
+    pollErrorShown = true;
   }
 
   function nearBottom() {
@@ -78,7 +90,8 @@
   }
 
   function scrollToBottom(smooth) {
-    if (smooth && list.scrollTo) {
+    var reduce = CLV.motion && typeof CLV.motion.ok === 'function' && !CLV.motion.ok();
+    if (smooth && !reduce && list.scrollTo) {
       list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
     } else {
       list.scrollTop = list.scrollHeight;
@@ -91,6 +104,26 @@
     if (jumpLabel) jumpLabel.textContent = '有新消息';
   }
 
+  function isAuthFailure(r) {
+    return !!(r && (r.status === 401 ||
+      (typeof r.msg === 'string' && r.msg.indexOf('登录状态已失效') === 0)));
+  }
+
+  function requestError(r, nonJsonPrefix, fallback) {
+    var err = new Error(fallback || '操作失败，请稍后重试');
+    if (isAuthFailure(r)) {
+      err.message = AUTH_MSG;
+      err.auth = true;
+      return err;
+    }
+    if (r && r.msg === '服务器返回了非 JSON 响应') {
+      err.message = nonJsonPrefix + '（HTTP ' + r.status + '）';
+      return err;
+    }
+    if (r && r.msg) err.message = r.msg;
+    return err;
+  }
+
   /* ---------------- 消息渲染（全部使用 textContent，杜绝 XSS） ---------------- */
 
   function buildMessage(m) {
@@ -98,49 +131,35 @@
     var nickname = m.nickname || '用户';
     var profileURL = '/u/' + encodeURIComponent(String(m.user_id));
 
-    var article = document.createElement('article');
-    article.className = 'chat-msg' + (mine ? ' mine' : '');
+    var article = core.el('article', 'chat-msg' + (mine ? ' mine' : ''));
     article.setAttribute('data-id', String(m.id));
     article.setAttribute('data-user', String(m.user_id));
 
-    var avatarLink = document.createElement('a');
-    avatarLink.className = 'avatar-link chat-avatar';
+    var avatarLink = core.el('a', 'avatar-link chat-avatar');
     avatarLink.href = profileURL;
     avatarLink.title = nickname + ' 的主页';
     if (m.avatar) {
-      var avatarImg = document.createElement('img');
-      avatarImg.className = 'avatar';
+      var avatarImg = core.el('img', 'avatar');
       avatarImg.src = m.avatar;
       avatarImg.alt = nickname;
       avatarImg.loading = 'lazy';
       avatarImg.decoding = 'async';
       avatarLink.appendChild(avatarImg);
     } else {
-      var avatarText = document.createElement('span');
-      avatarText.className = 'avatar';
-      avatarText.textContent = firstChar(nickname);
-      avatarLink.appendChild(avatarText);
+      avatarLink.appendChild(core.el('span', 'avatar', firstChar(nickname)));
     }
 
-    var body = document.createElement('div');
-    body.className = 'chat-msg-body';
+    var body = core.el('div', 'chat-msg-body');
+    var head = core.el('div', 'chat-msg-head');
 
-    var head = document.createElement('div');
-    head.className = 'chat-msg-head';
-
-    var nick = document.createElement('a');
-    nick.className = 'nickname';
+    var nick = core.el('a', 'nickname', nickname);
     nick.href = profileURL;
-    nick.textContent = nickname;
 
     var levelNum = parseInt(m.level, 10) || 1;
-    var levelBadge = document.createElement('span');
-    levelBadge.className = 'level-badge lv' + levelNum;
-    levelBadge.textContent = 'Lv' + levelNum;
+    var levelBadge = core.el('span', 'level-badge lv' + levelNum, 'Lv' + levelNum);
 
-    var time = document.createElement('time');
+    var time = core.el('time', '', core.formatTime(m.created_at, { sameDay: true }));
     time.dateTime = m.created_at || '';
-    time.textContent = formatTime(m.created_at);
     var created = m.created_at ? new Date(m.created_at) : null;
     if (created && !isNaN(created.getTime())) time.title = created.toLocaleString();
 
@@ -148,22 +167,14 @@
     head.appendChild(levelBadge);
     head.appendChild(time);
 
-    var bubble = document.createElement('div');
-    bubble.className = 'chat-bubble' + (m.image && !m.content ? ' has-image-only' : '');
-    if (m.content) {
-      var text = document.createElement('p');
-      text.className = 'chat-text';
-      text.textContent = m.content;
-      bubble.appendChild(text);
-    }
+    var bubble = core.el('div', 'chat-bubble' + (m.image && !m.content ? ' has-image-only' : ''));
+    if (m.content) bubble.appendChild(core.el('p', 'chat-text', m.content));
     if (m.image) {
-      var imageLink = document.createElement('a');
-      imageLink.className = 'chat-image-link';
+      var imageLink = core.el('a', 'chat-image-link');
       imageLink.href = m.image;
       imageLink.target = '_blank';
       imageLink.rel = 'noopener';
-      var image = document.createElement('img');
-      image.className = 'chat-image';
+      var image = core.el('img', 'chat-image');
       image.src = m.image;
       image.alt = nickname + ' 发送的图片';
       image.loading = 'lazy';
@@ -222,7 +233,6 @@
     }
   }, { passive: true });
 
-  // 图片加载完成后若仍停留在底部，保持贴底
   list.addEventListener('load', function (e) {
     if (e.target && e.target.tagName === 'IMG' && stick) scrollToBottom(false);
   }, true);
@@ -241,38 +251,31 @@
 
   /* ---------------- 增量轮询 ---------------- */
 
-  function fetchJSON(url) {
-    return fetch(url, {
-      credentials: 'same-origin',
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'Accept': 'application/json'
-      }
-    }).then(function (res) {
-      if (res.status === 401) {
-        var err = new Error('登录状态已失效，请刷新页面后重新登录');
-        err.auth = true;
-        throw err;
-      }
-      return res.json().catch(function () {
-        throw new Error('服务器返回异常（HTTP ' + res.status + '）');
-      });
-    });
-  }
-
   function pollNew() {
     if (!polling || pollBusy || document.hidden) return;
     pollBusy = true;
-    fetchJSON('/api/chat/messages?after=' + encodeURIComponent(lastId) + '&limit=50')
+    CLV.api('/api/chat/messages?after=' + encodeURIComponent(lastId) + '&limit=50', {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    })
       .then(function (data) {
-        if (data && data.ok) appendMessages(data.messages, true);
+        if (data && data.ok) {
+          clearPollError();
+          appendMessages(data.messages, true);
+        } else if (isAuthFailure(data)) {
+          polling = false;
+          showError(AUTH_MSG);
+        } else {
+          notePollFailure();
+        }
       })
       .catch(function (err) {
         if (err && err.auth) {
           polling = false;
           showError(err.message);
+        } else {
+          notePollFailure();
         }
-        // 网络抖动不打扰用户，下一轮自动重试
       })
       .then(function () { pollBusy = false; }, function () { pollBusy = false; });
   }
@@ -285,18 +288,34 @@
   /* ---------------- 加载更早消息 ---------------- */
 
   if (moreBtn) {
+    var moreHTML = moreBtn.innerHTML;
+    function setMoreBusy(on) {
+      if (!moreBtn) return;
+      moreBtn.disabled = on;
+      if (on) {
+        moreBtn.setAttribute('aria-busy', 'true');
+        moreBtn.textContent = '加载中…';
+      } else {
+        moreBtn.removeAttribute('aria-busy');
+        moreBtn.innerHTML = moreHTML;
+      }
+    }
+
     moreBtn.addEventListener('click', function () {
       if (moreBtn.disabled) return;
       if (!oldestId) {
         moreBtn.hidden = true;
         return;
       }
-      moreBtn.disabled = true;
+      setMoreBusy(true);
       var prevHeight = list.scrollHeight;
       var prevTop = list.scrollTop;
-      fetchJSON('/api/chat/messages?before=' + encodeURIComponent(oldestId) + '&limit=30')
+      CLV.api('/api/chat/messages?before=' + encodeURIComponent(oldestId) + '&limit=30', {
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+      })
         .then(function (data) {
-          if (!data || !data.ok) throw new Error((data && data.msg) || '加载失败，请稍后重试');
+          if (!data || !data.ok) throw requestError(data, '服务器返回异常', '加载失败，请稍后重试');
           var anchor = list.querySelector('.chat-msg');
           var added = 0;
           (data.messages || []).forEach(function (m) {
@@ -311,7 +330,6 @@
           });
           if (added) {
             if (emptyEl) emptyEl.hidden = true;
-            // 保持用户当前阅读位置不跳动
             list.scrollTop = prevTop + (list.scrollHeight - prevHeight);
           }
           if (data.has_more === false) moreBtn.hidden = true;
@@ -324,7 +342,7 @@
             showError((err && err.message) || '加载失败，请稍后重试');
           }
         })
-        .then(function () { moreBtn.disabled = false; }, function () { moreBtn.disabled = false; });
+        .then(function () { setMoreBusy(false); }, function () { setMoreBusy(false); });
     });
   }
 
@@ -344,7 +362,7 @@
 
   function clearPreview() {
     if (previewURL) {
-      try { URL.revokeObjectURL(previewURL); } catch (e) { /* ignore */ }
+      try { URL.revokeObjectURL(previewURL); } catch (e) { }
       previewURL = '';
     }
     pendingFile = null;
@@ -371,7 +389,7 @@
     hideError();
     pendingFile = file;
     if (previewURL) {
-      try { URL.revokeObjectURL(previewURL); } catch (e) { /* ignore */ }
+      try { URL.revokeObjectURL(previewURL); } catch (e) { }
     }
     previewURL = URL.createObjectURL(file);
     if (previewImg) previewImg.src = previewURL;
@@ -391,7 +409,6 @@
     });
   }
 
-  // 直接粘贴截图/图片
   form.addEventListener('paste', function (e) {
     var items = e.clipboardData && e.clipboardData.items;
     if (!items) return;
@@ -463,26 +480,13 @@
     setSending(true);
     hideError();
 
-    fetch('/chat/send', {
+    CLV.api('/chat/send', {
       method: 'POST',
       body: fd,
       credentials: 'same-origin',
-      headers: {
-        'X-CSRF-Token': CSRF,
-        'X-Requested-With': 'XMLHttpRequest',
-        'Accept': 'application/json'
-      }
-    }).then(function (res) {
-      if (res.status === 401) {
-        var err = new Error('登录状态已失效，请刷新页面后重新登录');
-        err.auth = true;
-        throw err;
-      }
-      return res.json().catch(function () {
-        throw new Error('发送失败（HTTP ' + res.status + '）');
-      });
+      headers: { 'Accept': 'application/json' }
     }).then(function (data) {
-      if (!data || !data.ok) throw new Error((data && data.msg) || '发送失败，请稍后重试');
+      if (!data || !data.ok) throw requestError(data, '发送失败', '发送失败，请稍后重试');
       if (data.message) {
         var id = parseInt(data.message.id, 10);
         if (!(id && seen[id])) {

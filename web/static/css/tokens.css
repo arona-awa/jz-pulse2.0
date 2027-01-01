@@ -1,0 +1,224 @@
+/* ===================================================================
+   tokens.css · 默认（浅色）设计令牌
+   -------------------------------------------------------------------
+   加载顺序：tokens.css → themes.css → base.css → layout.css → components.css → pages.css →（admin.css，仅后台）→ liquid-glass.css → /theme.css
+   职责：
+   1. primitive 色板（浅色原值，仅作参考/派生，不直接被主题覆盖）
+   2. --clv-* 兼容接口（现有主题、插件、自定义 /theme.css 继续覆盖这些名称）
+   3. 语义层：状态色、间距、字号、圆角、阴影、层级、动效、焦点、遮罩
+   深色 / auto 深色 / 5 套彩色预设全部集中在 themes.css。
+   断点无法用 CSS 变量参与 @media 查询：下方只登记规范常量与注释，
+   实际媒体查询必须写成 640px / 641px / 1024px / 1025px 字面量。
+   =================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---------------- primitive 色板（浅色） ---------------- */
+  --clv-palette-brand-pink: #ff7ba9;
+  --clv-palette-brand-pink-strong: #b83a63;
+  --clv-palette-brand-violet: #8f7bff;
+  --clv-palette-white: #ffffff;
+  --clv-palette-neutral-50: #f6f7fb;
+  --clv-palette-neutral-100: #eceef4;
+  --clv-palette-neutral-300: #c9ced8;
+  --clv-palette-neutral-500: #8a8f9c; /* 旧版 muted，对比不足 4.5:1，仅可用于装饰 */
+  --clv-palette-neutral-600: #5f6674;
+  --clv-palette-neutral-700: #4b5060;
+  --clv-palette-neutral-900: #23262f;
+  --clv-palette-ink: #141821;
+  --clv-palette-green-600: #1f8a56;
+  --clv-palette-green-700: #146c43;
+  --clv-palette-green-50: #e6f6ee;
+  --clv-palette-amber-600: #d97706;
+  --clv-palette-amber-700: #b45309;
+  --clv-palette-amber-50: #fdf3e3;
+  --clv-palette-red-500: #d84a5f;
+  --clv-palette-red-600: #c0354a;
+  --clv-palette-red-50: #fdeef1;
+  --clv-palette-blue-600: #2563eb;
+  --clv-palette-blue-700: #1d5fa8;
+  --clv-palette-blue-50: #e8f2fd;
+
+  /* ---------------- 兼容接口：现有 --clv-* 名称 ---------------- */
+  --clv-accent: #ff7ba9;
+  --clv-accent-2: #8f7bff;
+  --clv-accent-soft: rgba(255, 123, 169, .12);
+  --clv-bg: #f6f7fb;
+  --clv-bg-image: none; /* 后台主题背景图 / 自定义主题可覆盖 */
+  --clv-card: #ffffff;
+  --clv-text: #23262f;
+  --clv-muted: #5f6674; /* AA：对 #ffffff 5.77:1，对 #f6f7fb 5.39:1 */
+  --clv-border: #eceef4;
+  --clv-line: #eadfe4; /* 旧版兜底名：导航搜索/投票边框 */
+  --clv-soft: #f5f1f3; /* 旧版兜底名：私信/楼中楼浅底 */
+  --clv-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans CJK SC", sans-serif;
+  --clv-text-2: #4b5060;
+  --clv-accent-text: #b83a63;
+  --clv-on-accent: #141821;
+  --clv-warn-text: #b45309;
+  --clv-danger-text: #c0354a;
+  --clv-guest-bg: #ffffff; /* 访客页底色：浅色保持纯白；深色跟随 --clv-bg（不再被白底覆盖） */
+
+  /* ---------------- 组件语义色：话题 chip / 评分星（浅色 AA，深色在 themes.css） ---------------- */
+  --clv-chip-bg: #f1f2f3;
+  --clv-chip-color: #18191c;
+  --clv-chip-hover-bg: #e3e5e7;
+  --clv-chip-border: transparent;
+  --clv-chip-active-bg: #fff0f5;
+  --clv-chip-active-color: var(--clv-accent-text); /* AA：#b83a63 on #fff0f5 = 5.11:1 */
+  --clv-chip-active-border: var(--clv-accent-text);
+  --clv-chip-toggle-color: #61666d; /* AA：对白 5.79:1 */
+  --clv-chip-toggle-hover-color: #18191c;
+  --clv-star-empty: #8a8f9c; /* UI 图形 ≥3:1：对白 3.24:1 */
+  --clv-star-active: #b45309; /* UI 图形 ≥3:1：对白 5.02:1（原 #f5b301 仅 1.85:1） */
+
+  /* ---------------- 语义别名（跟随上面的兼容变量） ---------------- */
+  --clv-surface: var(--clv-card);
+  --clv-surface-alt: var(--clv-bg);
+  --clv-text-primary: var(--clv-text);
+  --clv-text-secondary: var(--clv-text-2);
+  --clv-text-muted: var(--clv-muted);
+  --clv-border-default: var(--clv-border);
+  --clv-gradient-accent: linear-gradient(135deg, var(--clv-accent), var(--clv-accent-2));
+
+  /* ---------------- 状态色（警告/危险文本色复用 --clv-warn-text/--clv-danger-text） ---------------- */
+  --clv-success: #1f8a56;
+  --clv-success-soft: #e6f6ee;
+  --clv-success-text: #146c43; /* AA：白 6.45:1 / soft 5.77:1 */
+  --clv-warning: #d97706;
+  --clv-warning-soft: #fdf3e3;
+  --clv-danger: #d84a5f;
+  --clv-danger-soft: #fdeef1;
+  --clv-info: #2563eb;
+  --clv-info-soft: #e8f2fd;
+  --clv-info-text: #1d5fa8; /* AA：白 6.45:1 / soft 5.70:1 */
+
+  /* ---------------- 圆角（--clv-radius / --clv-radius-sm 为兼容接口） ---------------- */
+  --clv-radius-xs: 6px;
+  --clv-radius-sm: 10px;
+  --clv-radius-md: 12px;
+  --clv-radius: 16px;
+  --clv-radius-lg: var(--clv-radius);
+  --clv-radius-xl: 20px;
+  --clv-radius-2xl: 28px;
+  --clv-radius-pill: 999px;
+
+  /* ---------------- 阴影（--clv-shadow 为兼容接口） ---------------- */
+  --clv-shadow: 0 2px 14px rgba(35, 38, 47, .06);
+  --clv-shadow-xs: 0 1px 6px rgba(20, 22, 28, .12);
+  --clv-shadow-sm: var(--clv-shadow);
+  --clv-shadow-md: 0 8px 22px rgba(0, 0, 0, .16);
+  --clv-shadow-lg: 0 18px 50px rgba(0, 0, 0, .28);
+  --clv-shadow-xl: 0 24px 60px rgba(20, 22, 28, .3);
+
+  /* ---------------- 间距（4px 基准 + 半档） ---------------- */
+  --clv-space-0: 0;
+  --clv-space-0-5: 2px;
+  --clv-space-1: 4px;
+  --clv-space-1-5: 6px;
+  --clv-space-2: 8px;
+  --clv-space-2-5: 10px;
+  --clv-space-3: 12px;
+  --clv-space-3-5: 14px;
+  --clv-space-4: 16px;
+  --clv-space-4-5: 18px;
+  --clv-space-5: 20px;
+  --clv-space-6: 24px;
+  --clv-space-7: 28px;
+  --clv-space-8: 32px;
+  --clv-space-10: 40px;
+  --clv-space-12: 48px;
+  --clv-space-16: 64px;
+
+  /* ---------------- 字号 / 字重 / 行高 / 字距 ---------------- */
+  --clv-font-mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+  --clv-font-size-2xs: 11px;
+  --clv-font-size-xs: 12px;
+  --clv-font-size-sm: 13px;
+  --clv-font-size-base: 14px;
+  --clv-font-size-md: 15px;
+  --clv-font-size-lg: 16px;
+  --clv-font-size-xl: 18px;
+  --clv-font-size-2xl: 20px;
+  --clv-font-size-3xl: 22px;
+  --clv-font-size-4xl: 26px;
+  --clv-font-size-5xl: 28px;
+  --clv-font-weight-regular: 400;
+  --clv-font-weight-medium: 500;
+  --clv-font-weight-semibold: 600;
+  --clv-font-weight-bold: 700;
+  --clv-leading-tight: 1.25;
+  --clv-leading-snug: 1.4;
+  --clv-leading-normal: 1.6;
+  --clv-leading-relaxed: 1.75;
+  --clv-leading-loose: 1.85;
+  --clv-tracking-tight: -0.02em;
+  --clv-tracking-normal: 0;
+  --clv-tracking-wide: 0.02em;
+  --clv-tracking-caps: 0.08em;
+  /* 模板内联写入（layout.html: style="--clv-font-scale: N%"）；此处仅兜底 */
+  --clv-font-scale: 100%;
+
+  /* ---------------- 层级 z-index ---------------- */
+  --clv-z-below: -1;
+  --clv-z-base: 0;
+  --clv-z-raised: 2;
+  --clv-z-sticky: 30;
+  --clv-z-fab: 40;
+  --clv-z-capsule: 45;
+  --clv-z-sidebar: 50;
+  --clv-z-modal: 100;
+  --clv-z-scan: 120;
+  --clv-z-avatar-modal: 1000;
+  --clv-z-splash: 9999;
+  --clv-z-skip-link: 9999;
+  --clv-z-toast: 10000;
+
+  /* ---------------- 动效（交互动效 100–500ms；只动 transform / opacity） ---------------- */
+  --clv-duration-fast: 120ms;
+  --clv-duration-base: 180ms;
+  --clv-duration-medium: 280ms;
+  --clv-duration-slow: 420ms;
+  --clv-duration-page: 240ms; /* 页面进入（CSS 非 reduced 下启用） */
+  --clv-duration-exit: 140ms; /* 弹层退出阶段 */
+  --clv-stagger-step: 28ms; /* Feed 卡片错峰步长（24–32ms，最多 6 档） */
+  --clv-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --clv-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --clv-ease-linear: linear;
+  --clv-motion-fast: var(--clv-duration-fast) var(--clv-ease-standard);
+  --clv-motion-base: var(--clv-duration-base) var(--clv-ease-standard);
+  --clv-motion-medium: var(--clv-duration-medium) var(--clv-ease-standard);
+  --clv-motion-slow: var(--clv-duration-slow) var(--clv-ease-standard);
+  --clv-motion-page: var(--clv-duration-page) var(--clv-ease-standard);
+  --clv-motion-exit: var(--clv-duration-exit) var(--clv-ease-standard);
+
+  /* 功能性无限循环（加载/扫描/在线脉冲；不受 500ms 交互上限约束，reduced-motion 下禁用） */
+  --clv-duration-loop-fast: 720ms;
+  --clv-duration-loop: 1200ms;
+  --clv-duration-loop-slow: 1600ms;
+  --clv-duration-loop-slower: 2400ms;
+
+  /* ---------------- 焦点环 ---------------- */
+  --clv-focus-ring-width: 2px;
+  --clv-focus-ring-offset: 2px;
+  --clv-focus-ring-color: var(--clv-accent-text);
+  --clv-focus-ring: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color);
+
+  /* ---------------- 遮罩（弹窗 / 扫描 / 图片裁剪） ---------------- */
+  --clv-overlay: rgba(20, 22, 28, .5);
+  --clv-overlay-strong: rgba(20, 22, 28, .55);
+  --clv-overlay-heavy: rgba(20, 22, 28, .6);
+
+  /* ---------------- 断点规范常量（仅登记；@media 必须写字面量） ----------------
+     手机 ≤640px ｜ 平板 641–1024px ｜ 桌面 ≥1025px
+  */
+  --clv-breakpoint-mobile-max: 640px;
+  --clv-breakpoint-tablet-min: 641px;
+  --clv-breakpoint-tablet-max: 1024px;
+  --clv-breakpoint-desktop-min: 1025px;
+
+  /* ---------------- 触控目标 ---------------- */
+  --clv-touch-target: 44px; /* 触屏/手机最小 44×44 */
+  --clv-touch-target-dense: 36px; /* 桌面端密集控件允许下限 */
+}
