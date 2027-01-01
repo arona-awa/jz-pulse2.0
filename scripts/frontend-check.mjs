@@ -2695,6 +2695,16 @@ check(
     !v250FrontGo.includes('#ff7ba9'),
 );
 check(
+  '移动端话题条不再撑破首页（.topic-bar min-width:0/max-width:100%）',
+  /\.topic-bar\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*100%/.test(read('web/static/css/components.css')),
+);
+check(
+  '后台 head 使用版本化新图标（不再引用 /favicon.svg）',
+  !read('web/templates/admin_layout.html').includes('/favicon.svg') &&
+    /<link rel="icon" href="\/static\/favicon\.ico\?v=\{\{\.assetVer\}\}"/.test(read('web/templates/admin_layout.html')) &&
+    /<link rel="apple-touch-icon" sizes="180x180" href="\/static\/apple-touch-icon\.png\?v=\{\{\.assetVer\}\}"/.test(read('web/templates/admin_layout.html')),
+);
+check(
   '字体 preload 与 @font-face 同用 ?v=1（避免重复下载/裸路径缓存）',
   layoutHtml.includes('/static/fonts/space-grotesk-latin-var.woff2?v=1') &&
     read('web/templates/admin_layout.html').includes('/static/fonts/space-grotesk-latin-var.woff2?v=1') &&

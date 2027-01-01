@@ -34,7 +34,7 @@
 
 /* ---------------- 话题 ---------------- */
 .page-head { margin-bottom: 12px; }
-.topic-bar { display: flex; align-items: center; gap: 10px; }
+.topic-bar { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
 .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
 /* 展开后限制高度，超出部分内部滚动 */
 .topic-chips.expanded { max-height: 34vh; overflow-y: auto; padding-right: 4px; }
