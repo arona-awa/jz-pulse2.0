@@ -86,10 +86,15 @@ func TestMusic(t *testing.T) {
 				t.Fatalf("missing user tool %s uid %d", part, uid)
 			}
 		}
-		for _, part := range []string{`id="prefs-page"`, `id="account-bind"`, `id="avatar-input"`, `action="/profile/password"`, `id="card-edit"`, `href="/messages"`} {
+		for _, part := range []string{`id="prefs-page"`, `id="account-bind"`, `id="avatar-input"`, `action="/profile/password"`, `id="card-edit"`} {
 			if (strings.Count(html, part) == 1) != (uid > 0) {
 				t.Fatalf("incorrect account controls %s uid %d", part, uid)
 			}
+		}
+		_, hub, _ := strings.Cut(html, `<nav class="hub-links"`)
+		tools, _, _ := strings.Cut(hub, "</nav>")
+		if strings.Contains(tools, `href="/messages"`) != (uid > 0) {
+			t.Fatal("user hub message link")
 		}
 		if strings.Contains(html, `name="next" value="/messages"`) != (uid == 0) {
 			t.Fatal("login return path")

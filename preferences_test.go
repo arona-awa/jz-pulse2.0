@@ -100,6 +100,22 @@ func TestSpaceLayout(t *testing.T) {
 		}
 		return w.Body.String()
 	}
+	for path, parent := range map[string]string{
+		"/": "", "/food": "", "/user": "", "/chat": "", "/music": "/user", "/manual": "/user", "/post/1": "/", "/post/1/edit": "/post/1", "/compose": "/", "/messages": "/user", "/favorites": "/user", "/about": "/", "/search": "/",
+	} {
+		body := get(path, true)
+		for _, key := range []string{"navigation.css", `class="pulse-nav"`, `class="pulse-plus"`, `class="pulse-mail"`, `id="mu-open"`} {
+			if strings.Count(body, key) != 1 {
+				t.Errorf("%s: missing or duplicate %s", path, key)
+			}
+		}
+		if strings.Contains(body, `class="fab"`) {
+			t.Errorf("%s: legacy button", path)
+		}
+		if (parent == "") != (!strings.Contains(body, `class="nav-return"`)) || (parent != "" && !strings.Contains(body, `class="nav-return" href="`+parent+`"`)) {
+			t.Errorf("%s: wrong parent %q", path, parent)
+		}
+	}
 	public := get("/u/1", false)
 	if !strings.Contains(public, "/public.jpg") || !strings.Contains(public, "<b>1</b>动态") || strings.Contains(public, "/anonymous.jpg") || strings.Contains(public, "/pending.jpg") || strings.Contains(public, "id=\"settings\"") {
 		t.Fatal("incorrect public space")

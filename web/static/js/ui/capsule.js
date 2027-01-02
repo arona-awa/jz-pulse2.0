@@ -99,3 +99,25 @@
   CLV.ui.capsule = { init: initCapsule };
   CLV.registerInit('initCapsule', initCapsule);
 })();
+
+// Direct visits use the parent link rendered by the server. For a drill-down
+// from a known list, restore that exact history entry and its scroll position.
+(function () {
+  const link = document.querySelector('.nav-return');
+  if (!link || !window.navigation || !navigation.currentEntry) return;
+  const previous = navigation.entries()[navigation.currentEntry.index - 1];
+  if (!previous || !previous.url) return;
+  const from = new URL(previous.url);
+  if (from.origin !== location.origin || from.pathname === location.pathname) return;
+  const page = document.body.dataset.page;
+  const list = /^(?:\/|\/(?:user|search|favorites|tasks|messages|food|about|schools|manual|music|chat)|\/topic\/[^/]+|\/u\/\d+|\/post\/\d+)$/;
+  const contextual = ['pg_detail','pg_profile','pg_compose','pg_music','pg_search','pg_terms','pg_privacy','pg_child_privacy','pg_manual','pg_schools','pg_poll','pg_about'];
+  if (!list.test(from.pathname) || (link.pathname !== from.pathname && !contextual.includes(page))) return;
+  link.href = from.href;
+  link.addEventListener('click', function (event) {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (navigation.entries()[navigation.currentEntry.index - 1]?.key !== previous.key) return;
+    event.preventDefault();
+    history.back();
+  });
+})();

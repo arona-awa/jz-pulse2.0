@@ -686,6 +686,7 @@
     <p class="food-kicker">姜中周边 · 真实评分</p>
     <h1>必吃榜</h1>
   </div>
+  {{if and .places .canFood}}<a class="btn btn-primary" href="/food/new">添加店铺</a>{{end}}
 </section>
 {{if .err}}<p class="form-err food-page-err" role="alert">{{.err}}</p>{{end}}
 {{if .places}}
@@ -761,7 +762,7 @@
 {{end}}
 
 {{define "pg_food_detail"}}
-<a class="back-link" href="/food">← 返回必吃榜</a>
+{{if .canFood}}<a class="back-link" href="/food/new">添加店铺</a>{{end}}
 <div class="food-detail card">
   {{if .place.Image}}<img class="food-detail-image" src="{{.place.Image}}" alt="{{.place.ShopName}}">{{end}}
   <div class="food-detail-head">
@@ -985,7 +986,6 @@
 {{/* ============ 私信会话 ============ */}}
 {{define "pg_message_thread"}}
 <div class="page-head">
-  <a class="mini-btn" href="/messages">返回</a>
   <h1 class="page-title">{{.peer.Username}}</h1>
 </div>
 <div class="card msg-thread" id="msg-thread">
