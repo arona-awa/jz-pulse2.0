@@ -181,7 +181,7 @@ body:not(.in-settings) .space-bar a:first-child,.in-settings .space-bar a[href="
   .pulse .hub-links a {gap:4px}
   .pulse .hub-links a svg {width:24px;height:24px}
   .pulse .hub-fold,.pulse .settings-entry {border-radius:var(--curve);margin:0;border-bottom:1px solid var(--clv-border)}
-  .pulse .hub-fold summary,.pulse .settings-entry {padding:14px 4px}
+  .pulse .hub-fold summary,.pulse .settings-entry {padding:14px 16px}
   .pulse .hub-main #posts {order:1}
   .pulse .space-posts {grid-template-columns:repeat(2,minmax(0,1fr))}
   .pulse #posts h2 {font-size:17px;margin-top:14px}
