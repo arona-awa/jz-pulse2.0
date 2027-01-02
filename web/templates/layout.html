@@ -152,12 +152,11 @@ setTimeout(function () {
 </a>
 {{end}}
 
-{{if ne .Page "pg_manual"}}
 <footer class="site-footer">
   <p>© dina-jz</p>
-  {{.footer_html}}
+  <p><a href="https://icp.gov.moe/20276791.html" target="_blank" rel="noopener noreferrer" lang="zh-CN">萌ICP备20276791号</a></p>
+  {{if ne .Page "pg_manual"}}{{.footer_html}}{{end}}
 </footer>
-{{end}}
 
 {{if .user}}{{template "tip_modal" .}}{{end}}
 
