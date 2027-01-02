@@ -194,6 +194,12 @@ logrotate -d /etc/logrotate.d/clearlove-jyzx   # 检查配置
 
 示例策略为每日轮转、单文件超过 50MB 提前轮转、保留 14 份并压缩，使用 `copytruncate` 适配 systemd 持有文件描述符。请按实际部署路径修改示例中的 `server.log` 路径。
 
+## 参与社区
+
+[反馈问题或提出建议](https://github.com/arona-awa/jz-pulse2.0/issues/new/choose) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [无障碍声明](ACCESSIBILITY.md)
+
+涉及漏洞、账号安全或学生隐私时，请先阅读[安全政策](SECURITY.md)，避免在公开讨论中披露细节。
+
 ## 开源说明
 
 本项目为校园墙定制版本，代码以 MIT 许可证开源。上游项目为 **ClearLove 2.0**，其版权归原作者 fqh 所有，详见 [LICENSE](LICENSE)。
