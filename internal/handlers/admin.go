@@ -28,6 +28,29 @@ import (
 	"clearlove/internal/util"
 )
 
+var serverBootTime = time.Now()
+
+func formatUptime(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+	days := int(d / (24 * time.Hour))
+	d -= time.Duration(days) * 24 * time.Hour
+	hours := int(d / time.Hour)
+	d -= time.Duration(hours) * time.Hour
+	mins := int(d / time.Minute)
+	if days > 0 {
+		return fmt.Sprintf("%d天 %d小时", days, hours)
+	}
+	if hours > 0 {
+		return fmt.Sprintf("%d小时 %d分", hours, mins)
+	}
+	if mins > 0 {
+		return fmt.Sprintf("%d分钟", mins)
+	}
+	return fmt.Sprintf("%d秒", int(d/time.Second))
+}
+
 // ---------- 登录 ----------
 
 // AdminLoginPage 后台登录页
@@ -130,10 +153,12 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		) t`, week, week)
 	// 近 7 天趋势（按本地自然日；每张表一次查询取回 7 天区间）
 	type dayStat struct {
-		Day      string
-		Posts    int64
-		Comments int64
-		Users    int64
+		Day        string
+		Posts      int64
+		Comments   int64
+		Users      int64
+		PostPct    int
+		CommentPct int
 	}
 	days := make([]dayRange, 0, 7)
 	for i := 6; i >= 0; i-- {
@@ -147,9 +172,25 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	postsDaily := dailyCounts("posts", days)
 	commentsDaily := dailyCounts("comments", days)
 	usersDaily := dailyCounts("users", days)
+	var maxTrend int64 = 1
+	for i := range days {
+		if postsDaily[i] > maxTrend {
+			maxTrend = postsDaily[i]
+		}
+		if commentsDaily[i] > maxTrend {
+			maxTrend = commentsDaily[i]
+		}
+	}
 	var daily []dayStat
 	for i, d := range days {
-		daily = append(daily, dayStat{Day: d.Label, Posts: postsDaily[i], Comments: commentsDaily[i], Users: usersDaily[i]})
+		daily = append(daily, dayStat{
+			Day:        d.Label,
+			Posts:      postsDaily[i],
+			Comments:   commentsDaily[i],
+			Users:      usersDaily[i],
+			PostPct:    int(postsDaily[i] * 100 / maxTrend),
+			CommentPct: int(commentsDaily[i] * 100 / maxTrend),
+		})
 	}
 	type topPost struct {
 		ID       int64
@@ -173,6 +214,12 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
+	var mem runtime.MemStats
+	runtime.ReadMemStats(&mem)
+	dbDriver := strings.ToUpper(database.Driver)
+	if dbDriver == "" {
+		dbDriver = "SQLITE"
+	}
 	data := map[string]any{
 		"users":     models.QueryInt("SELECT COUNT(1) FROM users"),
 		"posts":     models.QueryInt("SELECT COUNT(1) FROM posts"),
@@ -184,6 +231,15 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		"topPosts":  topPosts,
 		"messages":  models.QueryInt("SELECT COUNT(1) FROM messages"),
 		"auditLogs": models.QueryInt("SELECT COUNT(1) FROM audit_logs"),
+		"serverInfo": map[string]any{
+			"uptime":     formatUptime(time.Since(serverBootTime)),
+			"memMB":      fmt.Sprintf("%.1f MB", float64(mem.Alloc)/(1024*1024)),
+			"goroutines": runtime.NumGoroutine(),
+			"goVersion":  runtime.Version(),
+			"platform":   runtime.GOOS + "/" + runtime.GOARCH,
+			"dbDriver":   dbDriver,
+			"aiReady":    ai.Enabled(),
+		},
 	}
 	// 应用型插件可改写仪表盘统计（filter.admin.stats）
 	if plugin.HasApps() {
