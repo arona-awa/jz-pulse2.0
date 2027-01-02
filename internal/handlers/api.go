@@ -261,8 +261,9 @@ func APICreatePost(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "JSON 格式错误")
 		return
 	}
-	content := plugin.ApplyFilterStr("filter.content", util.StripHTML(body.Content))
-	if content == "" || len([]rune(content)) > 3000 {
+	isMarkdown := models.GetPrefs(userIDOf(u)).MarkdownEditor == 1
+	content := plugin.ApplyFilterStr("filter.content", body.Content)
+	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		fail(w, 400, "帖子内容需为 1-3000 字")
 		return
 	}
@@ -330,9 +331,9 @@ func APICreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 	res, err := tx.Exec(
-		"INSERT INTO posts(user_id,nickname,content,topic_id,ip,fingerprint,status,is_admin,badges,created_at) VALUES(?,?,?,?,?,?,1,?,?,?)",
+		"INSERT INTO posts(user_id,nickname,content,topic_id,ip,fingerprint,status,is_admin,badges,created_at,is_markdown) VALUES(?,?,?,?,?,?,1,?,?,?,?)",
 		userIDOf(u), nickname, content, topicID, util.ClientIP(r), util.FingerprintOf(r),
-		isAdmin, models.BadgesJSON(badgeList), models.Now())
+		isAdmin, models.BadgesJSON(badgeList), models.Now(), isMarkdown)
 	if err != nil {
 		fail(w, 500, "发布失败")
 		return

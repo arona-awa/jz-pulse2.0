@@ -34,6 +34,10 @@
     return img;
   }
 
+  function postPreview(p) {
+    return p.isMarkdown ? stripMarkdown(p.content || '') : (p.content || '');
+  }
+
   function stripMarkdown(s) {
     if (!s) return '';
     return String(s)
@@ -59,7 +63,7 @@
       const a = core.el('a', 'story-panel');
       a.href = '/post/' + p.id;
       a.appendChild(mediaEl(p.images[0], false));
-      a.appendChild(core.el('span', '', stripMarkdown(p.content) || p.nickname || CLV.tr('帖子详情')));
+      a.appendChild(core.el('span', '', postPreview(p) || p.nickname || CLV.tr('帖子详情')));
       strip.appendChild(a);
     });
     if (strip.children.length < 2) return;
@@ -129,7 +133,7 @@
       link.classList.add('note-cover');
       link.dataset.tint = String(p.id % 5);
     }
-    link.appendChild(core.el('p', 'content', stripMarkdown(p.content || '')));
+    link.appendChild(core.el('p', 'content', postPreview(p)));
     if (p.images && p.images.length) {
       var grid = core.el('div', 'media-grid media-' + Math.min(p.images.length, 4));
       grid.appendChild(mediaEl(p.images[0], false));

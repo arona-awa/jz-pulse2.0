@@ -165,6 +165,7 @@ type CommentItem struct {
 
 // Card 帖子卡片（模板与 API 共用）
 type Card struct {
+	IsMarkdown   bool          `json:"isMarkdown"`
 	ID           int64         `json:"id"`
 	UserID       int64         `json:"user_id"`
 	OwnerID      int64         `json:"-"` // 真实作者 ID（匿名帖对外 UserID=0，仅服务端鉴权用）
@@ -201,7 +202,7 @@ func latestNotice() (int64, string, string) {
 // 前两列带历史导入帖回填：user_id 丢失但昵称仍与账号一致时取该账号的头像/经验；
 // 最后一列标记该帖是否有可展示等级的真实账号（登录用户或昵称匹配到账号）。
 const cardColumns = `p.id,p.user_id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),IFNULL(t.name,''),
-	p.like_count,p.comment_count,p.coin_count,IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
+	p.like_count,p.comment_count,p.coin_count,p.is_markdown,IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
 	IFNULL(u.avatar, IFNULL((SELECT avatar FROM users WHERE username=p.nickname LIMIT 1),'')),
 	IFNULL(u.exp, IFNULL((SELECT exp FROM users WHERE username=p.nickname LIMIT 1),0)),
 	CASE WHEN p.user_id > 0 THEN 1
@@ -217,7 +218,7 @@ func scanCards(rows *sql.Rows) ([]int64, map[int64]*Card) {
 		c := Card{Images: []string{}, Videos: []string{}, Comments: []CommentItem{}}
 		var exp, hasOwner int
 		if err := rows.Scan(&c.ID, &c.UserID, &c.Nickname, &c.Content, &c.Topic,
-			&c.Likes, &c.CommentCount, &c.Coins, &c.IsAdmin, &c.BadgesRaw, &c.CreatedAt, &c.Avatar, &exp, &hasOwner); err == nil {
+			&c.Likes, &c.CommentCount, &c.Coins, &c.IsMarkdown, &c.IsAdmin, &c.BadgesRaw, &c.CreatedAt, &c.Avatar, &exp, &hasOwner); err == nil {
 			c.OwnerID = c.UserID
 			// 游客帖（user_id=0 且昵称未匹配到账号）没有真实账号等级，保持 0 以显示「匿名」徽标；
 			// 登录用户（含匿名展示）与历史导入帖按账号经验计算真实等级。
@@ -494,7 +495,7 @@ func singleCard(id int64) *Card {
 		return nil
 	}
 	c := &Card{
-		ID: p.ID, UserID: p.UserID, OwnerID: p.UserID, Nickname: p.Nickname, Content: p.Content,
+		ID: p.ID, UserID: p.UserID, OwnerID: p.UserID, Nickname: p.Nickname, Content: p.Content, IsMarkdown: p.IsMarkdown,
 		Likes: p.LikeCount, CommentCount: p.CommentCount, IsAdmin: p.IsAdmin,
 		Coins:     models.QueryInt("SELECT IFNULL(coin_count,0) FROM posts WHERE id=?", id),
 		Badges:    models.DisplayBadges(int64(p.IsAdmin), p.BadgesRaw),
@@ -586,8 +587,9 @@ func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "验证码错误或已过期")
 		return
 	}
-	content := plugin.ApplyFilterStr("filter.content", util.StripHTML(r.FormValue("content")))
-	if content == "" || len([]rune(content)) > 3000 {
+	isMarkdown := models.GetPrefs(userIDOf(poster)).MarkdownEditor == 1
+	content := plugin.ApplyFilterStr("filter.content", r.FormValue("content"))
+	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		fail(w, 400, "帖子内容需为 1-3000 字")
 		return
 	}
@@ -723,9 +725,9 @@ func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
 
 	// 入库
 	res, err := database.DB.Exec(
-		"INSERT INTO posts(user_id,nickname,content,topic_id,ip,fingerprint,status,is_admin,badges,created_at) VALUES(?,?,?,?,?,?,1,?,?,?)",
+		"INSERT INTO posts(user_id,nickname,content,topic_id,ip,fingerprint,status,is_admin,badges,created_at,is_markdown) VALUES(?,?,?,?,?,?,1,?,?,?,?)",
 		userIDOf(user), nickname, content, topicID, util.ClientIP(r), fp, isAdmin,
-		models.BadgesJSON(badgeList), models.Now())
+		models.BadgesJSON(badgeList), models.Now(), isMarkdown)
 	if err != nil {
 		cleanupMediaPaths(savedPaths)
 		fail(w, 500, "发布失败，请稍后重试")
@@ -909,8 +911,8 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 	} else {
 		_ = r.ParseForm()
 	}
-	content := plugin.ApplyFilterStr("filter.content", util.StripHTML(r.FormValue("content")))
-	if content == "" || len([]rune(content)) > 3000 {
+	content := plugin.ApplyFilterStr("filter.content", r.FormValue("content"))
+	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		http.Error(w, "内容需为 1-3000 字", http.StatusBadRequest)
 		return
 	}
@@ -989,8 +991,8 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 func loadPost(id int64) *models.Post {
 	p := &models.Post{}
 	err := database.DB.QueryRow(
-		"SELECT id,IFNULL(user_id,0),IFNULL(nickname,'匿名'),IFNULL(content,''),IFNULL(topic_id,0),IFNULL(status,1),IFNULL(like_count,0),IFNULL(comment_count,0),IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,'') FROM posts WHERE id=?", id,
-	).Scan(&p.ID, &p.UserID, &p.Nickname, &p.Content, &p.TopicID, &p.Status, &p.LikeCount, &p.CommentCount, &p.IsAdmin, &p.BadgesRaw, &p.CreatedAt)
+		"SELECT id,IFNULL(user_id,0),IFNULL(nickname,'匿名'),IFNULL(content,''),IFNULL(topic_id,0),IFNULL(status,1),IFNULL(like_count,0),IFNULL(comment_count,0),is_markdown,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,'') FROM posts WHERE id=?", id,
+	).Scan(&p.ID, &p.UserID, &p.Nickname, &p.Content, &p.TopicID, &p.Status, &p.LikeCount, &p.CommentCount, &p.IsMarkdown, &p.IsAdmin, &p.BadgesRaw, &p.CreatedAt)
 	if err != nil {
 		return nil
 	}
@@ -1119,13 +1121,14 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 		where = "user_id=?"
 	}
 	rows, err := database.DB.Query(
-		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),like_count,comment_count,coin_count,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,''),IFNULL((SELECT path FROM medias WHERE post_id=posts.id AND type<>'video' ORDER BY id LIMIT 1),'') FROM posts WHERE "+where+" ORDER BY id DESC LIMIT 100", uid)
+		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),like_count,comment_count,coin_count,is_markdown,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,''),IFNULL((SELECT path FROM medias WHERE post_id=posts.id AND type<>'video' ORDER BY id LIMIT 1),'') FROM posts WHERE "+where+" ORDER BY id DESC LIMIT 100", uid)
 	if err != nil {
 		http.Error(w, "查询失败", http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
 	type own struct {
+		IsMarkdown   bool
 		Cover        string
 		ID           int64
 		Nickname     string
@@ -1142,7 +1145,7 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 	var posts []own
 	for rows.Next() {
 		var p own
-		_ = rows.Scan(&p.ID, &p.Nickname, &p.Content, &p.LikeCount, &p.CommentCount, &p.Coins,
+		_ = rows.Scan(&p.ID, &p.Nickname, &p.Content, &p.LikeCount, &p.CommentCount, &p.Coins, &p.IsMarkdown,
 			&p.IsAdmin, &p.BadgesRaw, &p.CreatedAt, &p.Cover)
 		p.Avatar = u.Avatar
 		p.Badges = models.DisplayBadges(int64(p.IsAdmin), p.BadgesRaw)

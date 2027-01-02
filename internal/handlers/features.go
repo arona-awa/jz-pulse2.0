@@ -177,17 +177,18 @@ func SearchPage(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	ids, total := searchPostIDs(q, 20)
 	type result struct {
-		ID        int64
-		Nickname  string
-		Content   string
-		Topic     string
-		CreatedAt string
+		IsMarkdown bool
+		ID         int64
+		Nickname   string
+		Content    string
+		Topic      string
+		CreatedAt  string
 	}
 	results := make([]result, 0, len(ids))
 	if len(ids) > 0 {
 		ph, args := buildIN(ids)
 		rows, err := database.DB.Query(`SELECT p.id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),
-			IFNULL(t.name,''),IFNULL(p.created_at,'')
+			IFNULL(t.name,''),IFNULL(p.created_at,''),p.is_markdown
 			FROM posts p LEFT JOIN topics t ON t.id=p.topic_id
 			WHERE p.status=1 AND p.id IN (`+ph+`)`, args...)
 		if err == nil {
@@ -195,7 +196,7 @@ func SearchPage(w http.ResponseWriter, r *http.Request) {
 			for rows.Next() {
 				// 插件 filter.post.visible 同样作用于服务端搜索页。
 				var it result
-				if rows.Scan(&it.ID, &it.Nickname, &it.Content, &it.Topic, &it.CreatedAt) == nil {
+				if rows.Scan(&it.ID, &it.Nickname, &it.Content, &it.Topic, &it.CreatedAt, &it.IsMarkdown) == nil {
 					byID[it.ID] = it
 				}
 			}

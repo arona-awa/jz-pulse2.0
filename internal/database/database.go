@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS posts (
 	id {PK}, user_id {I} DEFAULT 0, nickname VARCHAR(64) DEFAULT '匿名', content {LT},
 	topic_id {I} DEFAULT 0, ip VARCHAR(64) DEFAULT '', fingerprint VARCHAR(128) DEFAULT '',
 	status {I} DEFAULT 1, like_count {I} DEFAULT 0, comment_count {I} DEFAULT 0,
-	coin_count {I} DEFAULT 0, is_admin {I} DEFAULT 0, badges VARCHAR(255) DEFAULT '', ai_reviewed {I} DEFAULT 0, created_at VARCHAR(40)
+	is_markdown {I} NOT NULL DEFAULT 0, coin_count {I} DEFAULT 0, is_admin {I} DEFAULT 0, badges VARCHAR(255) DEFAULT '', ai_reviewed {I} DEFAULT 0, created_at VARCHAR(40)
 );
 
 CREATE TABLE IF NOT EXISTS medias (
@@ -277,6 +277,7 @@ func Migrate() error {
 		"ALTER TABLE comments ADD COLUMN status " + aiType + " DEFAULT 1",
 		"ALTER TABLE comments ADD COLUMN ai_reviewed " + aiType + " DEFAULT 0",
 		"ALTER TABLE posts ADD COLUMN ai_reviewed " + aiType + " DEFAULT 0",
+		"ALTER TABLE posts ADD COLUMN is_markdown " + aiType + " NOT NULL DEFAULT 0",
 		"ALTER TABLE posts ADD COLUMN coin_count " + aiType + " DEFAULT 0",
 		"ALTER TABLE ai_logs ADD COLUMN target VARCHAR(10) DEFAULT 'post'",
 		"ALTER TABLE user_cards ADD COLUMN cover VARCHAR(255) DEFAULT ''",

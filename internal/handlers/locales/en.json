@@ -2403,7 +2403,7 @@
   "自适应": "Auto",
   "Markdown 编辑器": "Markdown editor",
   "发帖与编辑时启用富文本 / Markdown 编辑器": "Enable rich text / Markdown editor when composing or editing posts",
-  "关闭时使用简洁纯文本框；开启后提供邮件式快捷排版工具栏与「Markdown源码视图」切换。无论是否开启，帖子正文均正常支持 Markdown 渲染。": "Uses a plain text box when off; turns on the email-style formatting toolbar and Markdown source view toggle when enabled. Post Markdown rendering always stays active.",
+  "开启后，新帖按 Markdown 排版。关闭后，新帖原样显示文字和符号。已发布帖子的格式不会随设置改变。": "New posts use Markdown when enabled and plain text when disabled. Existing posts keep their original format.",
   "空间": "Space",
   "开发人员": "Developers",
   "开发人员名单（关于页，每行一人，留空隐藏）": "Developers (About, one per line, blank to hide)",

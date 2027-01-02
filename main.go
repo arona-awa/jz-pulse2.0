@@ -415,6 +415,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("POST /admin/ai/test", handlers.AdminPolishTest)
 	mux.HandleFunc("GET /admin/settings", handlers.AdminSettings)
 	mux.HandleFunc("POST /admin/settings", handlers.AdminSettingsSave)
+	mux.HandleFunc("POST /admin/settings/developers", handlers.AdminDeveloper)
 	mux.HandleFunc("GET /admin/background", handlers.AdminBackground)
 	mux.HandleFunc("POST /admin/background/upload", handlers.AdminBackgroundUpload)
 	mux.HandleFunc("POST /admin/background/reset", handlers.AdminBackgroundReset)

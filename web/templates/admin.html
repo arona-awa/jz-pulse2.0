@@ -126,6 +126,13 @@
 {{end}}
 
 {{/* ============ 网站设置 ============ */}}
+{{define "developer_fields"}}
+<label>名称<input required name="name" maxlength="100" value="{{.Name}}"></label>
+<label>个人网页<input type="url" name="website" maxlength="1024" placeholder="https://" value="{{.Website}}"></label>
+<label>简介<textarea name="note" rows="3" maxlength="1000">{{.Note}}</textarea></label>
+<label>上传头像（最大 10 MB）<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+{{if .Avatar}}<label class="check-row"><input type="checkbox" name="clear_avatar" value="1">移除现有头像</label>{{end}}
+{{end}}
 {{define "pg_admin_settings"}}
 <h1 class="page-title">网站设置</h1>
 {{with .err}}<p class="form-err">{{.}}</p>{{end}}
@@ -135,7 +142,7 @@
   <div class="card">
     <h3>基本信息</h3>
     <label>网站名称<input type="text" name="site_name" maxlength="30" value="{{.s.site_name}}"></label>
-    <label>开发人员名单（关于页，每行一人，留空隐藏）<textarea name="developers" rows="5" maxlength="3000">{{.s.developers}}</textarea></label>
+    <a href="#developers">管理开发人员名单 ↓</a>
     <label>站点访问地址
       <input type="text" name="site_url" value="{{.s.site_url}}" placeholder="https://jz-wall.top">
     </label>
@@ -211,6 +218,44 @@
 
   <button class="btn btn-primary" type="submit">保存设置</button>
 </form>
+
+<section class="card team-admin" id="developers">
+  <h3>开发人员名单</h3>
+  <p class="muted">按下列顺序在关于页展示。逐人保存，调整顺序前请先保存编辑。</p>
+  {{with .teamError}}<p class="form-err" role="alert">{{.}}</p>{{end}}
+  {{if .teamSaved}}<p class="form-ok" role="status">名单已更新</p>{{end}}
+  {{range $i,$p := .team}}
+  <article>
+    <div class="team-row">
+      {{if .Avatar}}<img src="{{.Avatar}}" width="44" height="44" alt="">{{end}}
+      <strong>{{.Name}}</strong>
+      <form method="post" action="/admin/settings/developers">
+        {{template "csrf_field" $.csrf}}<input type="hidden" name="revision" value="{{$.revision}}"><input type="hidden" name="index" value="{{$i}}">
+        <button class="btn btn-ghost" name="action" value="up" {{if eq $i 0}}disabled{{end}}>上移</button>
+        <button class="btn btn-ghost" name="action" value="down" {{if eq $i $.lastDeveloper}}disabled{{end}}>下移</button>
+      </form>
+      <form method="post" action="/admin/settings/developers" data-confirm="确认删除 {{.Name}} 的资料？">
+        {{template "csrf_field" $.csrf}}<input type="hidden" name="revision" value="{{$.revision}}"><input type="hidden" name="index" value="{{$i}}">
+        <input type="hidden" name="action" value="delete"><button class="btn btn-ghost danger">删除</button>
+      </form>
+    </div>
+    <details><summary>编辑资料</summary>
+      <form class="settings-form" method="post" action="/admin/settings/developers" enctype="multipart/form-data">
+        {{template "csrf_field" $.csrf}}<input type="hidden" name="revision" value="{{$.revision}}"><input type="hidden" name="index" value="{{$i}}">
+        {{template "developer_fields" .}}
+        <button class="btn btn-primary" name="action" value="edit">保存修改</button>
+      </form>
+    </details>
+  </article>
+  {{end}}
+  <details><summary>＋ 添加开发人员</summary>
+    <form class="settings-form" method="post" action="/admin/settings/developers" enctype="multipart/form-data">
+      {{template "csrf_field" .csrf}}<input type="hidden" name="revision" value="{{.revision}}">
+      {{template "developer_fields" .emptyDeveloper}}
+      <button class="btn btn-primary" name="action" value="add">添加并保存</button>
+    </form>
+  </details>
+</section>
 
 <div class="card">
   <h3>主题安装</h3>

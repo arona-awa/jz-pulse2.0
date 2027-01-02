@@ -112,7 +112,7 @@
     {{end}}
   </div>
   {{if .Topic}}<a class="chip" href="/topic/{{.Topic}}"># {{.Topic}}</a>{{end}}
-  <div class="detail-content md-body">{{markdown .Content}}</div>
+  {{if .IsMarkdown}}<div class="detail-content md-body">{{markdown .Content}}</div>{{else}}<div class="detail-content">{{.Content}}</div>{{end}}
   <div class="media-grid media-{{len .Images}}">
     {{range .Images}}<img class="media" loading="lazy" src="{{.}}" alt="帖子图片">{{end}}
   </div>
@@ -332,7 +332,7 @@
 <form class="compose card" method="post" action="/post/{{.post.ID}}/edit" enctype="multipart/form-data">
   <h2>编辑帖子</h2>
   {{template "csrf_field" .csrf}}
-  {{if eq .prefs.MarkdownEditor 1}}
+  {{if and .post.IsMarkdown (eq .prefs.MarkdownEditor 1)}}
   <div class="md-field-head">
     <label for="edit-text">内容（3000 字以内）</label>
     <label class="md-mode-toggle">
@@ -576,7 +576,7 @@
       {{end}}
     </div>
     <a class="card-link" href="/post/{{.ID}}">
-      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet (mdplain .Content) 120)}}</p>
+      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet (mdplain .Content .IsMarkdown) 120)}}</p>
     </a>
     <div class="card-foot">
       <span class="act"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5.2-8-10.4C4 7 6.2 5 8.8 5c1.6 0 2.7.8 3.2 1.7C12.5 5.8 13.6 5 15.2 5 17.8 5 20 7 20 10.6 20 15.8 12 21 12 21z"/></svg>{{.LikeCount}}</span>
@@ -1114,11 +1114,11 @@
         <ul class="developer-list">
           {{range .}}
           <li>
-            {{if .Avatar}}<img class="team-avatar" src="/static/team/{{.Avatar}}" alt="" width="64" height="64" loading="lazy">{{end}}
+            {{if .Avatar}}<img class="team-avatar" src="{{.Avatar}}" alt="" width="64" height="64" loading="lazy">{{end}}
             <div>
               <strong>{{.Name}}</strong>
-              {{with .Note}}<div class="team-note">{{.}}</div>{{end}}
-              {{if .Label}}<a href="{{.Website}}" target="_blank" rel="noopener noreferrer">{{.Label}} <span aria-hidden="true">↗</span></a>{{end}}
+              {{if .BioLink}}<a href="{{.Note}}" target="_blank" rel="noopener noreferrer">{{.Note}} <span aria-hidden="true">↗</span></a>{{else if .Note}}<div class="team-note">{{.Note}}</div>{{end}}
+              {{if .Website}}<a href="{{.Website}}" target="_blank" rel="noopener noreferrer">{{.Website}} <span aria-hidden="true">↗</span></a>{{end}}
             </div>
           </li>
           {{end}}
@@ -1173,7 +1173,7 @@
   {{range .results}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
-    <p>{{snippet (mdplain .Content) 160}}</p>
+    <p>{{snippet (mdplain .Content .IsMarkdown) 160}}</p>
   </a>
   {{else}}{{if .q}}<p class="empty card">没有找到相关内容，换个关键词试试</p>{{end}}{{end}}
 </div>
@@ -1186,7 +1186,7 @@
   {{range .posts}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
-    <p>{{snippet (mdplain .Content) 120}}</p>
+    <p>{{snippet (mdplain .Content .IsMarkdown) 120}}</p>
     <span class="muted">赞 {{.Likes}} · 评论 {{.CommentCount}}</span>
   </a>
   {{else}}<p class="empty card">还没有收藏，去 <a href="/">首页</a> 逛逛吧</p>{{end}}

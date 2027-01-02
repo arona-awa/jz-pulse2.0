@@ -311,7 +311,7 @@ func AdminSettings(w http.ResponseWriter, r *http.Request) {
 	if a := requireAdmin(w, r, models.PermSetting); a == nil {
 		return
 	}
-	keys := []string{"site_name", "developers", "site_url", "new_post_mail", "theme", "theme_bg", "allow_register", "require_login_post",
+	keys := []string{"site_name", "site_url", "new_post_mail", "theme", "theme_bg", "allow_register", "require_login_post",
 		"smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from",
 		"update_url", "update_pubkey", "cdn_base", "video_transcode", "donate_img", "cloud_api", "admin_nicknames",
 		"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback"}
@@ -322,7 +322,13 @@ func AdminSettings(w http.ResponseWriter, r *http.Request) {
 	// 密钥永不进入模板数据（插件模板覆盖也读不到），只传“是否已设置”。
 	smtpPassSet, oauthKeySet := s["smtp_pass"] != "", s["suyan_appkey"] != ""
 	s["smtp_pass"], s["suyan_appkey"] = "", ""
+	team, revision, teamErr := developerList()
+	if teamErr != nil {
+		http.Error(w, "开发人员名单读取失败", 500)
+		return
+	}
 	Render(w, r, "admin_layout.html", "pg_admin_settings", map[string]any{
+		"lastDeveloper": len(team) - 1, "emptyDeveloper": developer{}, "team": team, "revision": revision, "teamError": r.URL.Query().Get("team_error"), "teamSaved": r.URL.Query().Get("team_saved") == "1",
 		"s": s, "themes": themeList(), "err": r.URL.Query().Get("err"),
 		"smtpPassSet": smtpPassSet, "oauthKeySet": oauthKeySet,
 	})
@@ -335,7 +341,7 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = r.ParseForm()
-	textKeys := []string{"site_name", "developers", "site_url", "theme_bg", "smtp_host", "smtp_port", "smtp_user",
+	textKeys := []string{"site_name", "site_url", "theme_bg", "smtp_host", "smtp_port", "smtp_user",
 		"smtp_pass", "smtp_from", "update_url", "update_pubkey",
 		"cdn_base", "donate_img", "cloud_api", "admin_nicknames",
 		"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback"}

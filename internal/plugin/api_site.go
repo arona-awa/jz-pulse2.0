@@ -236,8 +236,8 @@ func (rt *jsRuntime) postCreate(call goja.FunctionCall) (any, error) {
 	if arg == nil {
 		return nil, errors.New("clv.post.create({content, nickname, topic}) 需要一个对象参数")
 	}
-	content := util.StripHTML(strOf(arg["content"]))
-	if content == "" || len([]rune(content)) > 3000 {
+	content := strOf(arg["content"])
+	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		return nil, errors.New("帖子内容需为 1-3000 字")
 	}
 	nickname := util.StripHTML(strOf(arg["nickname"]))
@@ -275,8 +275,8 @@ func (rt *jsRuntime) postUpdate(call goja.FunctionCall) (any, error) {
 	}
 	id := int64(intOf(args[0]))
 	arg, _ := args[1].(map[string]any)
-	content := util.StripHTML(strOf(arg["content"]))
-	if content == "" || len([]rune(content)) > 3000 {
+	content := strOf(arg["content"])
+	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		return nil, errors.New("帖子内容需为 1-3000 字")
 	}
 	_, err := database.DB.Exec("UPDATE posts SET content=? WHERE id=?", content, id)

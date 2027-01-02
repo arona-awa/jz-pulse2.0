@@ -114,7 +114,12 @@ func SetupTemplates(efs embed.FS) {
 		// markdown 将帖子正文渲染为防 XSS 的安全 HTML
 		"markdown": util.RenderMarkdown,
 		// mdplain 去除常见 Markdown 标记，供信息流卡片与搜索摘要展示
-		"mdplain": util.MarkdownPlain,
+		"mdplain": func(src string, enabled bool) string {
+			if enabled {
+				return util.MarkdownPlain(src)
+			}
+			return src
+		},
 		// datefmt RFC3339 -> 本地 "MM-DD HH:mm"
 		"datefmt": func(s string) string {
 			t, err := time.Parse(time.RFC3339, s)
@@ -214,7 +219,7 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 	}
 	data["Page"] = page
 	if page == "pg_profile" || page == "pg_about" {
-		data["developers"] = developerList(models.GetSetting("developers"))
+		data["developers"], _, _ = developerList()
 	}
 	data["csrf"] = middleware.CSRFToken(r)
 	data["clvVersion"] = config.Version

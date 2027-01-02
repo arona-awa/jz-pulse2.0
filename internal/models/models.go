@@ -70,6 +70,7 @@ const (
 
 // Post 帖子
 type Post struct {
+	IsMarkdown   bool `json:"isMarkdown"`
 	ID           int64
 	UserID       int64
 	Nickname     string

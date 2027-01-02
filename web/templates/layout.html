@@ -75,7 +75,7 @@ setTimeout(function () {
 <link rel="stylesheet" href="/static/css/appearance.css?v={{.assetVer}}">
 {{$pulse := or (eq .Page "pg_index") (eq .Page "pg_login") (eq .Page "pg_profile")}}
 {{$section := or (eq .Page "pg_food") (eq .Page "pg_food_new") (eq .Page "pg_food_detail") (eq .Page "pg_chat") (eq .Page "pg_about")}}
-{{$md := or (eq .Page "pg_detail") (and (or (eq .Page "pg_compose") (eq .Page "pg_edit")) (eq .prefs.MarkdownEditor 1))}}
+{{$md := or (eq .Page "pg_detail") (and (or (eq .Page "pg_compose") (and (eq .Page "pg_edit") .post.IsMarkdown)) (eq .prefs.MarkdownEditor 1))}}
 {{if $mini}}<link rel="stylesheet" href="/static/css/navigation.css?v={{.assetVer}}">{{end}}
 {{if $pulse}}<link rel="stylesheet" href="/static/css/space.css?v={{.assetVer}}">{{end}}
 {{if or $section (eq .Page "pg_profile")}}<link rel="stylesheet" href="/static/css/sections.css?v={{.assetVer}}">{{end}}

@@ -197,3 +197,14 @@ html .admin-body .table th { background: var(--clv-bg); color: var(--clv-text); 
 .ai-case select { width: auto; margin: 0; }
 .ai-case .check-row { margin: 0; }
 .ai-case .ai-dismiss { margin-top: 12px; }
+
+.team-admin {scroll-margin-top:80px}
+.team-admin article {padding:14px 0;border-bottom:1px solid var(--clv-border)}
+.team-row,.team-row form {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+.team-row img {border-radius:50%;object-fit:cover}
+.team-row strong {margin-right:auto;overflow-wrap:anywhere}
+.team-admin summary {padding:12px 0;color:var(--clv-accent-text);cursor:pointer}
+.team-admin .settings-form {display:grid;gap:12px;max-width:660px}
+.team-admin .settings-form input {max-width:100%}
+.team-admin .btn:disabled {opacity:.4;cursor:default}
+@media(max-width:600px){.team-row strong{width:calc(100% - 60px)}}

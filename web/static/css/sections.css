@@ -1567,7 +1567,7 @@ html[data-clv-theme="dark"] .pulse-section {
 .developer-list li {display:flex;align-items:center;gap:16px;padding:16px 0;line-height:1.55}
 .developer-list li+li {border-top:1px solid var(--clv-border)}
 .developer-list .team-avatar {width:64px;height:64px;object-fit:cover;border-radius:50%;flex:none}
-.team-note {margin-top:3px;font-size:14px;color:var(--clv-text-2)}
+.team-note {white-space:pre-wrap;margin-top:3px;font-size:14px;color:var(--clv-text-2)}
 .developer-list a {display:inline-block;margin-top:4px;font-size:14px;color:var(--clv-accent-text);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:760px) {
   .developer-list li {gap:12px;padding:14px 0}

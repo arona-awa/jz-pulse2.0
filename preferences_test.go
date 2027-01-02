@@ -120,12 +120,12 @@ func TestSpaceLayout(t *testing.T) {
 	if !strings.Contains(public, "/public.jpg") || !strings.Contains(public, "<b>1</b>动态") || strings.Contains(public, "/anonymous.jpg") || strings.Contains(public, "/pending.jpg") || strings.Contains(public, "id=\"settings\"") {
 		t.Fatal("incorrect public space")
 	}
-	if err := models.SetSetting("developers", "Alice\n<B>\nETO-1248\r\nEMC2JTY 采购部门 blog.emc2jty.vip\n阿罗娜_awa https://arona-awa.top\nSfHeMgC2H6（扎啤"); err != nil {
+	if err := models.SetSetting("developer_profiles", `[{"Name":"<B>","Avatar":"/static/team/one.jpg","Website":"https://example.org"}]`); err != nil {
 		t.Fatal(err)
 	}
 	private := get("/user", true)
 	for _, html := range []string{private, get("/about", false)} {
-		if !strings.Contains(html, "<strong>&lt;B&gt;</strong>") || strings.Count(html, `class="team-avatar"`) != 4 || !strings.Contains(html, `href="https://blog.emc2jty.vip"`) || !strings.Contains(html, `href="https://arona-awa.top"`) {
+		if !strings.Contains(html, "<strong>&lt;B&gt;</strong>") || strings.Count(html, `class="team-avatar"`) != 1 || !strings.Contains(html, `href="https://example.org"`) {
 			t.Error("missing escaped developer list")
 		}
 	}
@@ -176,10 +176,10 @@ func TestSpaceLayout(t *testing.T) {
 			t.Errorf("/about missing %s", key)
 		}
 	}
-	if _, err := database.DB.Exec("UPDATE posts SET content=? WHERE id=1", "## 小标题\n\n**加粗** 与 <script>alert(1)</script>"); err != nil {
+	if _, err := database.DB.Exec("UPDATE posts SET is_markdown=1,content=? WHERE id=1", "## 小标题\n\n**加粗** 与 <script>alert(1)</script>"); err != nil {
 		t.Fatal(err)
 	}
-	// 默认关闭 Markdown 编辑器，但帖子正文仍正常渲染 Markdown 且安全转义危险标签
+	// 阅读者偏好不影响已标记 Markdown 的帖子
 	if models.DefaultPrefs().MarkdownEditor != 0 {
 		t.Fatalf("expected default MarkdownEditor=0, got %d", models.DefaultPrefs().MarkdownEditor)
 	}
