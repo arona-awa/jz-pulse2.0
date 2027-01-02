@@ -1,5 +1,5 @@
 {{define "admin_layout.html"}}<!DOCTYPE html>
-<html lang="zh-CN" data-clv-theme="auto" data-clv-cz-mode="auto">
+<html lang="{{if eq .prefs.Lang "zh"}}zh-CN{{else}}{{.prefs.Lang}}{{end}}" data-clv-theme="auto" data-clv-cz-mode="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -106,6 +106,7 @@
   </div>
 </div>
 
+{{if ne .prefs.Lang "zh"}}<script src="/i18n/{{.prefs.Lang}}?v={{.assetVer}}" defer></script>{{end}}
 <script src="/static/js/core/utils.js?v={{.assetVer}}" defer></script>
 <script src="/static/js/core/api.js?v={{.assetVer}}" defer></script>
 <script src="/static/js/core/theme.js?v={{.assetVer}}" defer></script>

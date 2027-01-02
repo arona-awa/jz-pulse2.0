@@ -3,6 +3,11 @@
   'use strict';
 
   var CLV = (window.CLV = window.CLV || {});
+  CLV.tr = function (text) {
+    var key = text.trim();
+    if (!CLV.messages || !Object.prototype.hasOwnProperty.call(CLV.messages, key)) return text;
+    return text.replace(key, function () { return CLV.messages[key]; });
+  };
   if (CLV.core && CLV.core.el) return;
 
   var metaCsrf = document.querySelector('meta[name=csrf]');

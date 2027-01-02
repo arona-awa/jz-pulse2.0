@@ -23,14 +23,16 @@
       return r.text().then(function (t) {
         if (!t) return { ok: r.ok };
         try {
-          return JSON.parse(t);
+          var result = JSON.parse(t);
+          if (result && typeof result.msg === 'string') result.msg = CLV.tr(result.msg);
+          return result;
         } catch (e) {
           // 会话过期时后端可能 302 到登录页，fetch 跟随并返回 200 HTML。
           return {
             ok: false,
             status: r.status,
             msg: (r.redirected || r.status === 401 || r.status === 403)
-              ? '登录状态已失效，请刷新页面后重试' : '服务器返回了非 JSON 响应'
+              ? window.CLV.tr('登录状态已失效，请刷新页面后重试') : window.CLV.tr('服务器返回了非 JSON 响应')
           };
         }
       });

@@ -54,6 +54,10 @@ func APIPrefsSave(w http.ResponseWriter, r *http.Request) {
 		if v, ok := raw["email_comment"]; ok {
 			_ = json.Unmarshal(v, &p.EmailComment)
 		}
+		if v, ok := raw["appearance"]; ok && json.Unmarshal(v, &p.Appearance) != nil {
+			fail(w, 400, "外观设置格式错误")
+			return
+		}
 		if v, ok := raw["lang"]; ok {
 			_ = json.Unmarshal(v, &p.Lang)
 		}
@@ -83,5 +87,6 @@ func APIPrefsSave(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusInternalServerError, "保存失败，请稍后重试")
 		return
 	}
+	setLanguageCookie(w, r, p.Lang)
 	okJSON(w, map[string]any{"prefs": p})
 }

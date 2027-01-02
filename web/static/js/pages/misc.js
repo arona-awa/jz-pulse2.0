@@ -69,7 +69,7 @@
     var password = document.querySelector('.auth-entry input[autocomplete="new-password"]');
     if (password && window.TextEncoder) {
       password.addEventListener('input', function () {
-        password.setCustomValidity(new TextEncoder().encode(password.value).length > 72 ? '密码最多 72 字节，请缩短后重试' : '');
+        password.setCustomValidity(new TextEncoder().encode(password.value).length > 72 ? window.CLV.tr('密码最多 72 字节，请缩短后重试') : '');
       });
     }
     var btn = document.getElementById('send-code');
@@ -81,7 +81,7 @@
     function failed(message) {
       feedback.textContent = message;
       btn.disabled = false;
-      btn.textContent = '发送验证码';
+      btn.textContent = window.CLV.tr('发送验证码');
     }
     btn.addEventListener('click', function () {
       var emailInput = btn.form.elements.email;
@@ -89,27 +89,27 @@
       var fd = new FormData();
       fd.append('email', emailInput.value);
       btn.disabled = true;
-      btn.textContent = '发送中…';
+      btn.textContent = window.CLV.tr('发送中…');
       feedback.textContent = '';
       CLV.api('/api/register-code', { method: 'POST', body: fd }).then(function (r) {
         if (!r || !r.ok) {
-          failed((r && r.msg) || '发送失败，请重试');
+          failed((r && r.msg) || window.CLV.tr('发送失败，请重试'));
           return;
         }
-        feedback.textContent = '请查看收件箱或垃圾邮件，验证码 10 分钟内有效。已注册请直接登录。';
+        feedback.textContent = window.CLV.tr('请查看收件箱或垃圾邮件，验证码 10 分钟内有效。已注册请直接登录。');
         if (document.activeElement === btn || document.activeElement === document.body) btn.form.elements.code.focus();
         var left = 60;
-        btn.textContent = left + ' 秒后重发';
+        btn.textContent = left + window.CLV.tr(' 秒后重发');
         var timer = setInterval(function () {
           left--;
-          btn.textContent = left + ' 秒后重发';
+          btn.textContent = left + window.CLV.tr(' 秒后重发');
           if (left <= 0) {
             clearInterval(timer);
             btn.disabled = false;
-            btn.textContent = '发送验证码';
+            btn.textContent = window.CLV.tr('发送验证码');
           }
         }, 1000);
-      }).catch(function () { failed("网络异常，请重试"); });
+      }).catch(function () { failed(window.CLV.tr("网络异常，请重试")); });
     });
   }
 
@@ -146,14 +146,14 @@
         var need = ['mysql_host', 'mysql_port', 'mysql_name', 'mysql_user'];
         for (var i = 0; i < need.length; i++) {
           if (!form.querySelector('[name=' + need[i] + ']').value.trim()) {
-            errBox.textContent = '请完整填写 MySQL 连接信息';
+            errBox.textContent = window.CLV.tr('请完整填写 MySQL 连接信息');
             errBox.hidden = false;
             return false;
           }
         }
       }
       if (s === 2 && !form.querySelector('[name=site_name]').value.trim()) {
-        errBox.textContent = '请填写网站名称';
+        errBox.textContent = window.CLV.tr('请填写网站名称');
         errBox.hidden = false;
         return false;
       }
@@ -179,27 +179,27 @@
       var user = form.querySelector('[name=admin_user]').value.trim();
       var pass = form.querySelector('[name=admin_pass]').value;
       if (user.length < 3 || pass.length < 6) {
-        errBox.textContent = '管理员用户名至少 3 位、密码至少 6 位';
+        errBox.textContent = window.CLV.tr('管理员用户名至少 3 位、密码至少 6 位');
         errBox.hidden = false;
         return;
       }
       submit.disabled = true;
-      submit.textContent = '安装中...';
+      submit.textContent = window.CLV.tr('安装中...');
       fetch('/install', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': CLV.csrf || '' },
         body: new URLSearchParams(new FormData(form)).toString()
       }).then(function (r) { return r.json(); }).then(function (r) {
         if (r && r.ok) { window.location.href = r.redirect || '/'; return; }
-        errBox.textContent = (r && r.msg) || '安装失败，请检查填写内容';
+        errBox.textContent = (r && r.msg) || window.CLV.tr('安装失败，请检查填写内容');
         errBox.hidden = false;
         submit.disabled = false;
-        submit.textContent = '完成安装';
+        submit.textContent = window.CLV.tr('完成安装');
       }).catch(function () {
-        errBox.textContent = '网络异常，请稍后重试';
+        errBox.textContent = window.CLV.tr('网络异常，请稍后重试');
         errBox.hidden = false;
         submit.disabled = false;
-        submit.textContent = '完成安装';
+        submit.textContent = window.CLV.tr('完成安装');
       });
     });
     render();
@@ -224,7 +224,7 @@
             if (!ev || !ev.id) return;
             eventCursor = Math.max(eventCursor, ev.id);
             if (localStorage.getItem('clv_notify') !== '1' || Notification.permission !== 'granted') return;
-            var title = { comment: '新评论', mention: '有人提到了你', message: '新私信', like: '新点赞', tip: '收到投币', post: '新帖子' }[ev.type] || '新消息';
+            var title = { comment: window.CLV.tr('新评论'), mention: window.CLV.tr('有人提到了你'), message: window.CLV.tr('新私信'), like: window.CLV.tr('新点赞'), tip: window.CLV.tr('收到投币'), post: window.CLV.tr('新帖子') }[ev.type] || window.CLV.tr('新消息');
             var body = (ev.actor ? ev.actor + '：' : '') + (ev.excerpt || '');
             try {
               var n = new Notification(title, { body: body, icon: '/static/favicon-192x192.png', tag: 'clv-' + ev.id });
@@ -253,11 +253,11 @@
     function render() {
       if (!status) return;
       if (localStorage.getItem('clv_notify') === '1' && Notification.permission === 'granted') {
-        status.textContent = '浏览器通知已开启（页面打开时生效）';
-        btn.textContent = '关闭浏览器通知';
+        status.textContent = window.CLV.tr('浏览器通知已开启（页面打开时生效）');
+        btn.textContent = window.CLV.tr('关闭浏览器通知');
       } else {
-        status.textContent = '开启后，新评论、@提醒和私信会通过系统通知提示';
-        btn.textContent = '开启浏览器通知';
+        status.textContent = window.CLV.tr('开启后，新评论、@提醒和私信会通过系统通知提示');
+        btn.textContent = window.CLV.tr('开启浏览器通知');
       }
     }
     btn.addEventListener('click', function () {
@@ -311,3 +311,9 @@
   });
   openSection();
 })();
+
+var guestLang = document.querySelector('.hub-side > .language-picker #pref-lang');
+if (guestLang) guestLang.onchange = function () {
+  document.cookie = 'clv_lang=' + guestLang.value + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  location.reload();
+};

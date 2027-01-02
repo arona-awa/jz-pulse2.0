@@ -78,7 +78,7 @@
           body: JSON.stringify({ score: score })
         }).then(function (r) {
           if (!r || !r.ok) {
-            CLV.toast((r && r.msg) || '评分失败');
+            CLV.toast((r && r.msg) || window.CLV.tr('评分失败'));
             return;
           }
           my = score;
@@ -87,9 +87,9 @@
           if (avgVal) avgVal.textContent = avg.toFixed(1);
           if (avgCount) avgCount.textContent = String(r.count || 0);
           if (avgFill) avgFill.style.width = Math.max(0, Math.min(100, avg / 5 * 100)) + '%';
-          if (avgStars) avgStars.setAttribute('aria-label', avg.toFixed(1) + ' 分');
-          if (status) status.textContent = '你的评分：' + my + ' 星';
-        }).catch(function () { CLV.toast('网络异常，请稍后重试'); });
+          if (avgStars) avgStars.setAttribute('aria-label', avg.toFixed(1) + window.CLV.tr(' 分'));
+          if (status) status.textContent = window.CLV.tr('你的评分：') + my + window.CLV.tr(' 星');
+        }).catch(function () { CLV.toast(window.CLV.tr('网络异常，请稍后重试')); });
       });
     }
   }

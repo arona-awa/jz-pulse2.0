@@ -299,12 +299,12 @@
   <div class="oauth-divider"><span>或使用第三方账号</span></div>
   <p class="muted oauth-hint">登录服务已更换。已有账号请先用密码登录，再到个人主页重新绑定。</p>
   <div class="oauth-buttons">
-    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{template "oauth_icon" .}}{{.Name}} 登录</a>{{end}}
+    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{template "oauth_icon" .}}{{tr $.lang .Name}} 登录</a>{{end}}
   </div>
   {{end}}
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
-</div><div class="hub-side">{{template "hub_tools" .}}</div></div>
+</div><div class="hub-side">{{template "language_picker" .}}{{template "hub_tools" .}}</div></div>
 {{end}}
 
 {{/* ============ 注册 ============ */}}
@@ -338,7 +338,7 @@
   <div class="oauth-divider"><span>或使用第三方账号</span></div>
   <p class="muted oauth-hint">登录服务已更换。已有账号请先用密码登录，再到个人主页重新绑定。</p>
   <div class="oauth-buttons">
-    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{template "oauth_icon" .}}{{.Name}} 注册</a>{{end}}
+    {{range .oauthMethods}}<a class="btn oauth-btn oauth-{{.ID}}" href="/oauth/login?type={{.ID}}&next={{urlquery $.next}}">{{template "oauth_icon" .}}{{tr $.lang .Name}} 注册</a>{{end}}
   </div>
   <p class="muted oauth-hint">首次使用第三方账号登录后，需要设置本站用户名和密码（无需填写邮箱），之后可在个人主页绑定邮箱。</p>
   {{end}}
@@ -353,7 +353,7 @@
   <h2>完善账号信息</h2>
   {{template "csrf_field" .csrf}}
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
-  <p class="muted oauth-welcome">你正在使用 {{.providerName}} 登录{{if .nickname}}（第三方昵称：{{.nickname}}）{{end}}。</p>
+  <p class="muted oauth-welcome">你正在使用 {{tr $.lang .providerName}} 登录{{if .nickname}}（第三方昵称：{{.nickname}}）{{end}}。</p>
   <p class="muted oauth-hint">已有账号？请先<a href="/user">用密码登录</a>，再到个人主页绑定，避免重复注册。</p>
   <p class="muted">首次通过第三方登录需要设置本站用户名和密码，无需填写邮箱；注册后可在个人主页绑定邮箱。</p>
   <label>用户名<input type="text" name="username" required minlength="3" maxlength="20" autocomplete="username" value="{{if .username}}{{.username}}{{end}}" placeholder="3-20 位中文、字母、数字或下划线"></label>
@@ -531,11 +531,11 @@
     {{$acct := .}}{{range .Methods}}
     <div class="bind-row">
       <div class="bind-info">
-        <span class="oauth-brand oauth-{{.ID}}">{{template "oauth_icon" .}}{{.Name}}</span>
+        <span class="oauth-brand oauth-{{.ID}}">{{template "oauth_icon" .}}{{tr $.lang .Name}}</span>
         {{if index $acct.Bound .ID}}<span class="status-badge ok">已绑定</span>
         {{else if not $acct.OAuthEnabled}}<span class="muted">未启用</span>
         {{else if not $acct.EmailVerified}}<span class="muted">验证邮箱后可绑定</span>
-        {{else}}<a class="btn btn-ghost oauth-bind-btn oauth-{{.ID}}" href="/oauth/bind?type={{.ID}}">绑定 {{.Name}}</a>{{end}}
+        {{else}}<a class="btn btn-ghost oauth-bind-btn oauth-{{.ID}}" href="/oauth/bind?type={{.ID}}">绑定 {{tr $.lang .Name}}</a>{{end}}
       </div>
     </div>
     {{end}}
@@ -982,8 +982,8 @@
 <div class="task-grid">
   {{range .tasks}}
   <div class="card task-item {{if .Done}}done{{end}}">
-    <div class="task-head"><strong>{{.Name}}</strong><span class="task-reward">{{.Reward}}</span></div>
-    <p class="muted">{{.Desc}}</p>
+    <div class="task-head"><strong>{{tr $.lang .Name}}</strong><span class="task-reward">{{tr $.lang .Reward}}</span></div>
+    <p class="muted">{{tr $.lang .Desc}}</p>
     <div class="task-foot">
       <span>{{if .Done}}已完成{{else}}待完成{{end}}</span>
       {{if not .Done}}<a class="btn btn-ghost" href="{{.Link}}">去完成</a>{{end}}

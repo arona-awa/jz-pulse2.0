@@ -289,6 +289,7 @@ func buildMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// 静态资源与上传文件
+	mux.HandleFunc("GET /i18n/{lang}", handlers.LanguageScript)
 	mux.Handle("GET /static/", safeStatic(http.StripPrefix("/static/", http.FileServer(http.FS(handlers.StaticFS)))))
 	mux.HandleFunc("GET /favicon.svg", handlers.Favicon)
 	mux.HandleFunc("GET /favicon.ico", handlers.FaviconICO)

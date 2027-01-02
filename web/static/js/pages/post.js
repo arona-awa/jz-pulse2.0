@@ -28,7 +28,7 @@
       if (parentInput) parentInput.value = rb.dataset.id || '0';
       if (replyTip) {
         replyTip.hidden = false;
-        replyTip.textContent = '正在回复 @' + (rb.dataset.nick || '匿名') + '（再次点击其它回复可切换，提交后自动取消）';
+        replyTip.textContent = window.CLV.tr('正在回复 @') + (rb.dataset.nick || '匿名') + window.CLV.tr('（再次点击其它回复可切换，提交后自动取消）');
       }
       var ta = form.querySelector('textarea[name=content]');
       if (ta) { ta.focus(); }
@@ -44,7 +44,7 @@
       if (c.level) body.appendChild(core.el('span', 'level-badge lv' + c.level, 'Lv' + c.level));
       body.appendChild(core.el('p', '', c.content || ''));
       body.appendChild(core.el('time', '', core.formatTime(c.created_at)));
-      var rb = core.el('button', 'reply-btn', '回复');
+      var rb = core.el('button', 'reply-btn', window.CLV.tr('回复'));
       rb.type = 'button'; rb.dataset.id = c.id || ''; rb.dataset.nick = c.nickname || '';
       body.appendChild(rb);
       if (c.replies && c.replies.length) {
@@ -65,7 +65,7 @@
       var parentID = parentInput ? parentInput.value : '0';
       CLV.api('/api/v1/comments', { method: 'POST', body: fd }).then(function (r) {
         btn.disabled = false;
-        if (!r || !r.ok) { CLV.toast((r && r.msg) || '评论失败'); return; }
+        if (!r || !r.ok) { CLV.toast((r && r.msg) || window.CLV.tr('评论失败')); return; }
         var empty = list.querySelector('.empty');
         if (empty) empty.remove();
         var node = commentNode({
@@ -88,7 +88,7 @@
         if (totalEl) totalEl.textContent = String((parseInt(totalEl.textContent, 10) || 0) + 1);
         form.reset();
         clearReply();
-      }).catch(function () { btn.disabled = false; CLV.toast('网络异常，请稍后重试'); });
+      }).catch(function () { btn.disabled = false; CLV.toast(window.CLV.tr('网络异常，请稍后重试')); });
     });
 
     if (moreBtn && list) {
@@ -98,7 +98,7 @@
         var original = moreBtn.textContent;
         moreBtn.disabled = true;
         moreBtn.setAttribute('aria-busy', 'true');
-        moreBtn.textContent = '加载中…';
+        moreBtn.textContent = window.CLV.tr('加载中…');
         function restore() {
           if (!moreBtn.isConnected) return;
           moreBtn.disabled = false;
@@ -108,7 +108,7 @@
         CLV.api('/api/v1/posts/' + list.dataset.post + '/comments?before=' + encodeURIComponent(cursor) + '&limit=20')
           .then(function (r) {
             if (!r || !r.ok) {
-              CLV.toast((r && r.msg) || '加载失败');
+              CLV.toast((r && r.msg) || window.CLV.tr('加载失败'));
               restore();
               return;
             }
@@ -123,7 +123,7 @@
             }
             restore();
           }).catch(function () {
-            CLV.toast('网络异常');
+            CLV.toast(window.CLV.tr('网络异常'));
             restore();
           });
       });

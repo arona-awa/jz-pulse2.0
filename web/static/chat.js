@@ -31,7 +31,7 @@
 
   var core = CLV.core;
   var CSRF = CLV.csrf || '';
-  var AUTH_MSG = '登录状态已失效，请刷新页面后重新登录';
+  var AUTH_MSG = window.CLV.tr('登录状态已失效，请刷新页面后重新登录');
   var uid = String(page.getAttribute('data-uid') || '');
 
   var seen = Object.create(null);
@@ -50,14 +50,14 @@
   /* ---------------- 小工具 ---------------- */
 
   function firstChar(name) {
-    var chars = Array.from(String(name || '用'));
-    return chars[0] || '用';
+    var chars = Array.from(String(name || window.CLV.tr('用')));
+    return chars[0] || window.CLV.tr('用');
   }
 
   function showError(msg) {
     if (!errEl) return;
     pollErrorShown = false;
-    errEl.textContent = msg || '操作失败，请稍后重试';
+    errEl.textContent = msg || window.CLV.tr('操作失败，请稍后重试');
     errEl.hidden = false;
   }
 
@@ -80,7 +80,7 @@
     pollFails++;
     if (!errEl || pollFails < 2) return;
     if (!errEl.hidden && !pollErrorShown) return;
-    errEl.textContent = '网络异常，正在重试…';
+    errEl.textContent = window.CLV.tr('网络异常，正在重试…');
     errEl.hidden = false;
     pollErrorShown = true;
   }
@@ -101,16 +101,16 @@
   function hideJump() {
     if (!jumpBtn) return;
     jumpBtn.hidden = true;
-    if (jumpLabel) jumpLabel.textContent = '有新消息';
+    if (jumpLabel) jumpLabel.textContent = window.CLV.tr('有新消息');
   }
 
   function isAuthFailure(r) {
     return !!(r && (r.status === 401 ||
-      (typeof r.msg === 'string' && r.msg.indexOf('登录状态已失效') === 0)));
+      (typeof r.msg === 'string' && r.msg.indexOf(window.CLV.tr('登录状态已失效')) === 0)));
   }
 
   function requestError(r, nonJsonPrefix, fallback) {
-    var err = new Error(fallback || '操作失败，请稍后重试');
+    var err = new Error(fallback || window.CLV.tr('操作失败，请稍后重试'));
     if (isAuthFailure(r)) {
       err.message = AUTH_MSG;
       err.auth = true;
@@ -128,7 +128,7 @@
 
   function buildMessage(m) {
     var mine = String(m.user_id) === uid;
-    var nickname = m.nickname || '用户';
+    var nickname = m.nickname || window.CLV.tr('用户');
     var profileURL = '/u/' + encodeURIComponent(String(m.user_id));
 
     var article = core.el('article', 'chat-msg' + (mine ? ' mine' : ''));
@@ -137,7 +137,7 @@
 
     var avatarLink = core.el('a', 'avatar-link chat-avatar');
     avatarLink.href = profileURL;
-    avatarLink.title = nickname + ' 的主页';
+    avatarLink.title = nickname + window.CLV.tr(' 的主页');
     if (m.avatar) {
       var avatarImg = core.el('img', 'avatar');
       avatarImg.src = m.avatar;
@@ -176,7 +176,7 @@
       imageLink.rel = 'noopener';
       var image = core.el('img', 'chat-image');
       image.src = m.image;
-      image.alt = nickname + ' 发送的图片';
+      image.alt = nickname + window.CLV.tr(' 发送的图片');
       image.loading = 'lazy';
       image.decoding = 'async';
       imageLink.appendChild(image);
@@ -215,7 +215,7 @@
     if (incoming && !stick) {
       unread += added;
       if (jumpBtn) {
-        if (jumpLabel) jumpLabel.textContent = unread + ' 条新消息';
+        if (jumpLabel) jumpLabel.textContent = unread + window.CLV.tr(' 条新消息');
         jumpBtn.hidden = false;
       }
       return;
@@ -294,7 +294,7 @@
       moreBtn.disabled = on;
       if (on) {
         moreBtn.setAttribute('aria-busy', 'true');
-        moreBtn.textContent = '加载中…';
+        moreBtn.textContent = window.CLV.tr('加载中…');
       } else {
         moreBtn.removeAttribute('aria-busy');
         moreBtn.innerHTML = moreHTML;
@@ -315,7 +315,7 @@
         headers: { 'Accept': 'application/json' }
       })
         .then(function (data) {
-          if (!data || !data.ok) throw requestError(data, '服务器返回异常', '加载失败，请稍后重试');
+          if (!data || !data.ok) throw requestError(data, window.CLV.tr('服务器返回异常'), window.CLV.tr('加载失败，请稍后重试'));
           var anchor = list.querySelector('.chat-msg');
           var added = 0;
           (data.messages || []).forEach(function (m) {
@@ -339,7 +339,7 @@
             polling = false;
             showError(err.message);
           } else {
-            showError((err && err.message) || '加载失败，请稍后重试');
+            showError((err && err.message) || window.CLV.tr('加载失败，请稍后重试'));
           }
         })
         .then(function () { setMoreBusy(false); }, function () { setMoreBusy(false); });
@@ -378,12 +378,12 @@
     }
     if (!/^image\//i.test(file.type || '')) {
       clearPreview();
-      showError('只能发送图片文件');
+      showError(window.CLV.tr('只能发送图片文件'));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       clearPreview();
-      showError('图片不能超过 10MB');
+      showError(window.CLV.tr('图片不能超过 10MB'));
       return;
     }
     hideError();
@@ -463,12 +463,12 @@
 
     var content = textarea.value.trim();
     if (!content && !pendingFile) {
-      showError('请输入内容或选择图片');
+      showError(window.CLV.tr('请输入内容或选择图片'));
       textarea.focus();
       return;
     }
     if (textarea.value.length > 1000) {
-      showError('消息不能超过 1000 字');
+      showError(window.CLV.tr('消息不能超过 1000 字'));
       return;
     }
 
@@ -486,7 +486,7 @@
       credentials: 'same-origin',
       headers: { 'Accept': 'application/json' }
     }).then(function (data) {
-      if (!data || !data.ok) throw requestError(data, '发送失败', '发送失败，请稍后重试');
+      if (!data || !data.ok) throw requestError(data, window.CLV.tr('发送失败'), window.CLV.tr('发送失败，请稍后重试'));
       if (data.message) {
         var id = parseInt(data.message.id, 10);
         if (!(id && seen[id])) {
@@ -498,7 +498,7 @@
       scrollToBottom(true);
     }).catch(function (err) {
       if (err && err.auth) polling = false;
-      showError((err && err.message) || '发送失败，请稍后重试');
+      showError((err && err.message) || window.CLV.tr('发送失败，请稍后重试'));
     }).then(function () {
       setSending(false);
     }, function () {

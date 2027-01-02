@@ -10,7 +10,7 @@
   var rootEl = document.documentElement;
 
   function ok() {
-    return !(mql && mql.matches);
+    return rootEl.dataset.motion !== 'reduce' && !(mql && mql.matches);
   }
 
   function supportsObserver() {

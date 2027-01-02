@@ -1,5 +1,5 @@
 {{define "layout.html"}}<!DOCTYPE html>
-<html lang="{{if eq .prefs.Lang "en"}}en{{else}}zh-CN{{end}}" data-clv-theme="{{.prefs.Theme}}" data-clv-cols="{{.prefs.Columns}}" data-clv-cz-mode="{{if eq .prefs.Theme "dark"}}dark{{else}}light{{end}}" style="--clv-font-scale: {{.prefs.FontScale}}%">
+<html lang="{{if eq .prefs.Lang "zh"}}zh-CN{{else}}{{.prefs.Lang}}{{end}}" data-radius="{{.prefs.Appearance.Radius}}" data-shadow="{{.prefs.Appearance.Shadow}}" data-font="{{.prefs.Appearance.Font}}" data-density="{{.prefs.Appearance.Density}}" data-leading="{{.prefs.Appearance.Leading}}" data-motion="{{.prefs.Appearance.Motion}}" data-clv-theme="{{.prefs.Theme}}" data-clv-cols="{{.prefs.Columns}}" data-clv-cz-mode="{{if eq .prefs.Theme "dark"}}dark{{else}}light{{end}}" style="--clv-font-scale: {{.prefs.FontScale}}%">
 {{$mini := ne .Page "pg_install"}}
 {{$hub := or (eq .Page "pg_login") (eq .Page "pg_register") (and (eq .Page "pg_profile") .self) (eq .Page "pg_messages") (eq .Page "pg_message_thread") (eq .Page "pg_tasks") (eq .Page "pg_favorites") (eq .Page "pg_manual")}}
 <head>
@@ -62,6 +62,7 @@ setTimeout(function () {
 <script src="/static/liquid-glass.js?v={{.assetVer}}" defer></script>
 {{if $mini}}<link rel="stylesheet" href="/static/css/music.css?v={{.assetVer}}">{{end}}
 {{if $hub}}<link rel="stylesheet" href="/static/css/user.css?v={{.assetVer}}">{{end}}
+<link rel="stylesheet" href="/static/css/appearance.css?v={{.assetVer}}">
 </head>
 <body data-page="{{.Page}}" class="{{if $mini}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
@@ -160,6 +161,7 @@ setTimeout(function () {
 
 {{if .user}}{{template "tip_modal" .}}{{end}}
 
+{{if ne .prefs.Lang "zh"}}<script src="/i18n/{{.prefs.Lang}}?v={{.assetVer}}" defer></script>{{end}}
 <script src="/static/js/core/utils.js?v={{.assetVer}}" defer></script>
 <script src="/static/js/core/api.js?v={{.assetVer}}" defer></script>
 <script src="/static/js/core/theme.js?v={{.assetVer}}" defer></script>

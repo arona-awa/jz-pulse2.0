@@ -377,15 +377,44 @@ type Prefs struct {
 	FontScale    int    `json:"font_scale"` // 90 | 100 | 115
 	EmailNewPost int    `json:"email_new_post"`
 	EmailComment int    `json:"email_comment"`
-	Lang         string `json:"lang"` // zh | en
+	Lang         string `json:"lang"` // zh | en | ja | es
 	// Bg 个人背景版本号（纯数字）；空字符串表示使用站点背景。
 	// 图片本身存放在 data/userbg/ 下，仅通过鉴权接口读取，不进入公开 uploads。
-	Bg string `json:"bg"`
+	Bg         string     `json:"bg"`
+	Appearance Appearance `json:"appearance"`
+}
+
+type Appearance struct {
+	Radius  string `json:"radius"`
+	Shadow  string `json:"shadow"`
+	Font    string `json:"font"`
+	Density string `json:"density"`
+	Leading string `json:"leading"`
+	Motion  string `json:"motion"`
+}
+
+func choice(value string, choices ...string) string {
+	for _, v := range choices {
+		if value == v {
+			return v
+		}
+	}
+	return choices[0]
+}
+
+func (a Appearance) Normalize() Appearance {
+	a.Radius = choice(a.Radius, "default", "square", "small", "round")
+	a.Shadow = choice(a.Shadow, "default", "none", "soft", "deep")
+	a.Font = choice(a.Font, "default", "sans", "serif", "mono")
+	a.Density = choice(a.Density, "default", "compact", "roomy")
+	a.Leading = choice(a.Leading, "default", "tight", "loose")
+	a.Motion = choice(a.Motion, "auto", "reduce")
+	return a
 }
 
 // DefaultPrefs 未登录/未设置时的默认值
 func DefaultPrefs() Prefs {
-	return Prefs{Theme: "dark", Columns: 1, FontScale: 100, EmailNewPost: 1, EmailComment: 1, Lang: "zh"}
+	return Prefs{Theme: "dark", Columns: 1, FontScale: 100, EmailNewPost: 1, EmailComment: 1, Lang: "zh", Appearance: Appearance{}.Normalize()}
 }
 
 // Normalize 把非法值收敛到受支持范围
@@ -407,9 +436,8 @@ func (p Prefs) Normalize() Prefs {
 	if p.EmailComment != 0 && p.EmailComment != 1 {
 		p.EmailComment = 1
 	}
-	if p.Lang != "en" && p.Lang != "zh" {
-		p.Lang = "zh"
-	}
+	p.Lang = choice(p.Lang, "zh", "en", "ja", "es")
+	p.Appearance = p.Appearance.Normalize()
 	// 背景版本号只允许纯数字，避免把任意字符串拼进 CSS url()。
 	if p.Bg != "" {
 		ok := len(p.Bg) <= 20
@@ -431,12 +459,14 @@ func GetPrefs(uid int64) Prefs {
 	if database.DB == nil || uid == 0 {
 		return p
 	}
+	var appearance string
 	err := database.DB.QueryRow(
-		"SELECT theme,cols,font_scale,IFNULL(email_new_post,1),IFNULL(email_comment,1),IFNULL(lang,'zh'),IFNULL(bg,'') FROM user_prefs WHERE user_id=?", uid,
-	).Scan(&p.Theme, &p.Columns, &p.FontScale, &p.EmailNewPost, &p.EmailComment, &p.Lang, &p.Bg)
+		"SELECT theme,cols,font_scale,IFNULL(email_new_post,1),IFNULL(email_comment,1),IFNULL(lang,'zh'),IFNULL(bg,''),IFNULL(appearance,'') FROM user_prefs WHERE user_id=?", uid,
+	).Scan(&p.Theme, &p.Columns, &p.FontScale, &p.EmailNewPost, &p.EmailComment, &p.Lang, &p.Bg, &appearance)
 	if err != nil {
 		return DefaultPrefs()
 	}
+	_ = json.Unmarshal([]byte(appearance), &p.Appearance)
 	return p.Normalize()
 }
 
@@ -446,17 +476,18 @@ func SavePrefs(uid int64, p Prefs) error {
 		return nil
 	}
 	p = p.Normalize()
-	q := `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,bg,updated_at) VALUES(?,?,?,?,?,?,?,?,?)
+	q := `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,bg,appearance,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)
 ON CONFLICT(user_id) DO UPDATE SET theme=excluded.theme, cols=excluded.cols,
 font_scale=excluded.font_scale, email_new_post=excluded.email_new_post,
-email_comment=excluded.email_comment, lang=excluded.lang, bg=excluded.bg, updated_at=excluded.updated_at`
+email_comment=excluded.email_comment, lang=excluded.lang, bg=excluded.bg, appearance=excluded.appearance, updated_at=excluded.updated_at`
 	if database.Driver == "mysql" {
-		q = `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,bg,updated_at) VALUES(?,?,?,?,?,?,?,?,?)
+		q = `INSERT INTO user_prefs(user_id,theme,cols,font_scale,email_new_post,email_comment,lang,bg,appearance,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)
 ON DUPLICATE KEY UPDATE theme=VALUES(theme), cols=VALUES(cols), font_scale=VALUES(font_scale),
-email_new_post=VALUES(email_new_post), email_comment=VALUES(email_comment), lang=VALUES(lang), bg=VALUES(bg), updated_at=VALUES(updated_at)`
+email_new_post=VALUES(email_new_post), email_comment=VALUES(email_comment), lang=VALUES(lang), bg=VALUES(bg), appearance=VALUES(appearance), updated_at=VALUES(updated_at)`
 	}
+	encoded, _ := json.Marshal(p.Appearance)
 	_, err := database.DB.Exec(q, uid, p.Theme, p.Columns, p.FontScale,
-		p.EmailNewPost, p.EmailComment, p.Lang, p.Bg, Now())
+		p.EmailNewPost, p.EmailComment, p.Lang, p.Bg, string(encoded), Now())
 	return err
 }
 

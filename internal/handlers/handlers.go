@@ -79,6 +79,10 @@ func computeAssetVersion(efs fs.FS) string {
 	if err != nil || files == 0 {
 		return config.Version
 	}
+	// 语言包同样由浏览器缓存，单独修改翻译也应刷新版本。
+	for _, lang := range []string{"en", "ja", "es"} {
+		h.Write(scripts[lang])
+	}
 	sum := hex.EncodeToString(h.Sum(nil))
 	return config.Version + "-" + sum[:assetVersionHashLen]
 }
@@ -90,7 +94,7 @@ func (t translator) Do(zh, en string) string {
 	if t.lang == "en" {
 		return en
 	}
-	return zh
+	return translate(t.lang, zh)
 }
 
 // webTemplatesFS 内嵌模板源（插件覆盖时用于重新解析）
@@ -102,6 +106,7 @@ var (
 // SetupTemplates 解析嵌入式模板并注册模板函数
 func SetupTemplates(efs embed.FS) {
 	funcs := template.FuncMap{
+		"tr": translate,
 		// nl2br 转义 HTML 后将换行转为 <br>（安全展示用户文本）
 		"nl2br": func(s string) template.HTML {
 			return template.HTML(strings.ReplaceAll(template.HTMLEscapeString(s), "\n", "<br>"))
@@ -140,7 +145,7 @@ func SetupTemplates(efs embed.FS) {
 		if Tmpl == nil {
 			return ""
 		}
-		if err := Tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		if err := pageTemplates(data).ExecuteTemplate(&buf, name, data); err != nil {
 			util.Log("error", "页面模板 %s 渲染失败: %v", name, err)
 			return template.HTML("<p>页面渲染失败</p>")
 		}
@@ -163,30 +168,35 @@ func RebuildTemplates() {
 	}
 	// 先在局部变量中完成全部解析，最后一次性替换全局指针：
 	// 若边执行边解析同一个 *template.Template，并发请求会触发数据竞争。
-	tmpl := template.Must(template.New("clv").Funcs(tmplFuncs).ParseFS(webTemplatesFS, "web/templates/*.html"))
-	for _, dir := range plugin.EnabledTemplateDirs() {
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		hasHTML := false
-		for _, e := range entries {
-			if !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".html") {
-				hasHTML = true
-				break
+	sets := map[string]*template.Template{}
+	for _, lang := range []string{"zh", "en", "ja", "es"} {
+		tmpl := template.Must(template.New("clv").Funcs(tmplFuncs).ParseFS(localizedFS{webTemplatesFS, lang}, "web/templates/*.html"))
+		for _, dir := range plugin.EnabledTemplateDirs() {
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				continue
 			}
+			hasHTML := false
+			for _, e := range entries {
+				if !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".html") {
+					hasHTML = true
+					break
+				}
+			}
+			if !hasHTML {
+				continue
+			}
+			if _, err := tmpl.ParseFS(os.DirFS(dir), "*.html"); err != nil {
+				util.Log("warn", "插件模板覆盖失败 %s: %v", dir, err)
+				continue
+			}
+			util.Log("info", "已应用插件模板覆盖: %s", dir)
 		}
-		if !hasHTML {
-			continue
-		}
-		if _, err := tmpl.ParseFS(os.DirFS(dir), "*.html"); err != nil {
-			util.Log("warn", "插件模板覆盖失败 %s: %v", dir, err)
-			continue
-		}
-		util.Log("info", "已应用插件模板覆盖: %s", dir)
+		sets[lang] = tmpl
 	}
 	tmplMu.Lock()
-	Tmpl = tmpl
+	languageTemplates = sets
+	Tmpl = sets["zh"]
 	tmplMu.Unlock()
 }
 
@@ -243,6 +253,17 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 		prefs = models.GetPrefs(u.ID)
 	} else {
 		prefs.Theme = "light"
+		if c, err := r.Cookie("clv_lang"); err == nil {
+			prefs.Lang = models.Prefs{Lang: c.Value}.Normalize().Lang
+		}
+	}
+	if (page == "pg_terms" || page == "pg_privacy" || page == "pg_child_privacy") && r.URL.Query().Get("original") == "zh" {
+		prefs.Lang = "zh"
+	}
+	for _, k := range []string{"err", "bindError", "accountNotice"} {
+		if s, ok := data[k].(string); ok {
+			data[k] = translate(prefs.Lang, s)
+		}
 	}
 	data["prefs"] = prefs
 	// 站点背景：登录用户优先个人背景（仅本人可见），否则使用后台全站背景；
@@ -316,7 +337,7 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 		http.Error(w, "模板未初始化", http.StatusInternalServerError)
 		return
 	}
-	if err := Tmpl.ExecuteTemplate(w, layout, data); err != nil {
+	if err := pageTemplates(data).ExecuteTemplate(w, layout, data); err != nil {
 		util.Log("error", "模板渲染失败 %s: %v", page, err)
 	}
 }

@@ -20,8 +20,8 @@
     if (!node) return;
     node.classList.add('is-tipped');
     node.removeAttribute('data-tip');
-    node.title = '已支持过该作者';
-    node.setAttribute('aria-label', '已支持过该作者');
+    node.title = window.CLV.tr('已支持过该作者');
+    node.setAttribute('aria-label', window.CLV.tr('已支持过该作者'));
     var img = node.querySelector('img');
     if (img) img.src = coinIconSrc(true);
   }
@@ -203,11 +203,11 @@
       if (busy) return;
       var cost = selected * 10;
       if (balanceTenths < cost) {
-        setMsg('硬币不足，每天会自动获得 1 枚硬币，漏天访问会补齐', true);
+        setMsg(window.CLV.tr('硬币不足，每天会自动获得 1 枚硬币，漏天访问会补齐'), true);
         return;
       }
       busy = true;
-      setMsg('投币中...');
+      setMsg(window.CLV.tr('投币中...'));
       spawnEffect();
       CLV.api('/api/v1/posts/' + targetPost + '/tip', {
         method: 'POST',
@@ -216,16 +216,16 @@
       }).then(function (r) {
         if (!r || !r.ok) {
           busy = false;
-          var errMsg = (r && r.msg) || '投币失败，请稍后再试';
+          var errMsg = (r && r.msg) || window.CLV.tr('投币失败，请稍后再试');
           setMsg(errMsg, true);
-          if (errMsg.indexOf('已经支持过') >= 0) disableTipAuthor(targetUser);
+          if (errMsg.indexOf(window.CLV.tr('已经支持过')) >= 0) disableTipAuthor(targetUser);
           return;
         }
         balanceTenths = r.balance_tenths;
         renderBalance();
         renderSelection();
         var xp = Number(r.sender_xp) || 0;
-        setMsg('投币成功' + (xp > 0 ? '，获得 ' + xp + ' 经验' : '（今日投币经验已达上限）'));
+        setMsg(window.CLV.tr('投币成功') + (xp > 0 ? window.CLV.tr('，获得 ') + xp + window.CLV.tr(' 经验') : window.CLV.tr('（今日投币经验已达上限）')));
         document.querySelectorAll('.coin-count[data-post="' + targetPost + '"]').forEach(function (node) {
           node.textContent = r.post_coins;
         });
@@ -245,7 +245,7 @@
         }, reduce ? 0 : FX_MS);
       }).catch(function () {
         busy = false;
-        setMsg('网络异常，请稍后再试', true);
+        setMsg(window.CLV.tr('网络异常，请稍后再试'), true);
       });
     }
 

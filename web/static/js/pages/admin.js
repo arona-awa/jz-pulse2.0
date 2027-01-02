@@ -40,7 +40,7 @@
       if (bar) bar.style.transform = 'scaleX(' + Math.max(0, Math.min(100, Number(percent) || 0)) / 100 + ')';
       var sub = document.getElementById('patrol-sub');
       if (sub) {
-        sub.textContent = p.stage || '正在准备';
+        sub.textContent = p.stage || window.CLV.tr('正在准备');
         if (p.running) {
           var d = core.el('span', 'dots');
           d.appendChild(core.el('i')); d.appendChild(core.el('i')); d.appendChild(core.el('i'));
@@ -49,7 +49,7 @@
       }
       if (p.current && p.running) {
         var cur = document.getElementById('patrol-sub');
-        if (cur) cur.title = '当前检查：' + p.current;
+        if (cur) cur.title = window.CLV.tr('当前检查：') + p.current;
       }
     }
 
@@ -57,9 +57,9 @@
       setBusy(false);
       var card = document.getElementById('patrol-card');
       if (card) card.classList.add('scan-done');
-      txt('patrol-title', '巡查完成');
+      txt('patrol-title', window.CLV.tr('巡查完成'));
       var sub = document.getElementById('patrol-sub');
-      if (sub) sub.textContent = p.message || '本轮巡查已结束';
+      if (sub) sub.textContent = p.message || window.CLV.tr('本轮巡查已结束');
       var fin = document.getElementById('patrol-finish');
       if (fin) fin.hidden = false;
       if (timer) { clearInterval(timer); timer = null; }
@@ -87,12 +87,12 @@
       setBusy(true);
       var card = document.getElementById('patrol-card');
       if (card) card.classList.remove('scan-done');
-      txt('patrol-title', 'AI 智能巡查中');
+      txt('patrol-title', window.CLV.tr('AI 智能巡查中'));
       var hb = document.getElementById('patrol-hide-btn');
       if (hb) hb.hidden = false;
       var fin = document.getElementById('patrol-finish');
       if (fin) fin.hidden = true;
-      render({ total: 0, done: 0, running: true, stage: '正在启动巡查' }, 0);
+      render({ total: 0, done: 0, running: true, stage: window.CLV.tr('正在启动巡查') }, 0);
     }
 
     var form = document.getElementById('patrol-form');
@@ -107,7 +107,7 @@
           if (!r || !r.ok) {
             overlay.hidden = true;
             setBusy(false);
-            CLV.toast((r && r.msg) || '巡查启动失败');
+            CLV.toast((r && r.msg) || window.CLV.tr('巡查启动失败'));
             return;
           }
           startPolling();
@@ -115,7 +115,7 @@
           if (btn) btn.disabled = false;
           overlay.hidden = true;
           setBusy(false);
-          CLV.toast('网络异常，请稍后重试');
+          CLV.toast(window.CLV.tr('网络异常，请稍后重试'));
         });
       });
     }
@@ -276,7 +276,7 @@
       if (on) btn.setAttribute('aria-busy', 'true');
       else btn.removeAttribute('aria-busy');
     }
-    function idleBtn() { if (btn) { btn.disabled = false; setBtnBusy(false); btn.textContent = '开始迁移'; } }
+    function idleBtn() { if (btn) { btn.disabled = false; setBtnBusy(false); btn.textContent = window.CLV.tr('开始迁移'); } }
     function showErr(msg) {
       if (errBox) { errBox.textContent = msg; errBox.hidden = false; }
       if (okBox) okBox.hidden = true;
@@ -285,12 +285,12 @@
     function renderStats(st, dry) {
       if (!resultCard || !resultBody) return;
       var rows = [
-        ['数据来源', st.source === 'mysqldump' ? 'MySQL 导出文件' : 'SQLite 数据库'],
-        ['帖子', st.posts], ['评论', st.comments], ['话题', st.topics],
-        ['点赞补齐', st.likes], ['媒体文件', st.media],
-        ['公告', st.notices], ['用户', st.users], ['管理员', st.admins],
-        ['封禁名单', st.bans], ['举报', st.reports],
-        ['跳过（已存在）', st.skipped], ['媒体文件缺失', st.missing], ['关联失效已忽略', st.no_post_ref]
+        [window.CLV.tr('数据来源'), st.source === 'mysqldump' ? window.CLV.tr('MySQL 导出文件') : window.CLV.tr('SQLite 数据库')],
+        [window.CLV.tr('帖子'), st.posts], [window.CLV.tr('评论'), st.comments], [window.CLV.tr('话题'), st.topics],
+        [window.CLV.tr('点赞补齐'), st.likes], [window.CLV.tr('媒体文件'), st.media],
+        [window.CLV.tr('公告'), st.notices], [window.CLV.tr('用户'), st.users], [window.CLV.tr('管理员'), st.admins],
+        [window.CLV.tr('封禁名单'), st.bans], [window.CLV.tr('举报'), st.reports],
+        [window.CLV.tr('跳过（已存在）'), st.skipped], [window.CLV.tr('媒体文件缺失'), st.missing], [window.CLV.tr('关联失效已忽略'), st.no_post_ref]
       ];
       var html = '<table class="table"><tbody>';
       for (var i = 0; i < rows.length; i++) {
@@ -298,8 +298,8 @@
       }
       html += '</tbody></table>';
       html += dry
-        ? '<p class="form-ok">以上为试运行结果，未写入任何数据。确认无误后，取消勾选「试运行」再执行一次即可正式导入。</p>'
-        : '<p class="form-ok">迁移完成，刷新前台即可看到数据。若媒体文件缺失较多，请检查旧版 uploads 目录路径是否正确。</p>';
+        ? ('<p class="form-ok">' + window.CLV.tr("以上为试运行结果，未写入任何数据。确认无误后，取消勾选「试运行」再执行一次即可正式导入。") + '</p>')
+        : ('<p class="form-ok">' + window.CLV.tr("迁移完成，刷新前台即可看到数据。若媒体文件缺失较多，请检查旧版 uploads 目录路径是否正确。") + '</p>');
       resultBody.innerHTML = html;
       resultCard.hidden = false;
     }
@@ -315,9 +315,9 @@
         if (timer) { clearInterval(timer); timer = null; }
         hideBar();
         idleBtn();
-        if (st.err) { showErr('迁移失败：' + st.err); return; }
+        if (st.err) { showErr(window.CLV.tr('迁移失败：') + st.err); return; }
         if (st.stats) {
-          if (okBox) { okBox.textContent = st.dry_run ? '试运行完成' : '迁移执行完成'; okBox.hidden = false; }
+          if (okBox) { okBox.textContent = st.dry_run ? window.CLV.tr('试运行完成') : window.CLV.tr('迁移执行完成'); okBox.hidden = false; }
           renderStats(st.stats, st.dry_run);
         }
       };
@@ -328,7 +328,7 @@
       ev.preventDefault();
       if (errBox) errBox.hidden = true;
       if (okBox) okBox.hidden = true;
-      if (fileInput && !fileInput.files.length) { showErr('请选择旧版数据库文件'); return; }
+      if (fileInput && !fileInput.files.length) { showErr(window.CLV.tr('请选择旧版数据库文件')); return; }
       if (resultCard) resultCard.hidden = true;
 
       var fd = new FormData(form);
@@ -336,18 +336,18 @@
       xhr.open('POST', '/admin/migrate/start');
       xhr.setRequestHeader('X-CSRF-Token', CLV.csrf || '');
       xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-      if (btn) { btn.disabled = true; setBtnBusy(true); btn.textContent = '上传中...'; }
+      if (btn) { btn.disabled = true; setBtnBusy(true); btn.textContent = window.CLV.tr('上传中...'); }
       xhr.upload.onprogress = function (e) {
         if (e.lengthComputable) setBar(Math.round(e.loaded / e.total * 100));
       };
-      xhr.upload.onload = function () { if (btn) btn.textContent = '迁移中...'; };
+      xhr.upload.onload = function () { if (btn) btn.textContent = window.CLV.tr('迁移中...'); };
       xhr.onload = function () {
         var r = {};
         try { r = JSON.parse(xhr.responseText); } catch (e) { }
         if (xhr.status !== 200 || !r.ok) {
           hideBar();
           idleBtn();
-          showErr(r.msg || '启动迁移失败');
+          showErr(r.msg || window.CLV.tr('启动迁移失败'));
           return;
         }
         setBar(70);
@@ -355,7 +355,7 @@
         timer = setInterval(poll, 1200);
         poll();
       };
-      xhr.onerror = function () { hideBar(); idleBtn(); showErr('网络异常，请稍后重试'); };
+      xhr.onerror = function () { hideBar(); idleBtn(); showErr(window.CLV.tr('网络异常，请稍后重试')); };
       xhr.send(fd);
     });
   }
@@ -369,21 +369,21 @@
       if (!confirm('确定立即更新到最新版本吗？\\n更新过程中服务会短暂重启（原地换载，一般 1-2 秒）。')) return;
       btn.disabled = true;
       btn.setAttribute('aria-busy', 'true');
-      msg.textContent = '正在下载并校验新版本，请勿关闭页面…';
+      msg.textContent = window.CLV.tr('正在下载并校验新版本，请勿关闭页面…');
       CLV.api('/admin/update/apply', { method: 'POST' })
         .then(function (res) {
           btn.removeAttribute('aria-busy');
           if (res && res.ok) {
-            msg.textContent = (res.msg || '更新完成') + '，3 秒后自动刷新…';
+            msg.textContent = (res.msg || window.CLV.tr('更新完成')) + window.CLV.tr('，3 秒后自动刷新…');
             setTimeout(function () { location.reload(); }, 3000);
           } else {
-            msg.textContent = (res && res.msg) || '更新失败';
+            msg.textContent = (res && res.msg) || window.CLV.tr('更新失败');
             btn.disabled = false;
           }
         })
         .catch(function () {
           btn.removeAttribute('aria-busy');
-          msg.textContent = '连接中断：若由重启所致，说明更新可能已成功，请刷新页面查看版本';
+          msg.textContent = window.CLV.tr('连接中断：若由重启所致，说明更新可能已成功，请刷新页面查看版本');
           btn.disabled = false;
         });
     });

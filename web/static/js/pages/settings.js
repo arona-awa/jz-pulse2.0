@@ -61,14 +61,41 @@
       if (CLV.theme && typeof CLV.theme.syncThemeAttrs === 'function') CLV.theme.syncThemeAttrs();
     }
 
+    var fields = Array.from(scope.querySelectorAll('[data-appearance]'));
+    var pending = Promise.resolve(), revision = 0;
+    function appearance() {
+      var prefs = {};
+      fields.forEach(function (field) { prefs[field.dataset.appearance] = field.value; });
+      return prefs;
+    }
+    function preview() {
+      fields.forEach(function (field) { root.dataset[field.dataset.appearance] = field.value; });
+    }
+    fields.forEach(function (field) {
+      field.addEventListener('change', function () { preview(); persist(); });
+    });
+    var reset = document.getElementById('appearance-reset');
+    if (reset) reset.onclick = function () {
+      fields.forEach(function (field) { field.selectedIndex = 0; });
+      font.value = 100;
+      if (fontRaf) cancelAnimationFrame(fontRaf);
+      fontRaf = 0;
+      apply('dark', '1', 100);
+      preview();
+      mark();
+      persist();
+    };
+
     function persist() {
+      var ticket = ++revision;
       clearTimeout(timer);
       timer = setTimeout(function () {
-        setStatus('保存中…');
-        CLV.api('/api/prefs', {
+        setStatus(window.CLV.tr('保存中…'));
+        pending = pending.then(function () { return CLV.api('/api/prefs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            appearance: appearance(),
             theme: curTheme(),
             columns: parseInt(curCols(), 10),
             font_scale: curFont(),
@@ -76,17 +103,22 @@
             email_comment: emailComment && emailComment.checked ? 1 : 0,
             lang: langSel ? langSel.value : 'zh'
           })
-        }).then(function (r) {
-          if (r && r.ok) setStatus('已保存');
-          else setStatus((r && r.msg) || '保存失败');
-        }).catch(function () { setStatus('保存失败'); });
-      }, 300);
+        }); }).then(function (r) {
+          if (ticket !== revision) return;
+          if (!r || !r.ok) { setStatus((r && r.msg) || window.CLV.tr('保存失败')); return; }
+          setStatus(window.CLV.tr('已保存'));
+          if (r.prefs.lang !== root.lang.split('-')[0]) {
+            history.replaceState(null, '', location.pathname + location.search + '#settings');
+            location.reload();
+          }
+        }).catch(function () { if (ticket === revision) setStatus(window.CLV.tr('保存失败')); });
+      }, 220);
     }
 
     function open() {
       if (!modal) return;
       mark();
-      setStatus('设置会自动保存');
+      setStatus(window.CLV.tr('设置会自动保存'));
       if (modalCtrl) modalCtrl.open();
       else {
         modal.hidden = false;
@@ -153,12 +185,7 @@
     [emailPost, emailComment].forEach(function (node) {
       if (node) node.addEventListener('change', persist);
     });
-    if (langSel) {
-      langSel.addEventListener('change', function () {
-        persist();
-        setTimeout(function () { location.reload(); }, 500);
-      });
-    }
+    if (langSel) langSel.addEventListener('change', persist);
 
     var bgPick = document.getElementById('prefs-bg-pick');
     var bgInput = document.getElementById('prefs-bg-input');
@@ -170,29 +197,29 @@
       bgInput.addEventListener('change', function () {
         var f = bgInput.files && bgInput.files[0];
         if (!f) return;
-        if (f.size > 10 * 1024 * 1024) { setBgStatus('图片不能超过 10MB'); bgInput.value = ''; return; }
+        if (f.size > 10 * 1024 * 1024) { setBgStatus(window.CLV.tr('图片不能超过 10MB')); bgInput.value = ''; return; }
         var fd = new FormData();
         fd.append('bg', f);
-        setBgStatus('上传中…');
+        setBgStatus(window.CLV.tr('上传中…'));
         bgPick.disabled = true;
         CLV.api('/api/v1/me/background', { method: 'POST', body: fd }).then(function (r) {
           bgPick.disabled = false;
-          if (r && r.ok) { setBgStatus('已保存，正在刷新…'); location.reload(); }
-          else { setBgStatus((r && r.msg) || '上传失败'); bgInput.value = ''; }
-        }).catch(function () { bgPick.disabled = false; setBgStatus('上传失败'); });
+          if (r && r.ok) { setBgStatus(window.CLV.tr('已保存，正在刷新…')); location.reload(); }
+          else { setBgStatus((r && r.msg) || window.CLV.tr('上传失败')); bgInput.value = ''; }
+        }).catch(function () { bgPick.disabled = false; setBgStatus(window.CLV.tr('上传失败')); });
       });
     }
     if (bgReset) {
       bgReset.addEventListener('click', function () {
-        if (!window.confirm('恢复为站点背景？')) return;
+        if (!window.confirm(window.CLV.tr('恢复为站点背景？'))) return;
         CLV.api('/api/v1/me/background/delete', { method: 'POST' }).then(function (r) {
           if (r && r.ok) location.reload();
-          else setBgStatus((r && r.msg) || '操作失败');
-        }).catch(function () { setBgStatus('操作失败'); });
+          else setBgStatus((r && r.msg) || window.CLV.tr('操作失败'));
+        }).catch(function () { setBgStatus(window.CLV.tr('操作失败')); });
       });
     }
     mark();
-    if (page) setStatus('设置会自动保存');
+    if (page) setStatus(window.CLV.tr('设置会自动保存'));
 
     if (location.hash === '#card' || location.hash === '#avatar') {
       setTimeout(function () {

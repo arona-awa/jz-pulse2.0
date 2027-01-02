@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS user_prefs (
 	user_id {I} PRIMARY KEY, theme VARCHAR(16) DEFAULT 'dark',
 	cols {I} DEFAULT 1, font_scale {I} DEFAULT 100, updated_at VARCHAR(40),
 	email_new_post {I} DEFAULT 1, email_comment {I} DEFAULT 1, lang VARCHAR(8) DEFAULT 'zh',
-	bg VARCHAR(32) DEFAULT ''
+	bg VARCHAR(32) DEFAULT '', appearance VARCHAR(512) DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS user_cards (
 	user_id {I} PRIMARY KEY, title VARCHAR(40) DEFAULT '', bio VARCHAR(200) DEFAULT '',
@@ -305,6 +305,7 @@ func Migrate() error {
 		"ALTER TABLE user_prefs ADD COLUMN email_comment " + aiType + " DEFAULT 1",
 		"ALTER TABLE user_prefs ADD COLUMN lang VARCHAR(8) DEFAULT 'zh'",
 		"ALTER TABLE user_prefs ADD COLUMN bg VARCHAR(32) DEFAULT ''",
+		"ALTER TABLE user_prefs ADD COLUMN appearance VARCHAR(512) DEFAULT ''",
 		"ALTER TABLE bans ADD COLUMN expires_at VARCHAR(40) DEFAULT ''",
 	} {
 		_, _ = DB.Exec(stmt)

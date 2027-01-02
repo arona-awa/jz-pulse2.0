@@ -6,6 +6,7 @@
     返回首页
   </a>
   <article class="doc-card card">
+    {{if ne .lang "zh"}}<p class="muted">{{if eq .lang "ja"}}機械翻訳です。中国語の原文が優先されます。{{else if eq .lang "es"}}Traducción automática. Prevalece el original en chino.{{else}}Machine translation. The Chinese original takes precedence.{{end}} <a href="?original=zh">中文原文</a></p>{{end}}
     <header class="doc-head">
       <p class="doc-kicker">LEGAL</p>
       <h1>用户协议</h1>
@@ -246,6 +247,7 @@
     返回首页
   </a>
   <article class="doc-card card">
+    {{if ne .lang "zh"}}<p class="muted">{{if eq .lang "ja"}}機械翻訳です。中国語の原文が優先されます。{{else if eq .lang "es"}}Traducción automática. Prevalece el original en chino.{{else}}Machine translation. The Chinese original takes precedence.{{end}} <a href="?original=zh">中文原文</a></p>{{end}}
     <header class="doc-head">
       <p class="doc-kicker">PRIVACY</p>
       <h1>隐私政策</h1>
@@ -471,6 +473,7 @@
     返回首页
   </a>
   <article class="doc-card card">
+    {{if ne .lang "zh"}}<p class="muted">{{if eq .lang "ja"}}機械翻訳です。中国語の原文が優先されます。{{else if eq .lang "es"}}Traducción automática. Prevalece el original en chino.{{else}}Machine translation. The Chinese original takes precedence.{{end}} <a href="?original=zh">中文原文</a></p>{{end}}
     <header class="doc-head">
       <p class="doc-kicker">CHILD PRIVACY</p>
       <h1>儿童隐私政策</h1>

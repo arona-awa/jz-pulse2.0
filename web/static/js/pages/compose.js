@@ -22,7 +22,7 @@
     var overlay = document.getElementById('ai-scan');
     if (!overlay) return null;
     var sub = document.getElementById('ai-scan-sub');
-    var steps = ['正在提取内容特征', '正在比对社区守则', 'AI 正在给出审核结论', '即将完成'];
+    var steps = [window.CLV.tr('正在提取内容特征'), window.CLV.tr('正在比对社区守则'), window.CLV.tr('AI 正在给出审核结论'), window.CLV.tr('即将完成')];
     var idx = 0, timer = null;
     return {
       show: function () {
@@ -82,14 +82,14 @@
     start.addEventListener('click', async function () {
       if (draft || submit.disabled) return;
       if (!field.value.trim()) {
-        note.textContent = '先写一点内容，再使用 AI 润色。';
+        note.textContent = window.CLV.tr('先写一点内容，再使用 AI 润色。');
         field.focus();
         return;
       }
       draft = { value: field.value, begin: field.selectionStart, end: field.selectionEnd, scroll: field.scrollTop };
       var active = new AbortController();
       request = active;
-      display('busy', 'AI 正在润色正文，可以随时取消。');
+      display('busy', window.CLV.tr('AI 正在润色正文，可以随时取消。'));
       cancel.focus({ preventScroll: true });
       var timer = setTimeout(function () { active.abort(); }, 80000);
       try {
@@ -100,23 +100,23 @@
         if (request !== active) return;
         request = null;
         if (!data.ok || typeof data.text !== 'string' || !data.text.trim() || data.text.length > field.maxLength) {
-          finish(false, data.msg || '没有获取到完整结果，已保留原文。');
+          finish(false, data.msg || window.CLV.tr('没有获取到完整结果，已保留原文。'));
           return;
         }
         field.value = data.text;
         field.scrollTop = 0;
-        display('review', '润色完成。保存内容可继续编辑，取消可恢复原文。');
+        display('review', window.CLV.tr('润色完成。保存内容可继续编辑，取消可恢复原文。'));
         save.focus({ preventScroll: true });
       } catch (err) {
-        if (request === active) finish(false, '润色超时或网络异常，已保留原文。');
+        if (request === active) finish(false, window.CLV.tr('润色超时或网络异常，已保留原文。'));
       } finally {
         clearTimeout(timer);
       }
     });
     save.addEventListener('click', function () {
-      if (!request) finish(true, '已保留润色内容，帖子尚未发布。');
+      if (!request) finish(true, window.CLV.tr('已保留润色内容，帖子尚未发布。'));
     });
-    cancel.addEventListener('click', function () { finish(false, '已恢复原文。'); });
+    cancel.addEventListener('click', function () { finish(false, window.CLV.tr('已恢复原文。')); });
     field.addEventListener('input', function () { if (!draft) note.textContent = initialHint; });
     window.addEventListener('pagehide', function () { if (draft) finish(false, initialHint); });
   }
@@ -169,11 +169,11 @@
           im.decoding = 'async';
           item.appendChild(im);
         } else {
-          item.appendChild(core.el('div', 'media-file-icon', '视频'));
+          item.appendChild(core.el('div', 'media-file-icon', window.CLV.tr('视频')));
         }
         var rm = core.el('button', 'media-remove', '×');
         rm.type = 'button';
-        rm.title = '移除';
+        rm.title = window.CLV.tr('移除');
         rm.addEventListener('click', function () { removeAt(idx); });
         item.appendChild(rm);
         item.appendChild(core.el('span', 'media-name', it.file.name));
@@ -192,13 +192,13 @@
       Array.prototype.slice.call(files).forEach(function (f) {
         var isImg = /^image\//.test(f.type);
         var isVid = /^video\//.test(f.type);
-        if (!isImg && !isVid) { errs.push(f.name + '：不支持的格式'); return; }
+        if (!isImg && !isVid) { errs.push(f.name + window.CLV.tr('：不支持的格式')); return; }
         if (isImg) {
-          if (f.size > MAX_IMG) { errs.push(f.name + '：图片不能超过 10MB'); return; }
-          if (countType('image') >= maxImages) { errs.push('图片最多 ' + maxImages + ' 张'); return; }
+          if (f.size > MAX_IMG) { errs.push(f.name + window.CLV.tr('：图片不能超过 10MB')); return; }
+          if (countType('image') >= maxImages) { errs.push(window.CLV.tr('图片最多 ') + maxImages + window.CLV.tr(' 张')); return; }
         } else {
-          if (f.size > MAX_VID) { errs.push(f.name + '：视频不能超过 70MB'); return; }
-          if (countType('video') >= maxVideos) { errs.push('视频最多 ' + maxVideos + ' 个'); return; }
+          if (f.size > MAX_VID) { errs.push(f.name + window.CLV.tr('：视频不能超过 70MB')); return; }
+          if (countType('video') >= maxVideos) { errs.push(window.CLV.tr('视频最多 ') + maxVideos + window.CLV.tr(' 个')); return; }
         }
         selected.push({ file: f, url: isImg ? URL.createObjectURL(f) : '', type: isImg ? 'image' : 'video' });
       });
@@ -262,8 +262,8 @@
       else modal.hidden = true;
     }
     function resetBtns() {
-      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.removeAttribute('aria-busy'); confirmBtn.textContent = '确认发布'; }
-      if (submitBtn) { submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); submitBtn.textContent = '发布'; }
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.removeAttribute('aria-busy'); confirmBtn.textContent = window.CLV.tr('确认发布'); }
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); submitBtn.textContent = window.CLV.tr('发布'); }
       var bar = document.getElementById('upload-progress');
       if (bar) {
         bar.hidden = true;
@@ -340,7 +340,7 @@
         var u = (avUser ? avUser.value : '').trim();
         var p = avPass ? avPass.value : '';
         if (!u || !p) {
-          if (avErr) { avErr.textContent = '请输入后台账号与密码'; avErr.hidden = false; }
+          if (avErr) { avErr.textContent = window.CLV.tr('请输入后台账号与密码'); avErr.hidden = false; }
           return;
         }
         adminAuth = { user: u, pass: p };
@@ -352,8 +352,8 @@
     function doSubmit(code) {
       if (captchaErr) captchaErr.hidden = true;
       if (errBox) errBox.hidden = true;
-      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.setAttribute('aria-busy', 'true'); confirmBtn.textContent = '发布中...'; }
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true'); submitBtn.textContent = '发布中...'; }
+      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.setAttribute('aria-busy', 'true'); confirmBtn.textContent = window.CLV.tr('发布中...'); }
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true'); submitBtn.textContent = window.CLV.tr('发布中...'); }
 
       var fd = new FormData(form);
       selected.forEach(function (it) {
@@ -390,13 +390,13 @@
           return;
         }
         closeCaptcha();
-        showErr(r.msg || '发布失败，请稍后重试');
+        showErr(r.msg || window.CLV.tr('发布失败，请稍后重试'));
       };
       xhr.onerror = function () {
         if (aiScan) aiScan.hide();
         resetBtns();
         closeCaptcha();
-        showErr('网络异常，请稍后重试');
+        showErr(window.CLV.tr('网络异常，请稍后重试'));
       };
       xhr.send(fd);
     }
@@ -406,7 +406,7 @@
       if (submitBtn && submitBtn.disabled) return;
       if (errBox) errBox.hidden = true;
       var content = form.querySelector('[name=content]');
-      if (content && !content.value.trim()) { showErr('请填写内容'); return; }
+      if (content && !content.value.trim()) { showErr(window.CLV.tr('请填写内容')); return; }
       adminAuth = { user: '', pass: '' };
       var nickInput = form.querySelector('[name=nickname]');
       var nick = nickInput ? nickInput.value : '';
@@ -421,7 +421,7 @@
       confirmBtn.addEventListener('click', function () {
         var code = (codeInput ? codeInput.value : '').trim();
         if (!/^\d{4}$/.test(code)) {
-          if (captchaErr) { captchaErr.textContent = '请输入 4 位数字验证码'; captchaErr.hidden = false; }
+          if (captchaErr) { captchaErr.textContent = window.CLV.tr('请输入 4 位数字验证码'); captchaErr.hidden = false; }
           return;
         }
         doSubmit(code);

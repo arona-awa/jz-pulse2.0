@@ -29,7 +29,7 @@
     var img = core.el('img', 'media');
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.alt = '帖子图片';
+    img.alt = window.CLV.tr('帖子图片');
     img.src = src;
     return img;
   }
@@ -42,7 +42,7 @@
     if (p.user_id) {
       var avLink = core.el('a', 'avatar-link');
       avLink.href = '/u/' + p.user_id;
-      avLink.title = '查看主页';
+      avLink.title = window.CLV.tr('查看主页');
       avLink.appendChild(av);
       head.appendChild(avLink);
     } else {
@@ -102,7 +102,7 @@
         box.appendChild(row);
       }
       if (p.comment_count > cmts.length) {
-        var all = core.el('a', 'view-all', '查看全部 ' + p.comment_count + ' 条评论');
+        var all = core.el('a', 'view-all', window.CLV.tr('查看全部 ') + p.comment_count + window.CLV.tr(' 条评论'));
         all.href = '/post/' + p.id;
         box.appendChild(all);
       }
@@ -129,15 +129,15 @@
       coinEl.dataset.tip = '1';
       coinEl.dataset.post = p.id;
       coinEl.dataset.user = p.user_id;
-      coinEl.title = '投币支持';
-      coinEl.setAttribute('aria-label', '投币支持');
+      coinEl.title = window.CLV.tr('投币支持');
+      coinEl.setAttribute('aria-label', window.CLV.tr('投币支持'));
     } else if (tipped) {
       coinEl.classList.add('is-tipped');
       coinEl.dataset.user = p.user_id;
-      coinEl.title = '已支持过该作者';
-      coinEl.setAttribute('aria-label', '已支持过该作者');
+      coinEl.title = window.CLV.tr('已支持过该作者');
+      coinEl.setAttribute('aria-label', window.CLV.tr('已支持过该作者'));
     } else {
-      coinEl.title = '帖子投币数';
+      coinEl.title = window.CLV.tr('帖子投币数');
     }
     var coinImg = core.el('img');
     coinImg.src = coinSrc(tipped);
@@ -277,7 +277,7 @@
       state.classList.add('is-loading');
       state.setAttribute('role', 'status');
       state.removeAttribute('tabindex');
-      state.textContent = '加载中...';
+      state.textContent = window.CLV.tr('加载中...');
       var url = '/api/v1/posts?before=' + last + '&limit=' + PAGE + '&topic=' + encodeURIComponent(topic);
       var req;
       if (last === 0 && !topic && window.__clvFeedPrefetch) {
@@ -308,7 +308,7 @@
             state.classList.add('is-retry');
             state.setAttribute('role', 'button');
             state.tabIndex = 0;
-            state.textContent = '加载失败，点击重试';
+            state.textContent = window.CLV.tr('加载失败，点击重试');
             return;
           }
           var posts = r.posts || [];
@@ -321,7 +321,7 @@
           staggerCards(added);
           if (posts.length) last = posts[posts.length - 1].id;
           if (posts.length < PAGE) {
-            finish(last ? '已经到底啦' : '还没有帖子，点击右下角发布第一条');
+            finish(last ? window.CLV.tr('已经到底啦') : window.CLV.tr('还没有帖子，点击右下角发布第一条'));
             return;
           }
           state.textContent = '';
@@ -335,7 +335,7 @@
           state.classList.add('is-retry');
           state.setAttribute('role', 'button');
           state.tabIndex = 0;
-          state.textContent = '网络异常，点击重试';
+          state.textContent = window.CLV.tr('网络异常，点击重试');
         });
     }
 
@@ -403,14 +403,14 @@
       expanded = true;
       chips.classList.add('expanded');
       toggle.setAttribute('aria-expanded', 'true');
-      if (label) label.textContent = '收起';
+      if (label) label.textContent = window.CLV.tr('收起');
       load();
     }
     function collapse() {
       expanded = false;
       chips.classList.remove('expanded');
       toggle.setAttribute('aria-expanded', 'false');
-      if (label) label.textContent = '展开';
+      if (label) label.textContent = window.CLV.tr('展开');
       chips.scrollLeft = 0;
     }
     toggle.addEventListener('click', function () { expanded ? collapse() : expand(); });

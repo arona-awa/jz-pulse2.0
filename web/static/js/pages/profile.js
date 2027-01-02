@@ -46,12 +46,12 @@
         var file = coverInput.files && coverInput.files[0];
         if (!file) return;
         if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type || '')) {
-          CLV.toast('请选择 JPG / PNG / GIF / WebP 图片');
+          CLV.toast(window.CLV.tr('请选择 JPG / PNG / GIF / WebP 图片'));
           coverInput.value = '';
           return;
         }
         if (file.size > 10 * 1024 * 1024) {
-          CLV.toast('封面图片不能超过 10MB');
+          CLV.toast(window.CLV.tr('封面图片不能超过 10MB'));
           coverInput.value = '';
           return;
         }
@@ -62,15 +62,15 @@
           coverPick.disabled = false;
           coverInput.value = '';
           if (!r || !r.ok) {
-            CLV.toast((r && r.msg) || '封面上传失败');
+            CLV.toast((r && r.msg) || window.CLV.tr('封面上传失败'));
             return;
           }
           setCover(r.cover);
-          CLV.toast('封面已更新');
+          CLV.toast(window.CLV.tr('封面已更新'));
         }).catch(function () {
           coverPick.disabled = false;
           coverInput.value = '';
-          CLV.toast('网络异常，请稍后重试');
+          CLV.toast(window.CLV.tr('网络异常，请稍后重试'));
         });
       });
     }
@@ -80,14 +80,14 @@
         CLV.api('/api/card/cover/remove', { method: 'POST' }).then(function (r) {
           coverRemove.disabled = false;
           if (!r || !r.ok) {
-            CLV.toast((r && r.msg) || '移除失败');
+            CLV.toast((r && r.msg) || window.CLV.tr('移除失败'));
             return;
           }
           setCover('');
-          CLV.toast('封面已移除');
+          CLV.toast(window.CLV.tr('封面已移除'));
         }).catch(function () {
           coverRemove.disabled = false;
-          CLV.toast('网络异常，请稍后重试');
+          CLV.toast(window.CLV.tr('网络异常，请稍后重试'));
         });
       });
     }
@@ -100,7 +100,7 @@
       }
     }
     function open() {
-      if (status) status.textContent = '修改后立即生效，自动保存';
+      if (status) status.textContent = window.CLV.tr('修改后立即生效，自动保存');
       if (modalCtrl) modalCtrl.open();
       else {
         modal.hidden = false;
@@ -129,7 +129,7 @@
     function persist() {
       clearTimeout(timer);
       timer = setTimeout(function () {
-        if (status) status.textContent = '保存中…';
+        if (status) status.textContent = window.CLV.tr('保存中…');
         CLV.api('/api/card', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -140,9 +140,9 @@
           })
         }).then(function (r) {
           if (!status) return;
-          status.textContent = (r && r.ok) ? '已保存' : ((r && r.msg) || '保存失败');
+          status.textContent = (r && r.ok) ? window.CLV.tr('已保存') : ((r && r.msg) || window.CLV.tr('保存失败'));
         }).catch(function () {
-          if (status) status.textContent = '保存失败';
+          if (status) status.textContent = window.CLV.tr('保存失败');
         });
       }, 400);
     }
@@ -235,12 +235,12 @@
 
     function open(file) {
       if (!/^image\/(jpeg|png|gif|webp)$/.test(file.type || '')) {
-        CLV.toast('请选择 JPG / PNG / GIF / WebP 图片');
+        CLV.toast(window.CLV.tr('请选择 JPG / PNG / GIF / WebP 图片'));
         input.value = '';
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        CLV.toast('头像图片不能超过 10MB');
+        CLV.toast(window.CLV.tr('头像图片不能超过 10MB'));
         input.value = '';
         return;
       }
@@ -262,7 +262,7 @@
         }
         if (saveBtn) saveBtn.focus();
       };
-      im.onerror = function () { CLV.toast('图片读取失败，请换一张试试'); input.value = ''; };
+      im.onerror = function () { CLV.toast(window.CLV.tr('图片读取失败，请换一张试试')); input.value = ''; };
       im.src = objURL;
     }
 
@@ -394,7 +394,7 @@
         out.toBlob(function (blob) {
           if (!blob) {
             saveBtn.disabled = false;
-            CLV.toast('裁剪失败，请重试');
+            CLV.toast(window.CLV.tr('裁剪失败，请重试'));
             return;
           }
           var fd = new FormData();
@@ -402,15 +402,15 @@
           CLV.api('/profile/avatar', { method: 'POST', body: fd }).then(function (r) {
             saveBtn.disabled = false;
             if (!r || !r.ok) {
-              CLV.toast((r && r.msg) || '上传失败，请稍后重试');
+              CLV.toast((r && r.msg) || window.CLV.tr('上传失败，请稍后重试'));
               return;
             }
             applyAvatar(r.avatar);
             close();
-            CLV.toast('头像已更新');
+            CLV.toast(window.CLV.tr('头像已更新'));
           }).catch(function () {
             saveBtn.disabled = false;
-            CLV.toast('网络异常，请稍后重试');
+            CLV.toast(window.CLV.tr('网络异常，请稍后重试'));
           });
         }, 'image/jpeg', 0.92);
       });
@@ -422,7 +422,7 @@
     var input = document.getElementById('bind-email-input');
     if (!btn || !input) return;
     var status = document.getElementById('bind-email-status');
-    var original = btn.textContent || '发送验证码';
+    var original = btn.textContent || window.CLV.tr('发送验证码');
     var timer = null;
 
     function setStatus(msg, kind) {
@@ -438,7 +438,7 @@
     function startCooldown(seconds) {
       var left = seconds;
       btn.disabled = true;
-      btn.textContent = left + ' 秒后重发';
+      btn.textContent = left + window.CLV.tr(' 秒后重发');
       timer = setInterval(function () {
         left--;
         if (left <= 0) {
@@ -448,7 +448,7 @@
           btn.textContent = original;
           return;
         }
-        btn.textContent = left + ' 秒后重发';
+        btn.textContent = left + window.CLV.tr(' 秒后重发');
       }, 1000);
     }
 
@@ -456,29 +456,29 @@
       if (btn.disabled) return;
       var email = (input.value || '').trim();
       if (!email) {
-        setStatus('请先填写邮箱', 'err');
+        setStatus(window.CLV.tr('请先填写邮箱'), 'err');
         input.focus();
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setStatus('邮箱格式不正确，请检查后重试', 'err');
+        setStatus(window.CLV.tr('邮箱格式不正确，请检查后重试'), 'err');
         input.focus();
         return;
       }
       btn.disabled = true;
-      setStatus('正在发送验证码…');
+      setStatus(window.CLV.tr('正在发送验证码…'));
       var fd = new FormData();
       fd.append('email', email);
       CLV.api('/profile/email/code', { method: 'POST', body: fd }).then(function (r) {
         if (!r || !r.ok) {
-          setStatus((r && r.msg) || '发送失败', 'err');
+          setStatus((r && r.msg) || window.CLV.tr('发送失败'), 'err');
           btn.disabled = false;
           return;
         }
-        setStatus(r.msg || '验证码已发送，请查收邮箱', 'ok');
+        setStatus(r.msg || window.CLV.tr('验证码已发送，请查收邮箱'), 'ok');
         startCooldown(60);
       }).catch(function () {
-        setStatus('发送失败，请检查网络后重试', 'err');
+        setStatus(window.CLV.tr('发送失败，请检查网络后重试'), 'err');
         btn.disabled = false;
       });
     });
