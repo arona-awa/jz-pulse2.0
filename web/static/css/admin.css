@@ -272,7 +272,7 @@ html[data-clv-cz-mode="dark"] .admin-body .btn.btn-primary:focus-visible {
 .side-brand-mark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
-  background: var(--clv-accent-soft); color: var(--clv-accent-text);
+  background: rgba(255, 123, 169, .14); color: #ff7ba9;
 }
 .side-brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .side-brand-text strong { font-size: 14px; color: var(--clv-text); }
