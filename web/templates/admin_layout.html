@@ -125,6 +125,7 @@
     {{end}}
     <p class="side-empty" id="admin-nav-empty" hidden>无匹配菜单</p>
   </nav>
+  <script>(function(){try{var n=document.getElementById('admin-side-nav'),s=parseInt(sessionStorage.getItem('clv_admin_nav_scroll'),10);if(n&&s>0)n.scrollTop=s;}catch(e){}})();</script>
   {{.admin_sidebar_after}}
   <div class="side-account">
     <span class="side-avatar" aria-hidden="true">{{substr0 .admin.Username}}</span>

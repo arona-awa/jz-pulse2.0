@@ -2445,5 +2445,15 @@
   "邮件通知": "Correo y SMTP",
   "高级与运维": "Avanzado y ops",
   "修改基础、认证、邮件或高级配置后点击保存生效": "Haz clic en Guardar tras modificar la configuración",
-  "有未保存的配置更改，请点击右侧「保存设置」生效": "Cambios sin guardar: haz clic en Guardar para aplicar"
+  "有未保存的配置更改，请点击右侧「保存设置」生效": "Cambios sin guardar: haz clic en Guardar para aplicar",
+  "进程内存": "Memoria del proceso",
+  "服务器资源监控": "Monitor de recursos del servidor",
+  "每 5 秒自动刷新": "Actualización cada 5 s",
+  "CPU 调用率": "Uso de CPU",
+  "物理内存": "Memoria RAM",
+  "磁盘占用": "Uso de disco",
+  "核心": "núcleos",
+  "进程 ": "Proceso ",
+  "实时资源走势（近 1 分钟）": "Tendencia en vivo (último 1 min)",
+  "CPU 与内存实时走势图": "Gráfico en vivo de CPU y memoria"
 }

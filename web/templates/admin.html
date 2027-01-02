@@ -56,23 +56,91 @@
   </div>
   <div class="tele-item">
     <span class="tele-label">已运行时长</span>
-    <strong class="tele-val mono">{{.uptime}}</strong>
+    <strong class="tele-val mono" id="m-uptime">{{.uptime}}</strong>
   </div>
   <div class="tele-item">
     <span class="tele-label">数据库引擎</span>
     <strong class="tele-val mono">{{.dbDriver}}</strong>
   </div>
   <div class="tele-item">
-    <span class="tele-label">内存占用</span>
-    <strong class="tele-val mono">{{.memMB}}</strong>
+    <span class="tele-label">进程内存</span>
+    <strong class="tele-val mono" id="m-proc-mem">{{.memMB}}</strong>
   </div>
   <div class="tele-item">
     <span class="tele-label">协程数</span>
-    <strong class="tele-val mono">{{.goroutines}}</strong>
+    <strong class="tele-val mono" id="m-goroutines">{{.goroutines}}</strong>
   </div>
   <div class="tele-item">
     <span class="tele-label">运行环境</span>
     <strong class="tele-val mono">{{.platform}}</strong>
+  </div>
+</section>
+{{end}}
+
+{{with .metrics}}
+<section class="card server-metrics-panel" id="server-metrics-panel" aria-label="服务器资源监控"
+  data-cpu-pct="{{if .CPUSupported}}{{printf "%.1f" .CPUPercent}}{{else}}-1{{end}}"
+  data-mem-pct="{{if .MemSupported}}{{printf "%.1f" .MemPercent}}{{else}}-1{{end}}"
+  data-disk-pct="{{if .DiskSupported}}{{printf "%.1f" .DiskPercent}}{{else}}-1{{end}}">
+  <div class="card-head-bar">
+    <h3>服务器资源监控</h3>
+    <span class="muted metrics-live-note"><i class="status-dot ok" aria-hidden="true"></i>每 5 秒自动刷新{{if .LoadAvg}} · 负载 <span class="mono" id="m-load">{{.LoadAvg}}</span>{{end}}</span>
+  </div>
+  <div class="metrics-visual-grid">
+    <div class="res-gauges">
+      <div class="res-gauge" id="gauge-cpu">
+        <div class="gauge-ring-wrap">
+          <svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
+            <circle class="gauge-track" cx="42" cy="42" r="34"></circle>
+            <circle class="gauge-fill" id="m-cpu-ring" cx="42" cy="42" r="34" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+          </svg>
+          <span class="gauge-val mono" id="m-cpu-pct">{{if .CPUSupported}}{{printf "%.1f" .CPUPercent}}%{{else}}N/A{{end}}</span>
+        </div>
+        <strong class="gauge-title">CPU 调用率</strong>
+        <span class="gauge-sub mono" id="m-cpu-sub">{{.CPUCores}} 核心</span>
+      </div>
+      <div class="res-gauge" id="gauge-mem">
+        <div class="gauge-ring-wrap">
+          <svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
+            <circle class="gauge-track" cx="42" cy="42" r="34"></circle>
+            <circle class="gauge-fill" id="m-mem-ring" cx="42" cy="42" r="34" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+          </svg>
+          <span class="gauge-val mono" id="m-mem-pct">{{if .MemSupported}}{{printf "%.1f" .MemPercent}}%{{else}}N/A{{end}}</span>
+        </div>
+        <strong class="gauge-title">物理内存</strong>
+        <span class="gauge-sub mono" id="m-mem-sub">{{if .MemSupported}}{{.MemUsed}} / {{.MemTotal}}{{else}}进程 {{.ProcMem}}{{end}}</span>
+      </div>
+      <div class="res-gauge" id="gauge-disk">
+        <div class="gauge-ring-wrap">
+          <svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
+            <circle class="gauge-track" cx="42" cy="42" r="34"></circle>
+            <circle class="gauge-fill" id="m-disk-ring" cx="42" cy="42" r="34" stroke-dasharray="213.63" stroke-dashoffset="213.63"></circle>
+          </svg>
+          <span class="gauge-val mono" id="m-disk-pct">{{if .DiskSupported}}{{printf "%.1f" .DiskPercent}}%{{else}}N/A{{end}}</span>
+        </div>
+        <strong class="gauge-title">磁盘占用</strong>
+        <span class="gauge-sub mono" id="m-disk-sub">{{if .DiskSupported}}{{.DiskUsed}} / {{.DiskTotal}}{{else}}数据目录{{end}}</span>
+      </div>
+    </div>
+    <div class="res-chart-box">
+      <div class="res-chart-head">
+        <span>实时资源走势（近 1 分钟）</span>
+        <span class="res-chart-legend"><i class="lg-cpu"></i>CPU <i class="lg-mem"></i>内存</span>
+      </div>
+      <svg class="res-spark-svg" id="m-history-svg" viewBox="0 0 320 112" preserveAspectRatio="none" role="img" aria-label="CPU 与内存实时走势图">
+        <line class="spark-grid" x1="0" y1="12" x2="320" y2="12"></line>
+        <line class="spark-grid" x1="0" y1="56" x2="320" y2="56"></line>
+        <line class="spark-grid" x1="0" y1="100" x2="320" y2="100"></line>
+        <polygon class="spark-area-cpu" id="m-cpu-area" points=""></polygon>
+        <polyline class="spark-line-mem" id="m-mem-line" points=""></polyline>
+        <polyline class="spark-line-cpu" id="m-cpu-line" points=""></polyline>
+      </svg>
+      <div class="res-chart-axis mono" aria-hidden="true">
+        <span>100%</span>
+        <span>50%</span>
+        <span>0%</span>
+      </div>
+    </div>
   </div>
 </section>
 {{end}}
@@ -132,6 +200,17 @@
     <div class="card-head-bar">
       <h3>近 7 天趋势</h3>
       <span class="trend-legend"><i></i>帖子 <i class="is-cmt"></i>评论</span>
+    </div>
+    <div class="trend-vchart" aria-hidden="true">
+      {{range .daily}}
+      <div class="vchart-col" title="{{.Day}}：帖子 {{.Posts}} · 评论 {{.Comments}} · 新用户 {{.Users}}">
+        <div class="vchart-bars">
+          <span class="vchart-bar" style="height:{{.PostPct}}%"></span>
+          <span class="vchart-bar is-cmt" style="height:{{.CommentPct}}%"></span>
+        </div>
+        <span class="vchart-day mono">{{.Day}}</span>
+      </div>
+      {{end}}
     </div>
     <div class="table-scroll"><table class="table">
       <caption class="sr-only">近 7 天趋势</caption>

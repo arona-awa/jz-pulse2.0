@@ -413,6 +413,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("POST /admin/ai", handlers.AdminPolishSave)
 	mux.HandleFunc("POST /admin/ai/moderation", handlers.AdminModerationSave)
 	mux.HandleFunc("POST /admin/ai/test", handlers.AdminPolishTest)
+	mux.HandleFunc("GET /admin/api/metrics", handlers.AdminMetricsAPI)
 	mux.HandleFunc("GET /admin/settings", handlers.AdminSettings)
 	mux.HandleFunc("POST /admin/settings", handlers.AdminSettingsSave)
 	mux.HandleFunc("POST /admin/settings/developers", handlers.AdminDeveloper)

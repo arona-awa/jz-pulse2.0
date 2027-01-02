@@ -387,15 +387,15 @@ html[data-clv-cz-mode="dark"] .admin-body .btn.btn-primary:focus-visible {
 .card-head-bar h3 { margin: 0; }
 .card-head-link { font-size: 13px; color: var(--clv-accent-text); text-decoration: none; }
 .trend-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--clv-muted); }
-.trend-legend i { display: inline-block; width: 10px; height: 6px; border-radius: 3px; background: var(--clv-text); }
-.trend-legend i.is-cmt { background: var(--clv-muted); margin-left: 6px; }
+.trend-legend i { display: inline-block; width: 10px; height: 6px; border-radius: 3px; background: var(--clv-success, #10b981); }
+.trend-legend i.is-cmt { background: var(--clv-success, #10b981); opacity: .4; margin-left: 6px; }
 .trend-bar-cell { min-width: 96px; width: 32%; }
 .trend-bars { display: flex; flex-direction: column; gap: 4px; }
 .trend-bar {
   display: block; height: 5px; border-radius: 3px;
-  background: var(--clv-text);
+  background: var(--clv-success, #10b981);
 }
-.trend-bar.is-cmt { background: var(--clv-muted); opacity: .7; }
+.trend-bar.is-cmt { background: var(--clv-success, #10b981); opacity: .4; }
 
 .quick-ops-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;
@@ -434,4 +434,98 @@ html[data-clv-cz-mode="dark"] .admin-body .btn.btn-primary:focus-visible {
 .admin-save-bar.is-dirty { border-color: var(--clv-accent); }
 .save-bar-hint { font-size: 13px; color: var(--clv-muted); }
 .admin-save-bar.is-dirty .save-bar-hint { color: var(--clv-accent-text); font-weight: 600; }
+
+/* ---------------- 服务器资源监控图表（环形仪表 + 实时折线 + 7日柱状图） ---------------- */
+.server-metrics-panel { margin-bottom: 14px; }
+.metrics-live-note { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.metrics-visual-grid {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px; align-items: stretch;
+}
+@media (max-width: 900px) {
+  .metrics-visual-grid { grid-template-columns: 1fr; }
+}
+.res-gauges {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+@media (max-width: 520px) {
+  .res-gauges { grid-template-columns: 1fr; }
+}
+.res-gauge {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 12px 8px; border-radius: var(--clv-radius-sm);
+  border: 1px solid var(--clv-border); background: var(--clv-bg);
+}
+.gauge-ring-wrap {
+  position: relative; width: 84px; height: 84px;
+  display: flex; align-items: center; justify-content: center;
+}
+.gauge-ring-wrap svg { transform: rotate(-90deg); display: block; }
+.gauge-track { fill: none; stroke: var(--clv-border); stroke-width: 7; }
+.gauge-fill {
+  fill: none; stroke: var(--clv-text); stroke-width: 7; stroke-linecap: round;
+  transition: stroke-dashoffset 450ms ease, stroke 250ms ease;
+}
+.res-gauge.is-warn .gauge-fill { stroke: var(--clv-warn-text); }
+.res-gauge.is-danger .gauge-fill { stroke: var(--clv-danger-text); }
+.gauge-val {
+  position: absolute; font-size: 14px; font-weight: 700; color: var(--clv-text);
+  font-variant-numeric: tabular-nums;
+}
+.gauge-title { margin-top: 8px; font-size: 13px; color: var(--clv-text); }
+.gauge-sub { margin-top: 2px; font-size: 11px; color: var(--clv-muted); word-break: break-all; }
+
+.res-chart-box {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 12px 14px; border-radius: var(--clv-radius-sm);
+  border: 1px solid var(--clv-border); background: var(--clv-bg); min-height: 156px;
+}
+.res-chart-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--clv-muted); margin-bottom: 8px;
+}
+.res-chart-legend { display: inline-flex; align-items: center; gap: 6px; }
+.res-chart-legend i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; }
+.res-chart-legend .lg-cpu { background: var(--clv-text); }
+.res-chart-legend .lg-mem { border-top: 2px dashed var(--clv-muted); height: 0; margin-left: 6px; }
+.res-spark-svg { width: 100%; height: 112px; display: block; overflow: visible; }
+.spark-grid { stroke: var(--clv-border); stroke-width: 1; stroke-dasharray: 3 3; }
+.spark-area-cpu { fill: var(--clv-text); opacity: .08; }
+.spark-line-cpu { fill: none; stroke: var(--clv-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark-line-mem { fill: none; stroke: var(--clv-muted); stroke-width: 1.6; stroke-dasharray: 4 3; stroke-linejoin: round; }
+.res-chart-axis {
+  position: absolute; top: 34px; right: 14px; bottom: 12px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  font-size: 10px; color: var(--clv-muted); pointer-events: none; opacity: .75;
+}
+
+.trend-vchart {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px;
+  align-items: end; padding: 10px 8px 6px; margin-bottom: 12px;
+  border-radius: var(--clv-radius-sm); border: 1px solid var(--clv-border);
+  background: var(--clv-bg);
+}
+.vchart-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.vchart-bars {
+  height: 76px; width: 100%;
+  display: flex; align-items: flex-end; justify-content: center; gap: 4px;
+}
+.vchart-bar {
+  width: 10px; border-radius: 3px 3px 0 0; background: var(--clv-success, #10b981);
+  transition: height 300ms ease;
+}
+.vchart-bar.is-cmt { background: var(--clv-success, #10b981); opacity: .4; }
+.vchart-day { font-size: 11px; color: var(--clv-muted); }
+
+/* 后台数字输入框与新增封禁表单对齐 */
+.admin-body input[type="number"] {
+  width: 100%; display: block; margin-top: 6px; padding: 10px 12px;
+  border-radius: var(--clv-radius-sm); border: 1px solid var(--clv-border);
+  background: var(--clv-bg); color: var(--clv-text); font: inherit;
+}
+.ban-add-form { align-items: end; }
+.ban-submit-field {
+  display: flex; align-items: flex-end; padding-bottom: 2px;
+}
+
 
