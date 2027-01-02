@@ -28,6 +28,29 @@ import (
 	"clearlove/internal/util"
 )
 
+var serverBootTime = time.Now()
+
+func formatUptime(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+	days := int(d / (24 * time.Hour))
+	d -= time.Duration(days) * 24 * time.Hour
+	hours := int(d / time.Hour)
+	d -= time.Duration(hours) * time.Hour
+	mins := int(d / time.Minute)
+	if days > 0 {
+		return fmt.Sprintf("%d天 %d小时", days, hours)
+	}
+	if hours > 0 {
+		return fmt.Sprintf("%d小时 %d分", hours, mins)
+	}
+	if mins > 0 {
+		return fmt.Sprintf("%d分钟", mins)
+	}
+	return fmt.Sprintf("%d秒", int(d/time.Second))
+}
+
 // ---------- 登录 ----------
 
 // AdminLoginPage 后台登录页
@@ -130,10 +153,12 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		) t`, week, week)
 	// 近 7 天趋势（按本地自然日；每张表一次查询取回 7 天区间）
 	type dayStat struct {
-		Day      string
-		Posts    int64
-		Comments int64
-		Users    int64
+		Day        string
+		Posts      int64
+		Comments   int64
+		Users      int64
+		PostPct    int
+		CommentPct int
 	}
 	days := make([]dayRange, 0, 7)
 	for i := 6; i >= 0; i-- {
@@ -147,9 +172,25 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	postsDaily := dailyCounts("posts", days)
 	commentsDaily := dailyCounts("comments", days)
 	usersDaily := dailyCounts("users", days)
+	var maxTrend int64 = 1
+	for i := range days {
+		if postsDaily[i] > maxTrend {
+			maxTrend = postsDaily[i]
+		}
+		if commentsDaily[i] > maxTrend {
+			maxTrend = commentsDaily[i]
+		}
+	}
 	var daily []dayStat
 	for i, d := range days {
-		daily = append(daily, dayStat{Day: d.Label, Posts: postsDaily[i], Comments: commentsDaily[i], Users: usersDaily[i]})
+		daily = append(daily, dayStat{
+			Day:        d.Label,
+			Posts:      postsDaily[i],
+			Comments:   commentsDaily[i],
+			Users:      usersDaily[i],
+			PostPct:    int(postsDaily[i] * 100 / maxTrend),
+			CommentPct: int(commentsDaily[i] * 100 / maxTrend),
+		})
 	}
 	type topPost struct {
 		ID       int64
@@ -173,6 +214,12 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
+	var mem runtime.MemStats
+	runtime.ReadMemStats(&mem)
+	dbDriver := strings.ToUpper(database.Driver)
+	if dbDriver == "" {
+		dbDriver = "SQLITE"
+	}
 	data := map[string]any{
 		"users":     models.QueryInt("SELECT COUNT(1) FROM users"),
 		"posts":     models.QueryInt("SELECT COUNT(1) FROM posts"),
@@ -184,6 +231,15 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		"topPosts":  topPosts,
 		"messages":  models.QueryInt("SELECT COUNT(1) FROM messages"),
 		"auditLogs": models.QueryInt("SELECT COUNT(1) FROM audit_logs"),
+		"serverInfo": map[string]any{
+			"uptime":     formatUptime(time.Since(serverBootTime)),
+			"memMB":      fmt.Sprintf("%.1f MB", float64(mem.Alloc)/(1024*1024)),
+			"goroutines": runtime.NumGoroutine(),
+			"goVersion":  runtime.Version(),
+			"platform":   runtime.GOOS + "/" + runtime.GOARCH,
+			"dbDriver":   dbDriver,
+			"aiReady":    ai.Enabled(),
+		},
 	}
 	// 应用型插件可改写仪表盘统计（filter.admin.stats）
 	if plugin.HasApps() {
@@ -886,10 +942,17 @@ func AdminReports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var reports []rep
+	var pendingReports []rep
+	var handledReports []rep
 	for rows.Next() {
 		var it rep
 		_ = rows.Scan(&it.ID, &it.PostID, &it.Reason, &it.Status, &it.AIResult, &it.CreatedAt, &it.Content, &it.PostExists)
 		reports = append(reports, it)
+		if it.Status == 0 {
+			pendingReports = append(pendingReports, it)
+		} else {
+			handledReports = append(handledReports, it)
+		}
 	}
 	rows.Close()
 	type logRow struct {
@@ -919,7 +982,8 @@ func AdminReports(w http.ResponseWriter, r *http.Request) {
 		errMsg = "已有一轮 AI 巡查正在进行中，请等待完成后再试"
 	}
 	Render(w, r, "admin_layout.html", "pg_admin_reports", map[string]any{
-		"reports": reports, "logs": logs, "review": pendingAIReviews(r),
+		"reports": pendingReports, "handledReports": handledReports, "allReports": reports,
+		"logs": logs, "review": pendingAIReviews(r),
 		"aiOn":     models.GetSetting("ai_enabled") == "1",
 		"patrol":   models.GetSetting("ai_autopatrol") == "1",
 		"precheck": models.GetSetting("ai_precheck") == "1",
@@ -989,9 +1053,23 @@ func AdminReportHandle(w http.ResponseWriter, r *http.Request) {
 	}
 	id := formInt64(r, "id")
 	action := r.FormValue("action")
+	if action != "keep" && action != "hide" && action != "delete" {
+		http.Error(w, "无效操作", http.StatusBadRequest)
+		return
+	}
 	var postID int64
 	if err := database.DB.QueryRow("SELECT post_id FROM reports WHERE id=?", id).Scan(&postID); err != nil {
 		http.Error(w, "举报不存在", http.StatusNotFound)
+		return
+	}
+	// 原子抢占 status=0 → 1，避免已处理举报被重复点击或并发提交时反复写入 ai_logs。
+	res, err := database.DB.Exec("UPDATE reports SET status=1, ai_result=? WHERE id=? AND status=0", "人工处理: "+action, id)
+	if err != nil {
+		http.Error(w, "处理失败", http.StatusInternalServerError)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		http.Redirect(w, r, "/admin/reports", http.StatusSeeOther)
 		return
 	}
 	switch action {
@@ -1003,7 +1081,6 @@ func AdminReportHandle(w http.ResponseWriter, r *http.Request) {
 	case "delete":
 		deletePostCascade(postID)
 	}
-	_, _ = database.DB.Exec("UPDATE reports SET status=1, ai_result=? WHERE id=?", "人工处理: "+action, id)
 	_, _ = database.DB.Exec("INSERT INTO ai_logs(post_id,action,reason,created_at) VALUES(?,?,?,?)",
 		postID, action, "管理员人工处理", models.Now())
 	auditLog(r, "report_handle", int64ToStr(id), action)

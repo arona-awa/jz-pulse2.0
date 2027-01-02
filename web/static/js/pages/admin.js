@@ -248,6 +248,206 @@
       else if (typeof desktopMql.addListener === 'function') desktopMql.addListener(onMediaChange);
     }
     syncExpanded();
+
+    // 后台暗色 / 浅色一键切换（持久化到 localStorage，不改前台用户偏好）
+    var themeBtn = document.getElementById('admin-theme-toggle');
+    var themeLabel = document.getElementById('admin-theme-label');
+    function isDarkNow() {
+      var mode = document.documentElement.getAttribute('data-clv-cz-mode');
+      if (mode === 'dark') return true;
+      if (mode === 'light') return false;
+      var t = document.documentElement.getAttribute('data-clv-theme');
+      if (t === 'dark') return true;
+      if (t === 'light') return false;
+      return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+    function syncThemeBtn() {
+      if (!themeBtn) return;
+      var dark = isDarkNow();
+      themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      themeBtn.dataset.mode = dark ? 'dark' : 'light';
+      if (themeLabel) themeLabel.textContent = window.CLV.tr(dark ? '浅色' : '深色');
+    }
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var next = isDarkNow() ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-clv-theme', next);
+        if (CLV.syncThemeAttrs) CLV.syncThemeAttrs();
+        else document.documentElement.setAttribute('data-clv-cz-mode', next);
+        try { localStorage.setItem('clv_admin_theme', next); } catch (e) { }
+        syncThemeBtn();
+      });
+      syncThemeBtn();
+    }
+
+    // 桌面端侧栏宽度自由拖动调节（180px - 380px，双击重置为 216px，持久化到 localStorage）
+    var resizer = document.getElementById('admin-side-resizer');
+    if (resizer) {
+      var MIN_W = 180, MAX_W = 380, DEF_W = 216;
+      function setSideWidth(w, save) {
+        var clamped = Math.max(MIN_W, Math.min(MAX_W, Math.round(w)));
+        document.documentElement.style.setProperty('--admin-side-w', clamped + 'px');
+        resizer.setAttribute('aria-valuenow', String(clamped));
+        if (save) {
+          try { localStorage.setItem('clv_admin_side_w', String(clamped)); } catch (e) { }
+        }
+        return clamped;
+      }
+      function currentSideWidth() {
+        var raw = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--admin-side-w'), 10);
+        return (raw >= MIN_W && raw <= MAX_W) ? raw : DEF_W;
+      }
+      resizer.setAttribute('aria-valuenow', String(currentSideWidth()));
+      var dragging = false;
+      resizer.addEventListener('pointerdown', function (ev) {
+        if (!isDesktop() || ev.button !== 0) return;
+        ev.preventDefault();
+        dragging = true;
+        document.body.classList.add('is-resizing-side');
+        resizer.classList.add('is-active');
+        if (resizer.setPointerCapture) {
+          try { resizer.setPointerCapture(ev.pointerId); } catch (e) { }
+        }
+      });
+      resizer.addEventListener('pointermove', function (ev) {
+        if (!dragging) return;
+        setSideWidth(ev.clientX, false);
+      });
+      function endResize(ev) {
+        if (!dragging) return;
+        dragging = false;
+        document.body.classList.remove('is-resizing-side');
+        resizer.classList.remove('is-active');
+        setSideWidth(ev && typeof ev.clientX === 'number' ? ev.clientX : currentSideWidth(), true);
+      }
+      resizer.addEventListener('pointerup', endResize);
+      resizer.addEventListener('pointercancel', endResize);
+      resizer.addEventListener('dblclick', function () {
+        if (!isDesktop()) return;
+        setSideWidth(DEF_W, true);
+      });
+      resizer.addEventListener('keydown', function (ev) {
+        if (!isDesktop()) return;
+        if (ev.key === 'ArrowLeft') { ev.preventDefault(); setSideWidth(currentSideWidth() - 16, true); }
+        else if (ev.key === 'ArrowRight') { ev.preventDefault(); setSideWidth(currentSideWidth() + 16, true); }
+        else if (ev.key === 'Home') { ev.preventDefault(); setSideWidth(DEF_W, true); }
+      });
+    }
+
+    // 面包屑：依据侧栏当前激活项与其分组自动回填顶栏位置
+    var crumbCur = document.getElementById('admin-crumb-current');
+    if (crumbCur) {
+      var curLink = side.querySelector('.side-nav a.active') || side.querySelector('.side-foot a.active');
+      if (curLink) {
+        var grp = curLink.closest('.nav-group');
+        var labelEl = curLink.querySelector('span');
+        var pageLabel = (labelEl ? labelEl.textContent : curLink.textContent || '').trim();
+        var grpLabel = grp ? (grp.getAttribute('data-group-label') || '') : '';
+        crumbCur.textContent = grpLabel && grpLabel !== pageLabel ? (grpLabel + ' / ' + pageLabel) : pageLabel;
+      } else {
+        var h1 = document.querySelector('#admin-main h1.page-title');
+        if (h1 && h1.textContent.trim()) crumbCur.textContent = h1.textContent.trim();
+      }
+    }
+
+    // 侧栏菜单实时筛选 + Ctrl+K / Cmd+K 快速跳转
+    var filterInput = document.getElementById('admin-nav-filter');
+    var navWrap = document.getElementById('admin-side-nav');
+    var emptyTip = document.getElementById('admin-nav-empty');
+    var quickBtn = document.getElementById('admin-quick-jump');
+    function applyNavFilter() {
+      if (!filterInput || !navWrap) return;
+      var q = String(filterInput.value || '').trim().toLowerCase();
+      var groups = navWrap.querySelectorAll('.nav-group');
+      var totalVisible = 0;
+      for (var gi = 0; gi < groups.length; gi++) {
+        var g = groups[gi];
+        var gLabel = (g.getAttribute('data-group-label') || '').toLowerCase();
+        var items = g.querySelectorAll('a');
+        var shown = 0;
+        for (var ii = 0; ii < items.length; ii++) {
+          var a = items[ii];
+          var text = (a.textContent || '').toLowerCase();
+          var href = (a.getAttribute('href') || '').toLowerCase();
+          var match = !q || text.indexOf(q) >= 0 || gLabel.indexOf(q) >= 0 || href.indexOf(q) >= 0;
+          a.hidden = !match;
+          if (match) shown++;
+        }
+        g.hidden = shown === 0;
+        totalVisible += shown;
+      }
+      if (emptyTip) emptyTip.hidden = totalVisible > 0;
+    }
+    function focusNavFilter() {
+      if (!filterInput) return;
+      if (!isDesktop() && !side.classList.contains('open')) openSide();
+      try { filterInput.focus({ preventScroll: true }); } catch (e) { try { filterInput.focus(); } catch (e2) { } }
+      filterInput.select();
+    }
+    if (filterInput) {
+      filterInput.addEventListener('input', applyNavFilter);
+      filterInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && navWrap) {
+          var firstVisible = navWrap.querySelector('a:not([hidden])');
+          if (firstVisible) {
+            ev.preventDefault();
+            window.location.href = firstVisible.getAttribute('href');
+          }
+        } else if (ev.key === 'Escape' && filterInput.value) {
+          ev.stopPropagation();
+          filterInput.value = '';
+          applyNavFilter();
+        }
+      });
+    }
+    if (quickBtn) {
+      quickBtn.addEventListener('click', focusNavFilter);
+    }
+    document.addEventListener('keydown', function (ev) {
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && String(ev.key || '').toLowerCase() === 'k') {
+        ev.preventDefault();
+        focusNavFilter();
+      }
+    });
+
+    // 网站设置页：分类标签筛选 + 未保存变更提示
+    var tabBar = document.querySelector('[data-settings-tabs]');
+    if (tabBar) {
+      var tabs = tabBar.querySelectorAll('.admin-tab[data-tab]');
+      var sections = document.querySelectorAll('[data-setting-section]');
+      var saveBar = document.getElementById('admin-save-bar');
+      var setForm = document.getElementById('admin-settings-form');
+      var dirtyHint = document.getElementById('settings-dirty-hint');
+      function selectTab(tab) {
+        for (var ti = 0; ti < tabs.length; ti++) {
+          var active = tabs[ti].getAttribute('data-tab') === tab;
+          tabs[ti].classList.toggle('active', active);
+          tabs[ti].setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        for (var si = 0; si < sections.length; si++) {
+          var sec = sections[si].getAttribute('data-setting-section');
+          sections[si].hidden = (tab !== 'all' && sec !== tab);
+        }
+        if (saveBar) {
+          saveBar.hidden = (tab === 'team' || tab === 'themes');
+        }
+      }
+      for (var bi = 0; bi < tabs.length; bi++) {
+        tabs[bi].addEventListener('click', function () {
+          selectTab(this.getAttribute('data-tab') || 'all');
+        });
+      }
+      if (window.location.hash === '#developers') selectTab('team');
+      else if (window.location.hash === '#oauth') selectTab('auth');
+      if (setForm && saveBar) {
+        var markDirty = function () {
+          saveBar.classList.add('is-dirty');
+          if (dirtyHint) dirtyHint.textContent = window.CLV.tr('有未保存的配置更改，请点击右侧「保存设置」生效');
+        };
+        setForm.addEventListener('input', markDirty);
+        setForm.addEventListener('change', markDirty);
+      }
+    }
   }
 
   function initMigrate() {

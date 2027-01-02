@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -115,6 +116,8 @@ func SetupTemplates(efs embed.FS) {
 		"markdown": util.RenderMarkdown,
 		// mdplain 去除常见 Markdown 标记，供信息流卡片与搜索摘要展示
 		"mdplain": util.PostText,
+		// urlpath 对单个 URL 路径段编码，避免话题名含 # 等字符被浏览器截断为锚点
+		"urlpath": url.PathEscape,
 		// datefmt RFC3339 -> 本地 "MM-DD HH:mm"
 		"datefmt": func(s string) string {
 			t, err := time.Parse(time.RFC3339, s)

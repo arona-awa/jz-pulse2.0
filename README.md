@@ -8,7 +8,7 @@
 
 单二进制部署 · SQLite / MySQL · 模板与静态资源内嵌 · 插件扩展
 
-**当前版本：v2.10.5 · Android App 1.0.5**
+**当前版本：v2.10.6 · Android App 1.0.5**
 
 </div>
 
