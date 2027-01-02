@@ -387,15 +387,15 @@ html[data-clv-cz-mode="dark"] .admin-body .btn.btn-primary:focus-visible {
 .card-head-bar h3 { margin: 0; }
 .card-head-link { font-size: 13px; color: var(--clv-accent-text); text-decoration: none; }
 .trend-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--clv-muted); }
-.trend-legend i { display: inline-block; width: 10px; height: 6px; border-radius: 3px; background: var(--clv-text); }
-.trend-legend i.is-cmt { background: var(--clv-muted); margin-left: 6px; }
+.trend-legend i { display: inline-block; width: 10px; height: 6px; border-radius: 3px; background: var(--clv-success, #10b981); }
+.trend-legend i.is-cmt { background: var(--clv-success, #10b981); opacity: .4; margin-left: 6px; }
 .trend-bar-cell { min-width: 96px; width: 32%; }
 .trend-bars { display: flex; flex-direction: column; gap: 4px; }
 .trend-bar {
   display: block; height: 5px; border-radius: 3px;
-  background: var(--clv-text);
+  background: var(--clv-success, #10b981);
 }
-.trend-bar.is-cmt { background: var(--clv-muted); opacity: .7; }
+.trend-bar.is-cmt { background: var(--clv-success, #10b981); opacity: .4; }
 
 .quick-ops-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;
@@ -511,10 +511,21 @@ html[data-clv-cz-mode="dark"] .admin-body .btn.btn-primary:focus-visible {
   display: flex; align-items: flex-end; justify-content: center; gap: 4px;
 }
 .vchart-bar {
-  width: 10px; border-radius: 3px 3px 0 0; background: var(--clv-text);
+  width: 10px; border-radius: 3px 3px 0 0; background: var(--clv-success, #10b981);
   transition: height 300ms ease;
 }
-.vchart-bar.is-cmt { background: var(--clv-muted); opacity: .65; }
+.vchart-bar.is-cmt { background: var(--clv-success, #10b981); opacity: .4; }
 .vchart-day { font-size: 11px; color: var(--clv-muted); }
+
+/* 后台数字输入框与新增封禁表单对齐 */
+.admin-body input[type="number"] {
+  width: 100%; display: block; margin-top: 6px; padding: 10px 12px;
+  border-radius: var(--clv-radius-sm); border: 1px solid var(--clv-border);
+  background: var(--clv-bg); color: var(--clv-text); font: inherit;
+}
+.ban-add-form { align-items: end; }
+.ban-submit-field {
+  display: flex; align-items: flex-end; padding-bottom: 2px;
+}
 
 

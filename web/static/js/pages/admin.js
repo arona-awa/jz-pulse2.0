@@ -350,11 +350,20 @@
       }
     }
 
-    // 侧栏菜单实时筛选 + Ctrl+K / Cmd+K 快速跳转
+    // 侧栏菜单实时筛选 + Ctrl+K / Cmd+K 快速跳转 + 滚动位置记忆
     var filterInput = document.getElementById('admin-nav-filter');
     var navWrap = document.getElementById('admin-side-nav');
     var emptyTip = document.getElementById('admin-nav-empty');
     var quickBtn = document.getElementById('admin-quick-jump');
+    if (navWrap) {
+      var saveNavScroll = function () {
+        try { sessionStorage.setItem('clv_admin_nav_scroll', String(navWrap.scrollTop)); } catch (e) { }
+      };
+      navWrap.addEventListener('scroll', saveNavScroll, { passive: true });
+      navWrap.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('a[href]')) saveNavScroll();
+      });
+    }
     function applyNavFilter() {
       if (!filterInput || !navWrap) return;
       var q = String(filterInput.value || '').trim().toLowerCase();

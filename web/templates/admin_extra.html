@@ -100,12 +100,14 @@
 <h1 class="page-title">封禁管理</h1>
 <div class="card">
   <h3>新增封禁</h3>
-  <form method="post" action="/admin/bans/add" class="grid2">
+  <form method="post" action="/admin/bans/add" class="grid2 ban-add-form">
     {{template "csrf_field" .csrf}}
     <label>类型<select name="btype"><option value="ip">IP</option><option value="fingerprint">浏览器指纹</option></select></label>
     <label>封禁值<input type="text" name="value" maxlength="128" required placeholder="IP 或指纹"></label>
-    <label>时长（小时，留空为永久）<input type="number" name="hours" min="0" max="87600"></label>
-    <label>操作<button class="btn btn-primary" type="submit">添加封禁</button></label>
+    <label>时长（小时，留空为永久）<input type="number" name="hours" min="0" max="87600" placeholder="留空为永久"></label>
+    <div class="ban-submit-field">
+      <button class="btn btn-primary" type="submit">添加封禁</button>
+    </div>
   </form>
 </div>
 <div class="card table-card"><div class="table-scroll"><table class="table">
