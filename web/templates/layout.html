@@ -80,7 +80,6 @@ setTimeout(function () {
 {{if $pulse}}<link rel="stylesheet" href="/static/css/space.css?v={{.assetVer}}">{{end}}
 {{if $section}}<link rel="stylesheet" href="/static/css/sections.css?v={{.assetVer}}">{{end}}
 {{if $md}}<link rel="stylesheet" href="/static/css/markdown.css?v={{.assetVer}}">{{end}}
-{{if $mini}}<link rel="stylesheet" href="/static/css/bili.css?v={{.assetVer}}">{{end}}
 </head>
 <body data-page="{{.Page}}" class="{{if $pulse}}pulse {{end}}{{if $section}}pulse-section {{end}}{{if $mini}}site-shell has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
