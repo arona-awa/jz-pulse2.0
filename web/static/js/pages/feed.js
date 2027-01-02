@@ -34,6 +34,22 @@
     return img;
   }
 
+  function stripMarkdown(s) {
+    if (!s) return '';
+    return String(s)
+      .replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, '$1')
+      .replace(/\[([^\]]+)\]\((?:https?:\/\/|\/)[^)\s]+\)/g, '$1')
+      .replace(/^\s{0,3}#{1,4}\s+/gm, '')
+      .replace(/^\s{0,3}(?:---+|\*\*\*+|___+)\s*$/gm, '')
+      .replace(/^\s{0,3}>\s?/gm, '')
+      .replace(/^\s{0,3}(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, '')
+      .replace(/`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*\n]+)\*/g, function (_, a, b, c, d, e) {
+        return a || b || c || d || e || '';
+      })
+      .replace(/\n{2,}/g, '\n')
+      .trim();
+  }
+
   function initStories(posts) {
     const strip = document.querySelector('.story-strip');
     if (!strip || strip.dataset.ready) return;
@@ -43,7 +59,7 @@
       const a = core.el('a', 'story-panel');
       a.href = '/post/' + p.id;
       a.appendChild(mediaEl(p.images[0], false));
-      a.appendChild(core.el('span', '', p.content || p.nickname || CLV.tr('帖子详情')));
+      a.appendChild(core.el('span', '', stripMarkdown(p.content) || p.nickname || CLV.tr('帖子详情')));
       strip.appendChild(a);
     });
     if (strip.children.length < 2) return;
@@ -113,7 +129,7 @@
       link.classList.add('note-cover');
       link.dataset.tint = String(p.id % 5);
     }
-    link.appendChild(core.el('p', 'content', p.content || ''));
+    link.appendChild(core.el('p', 'content', stripMarkdown(p.content || '')));
     if (p.images && p.images.length) {
       var grid = core.el('div', 'media-grid media-' + Math.min(p.images.length, 4));
       grid.appendChild(mediaEl(p.images[0], false));

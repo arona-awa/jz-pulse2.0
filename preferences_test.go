@@ -121,7 +121,7 @@ func TestSpaceLayout(t *testing.T) {
 		t.Fatal("incorrect public space")
 	}
 	private := get("/user", true)
-	for _, key := range []string{"account", "security", "school", "language", "theme", "columns", "font", "appearance", "notifications", "background"} {
+	for _, key := range []string{"account", "security", "school", "language", "theme", "columns", "font", "appearance", "editor", "notifications", "background"} {
 		if strings.Count(private, "data-pane=\""+key+"\"") != 1 || strings.Count(private, "href=\"#settings/"+key+"\"") != 1 {
 			t.Errorf("settings panel %s", key)
 		}
@@ -133,6 +133,107 @@ func TestSpaceLayout(t *testing.T) {
 	for _, key := range []string{"story-strip", "space.css", "pulse-plus", "20276791.html"} {
 		if !strings.Contains(home, key) {
 			t.Error(key)
+		}
+	}
+	if strings.Contains(home, "sections.css") {
+		t.Error("home should not load sections.css")
+	}
+	if _, err := database.DB.Exec("INSERT INTO food_places(user_id,shop_name,location,description,tag,status,created_at) VALUES (1,'测试面馆','北门','好吃','正餐',1,'2027-01-02T00:00:00Z')"); err != nil {
+		t.Fatal(err)
+	}
+	foodPage := get("/food", true)
+	for _, key := range []string{"sections.css", "pulse-section", `id="food-filter-bar"`, `data-food-tag="正餐"`, `data-rank="1"`} {
+		if !strings.Contains(foodPage, key) {
+			t.Errorf("/food missing %s", key)
+		}
+	}
+	foodDetail := get("/food/1", true)
+	for _, key := range []string{"sections.css", "food-detail-grid", "food-score-panel"} {
+		if !strings.Contains(foodDetail, key) {
+			t.Errorf("/food/1 missing %s", key)
+		}
+	}
+	chatPage := get("/chat", true)
+	for _, key := range []string{"sections.css", "chat-shell", "chat-rail", "chat-send-label"} {
+		if !strings.Contains(chatPage, key) {
+			t.Errorf("/chat missing %s", key)
+		}
+	}
+	aboutPage := get("/about", false)
+	for _, key := range []string{"sections.css", "about-grid", "about-banner", "about-card card reveal"} {
+		if !strings.Contains(aboutPage, key) {
+			t.Errorf("/about missing %s", key)
+		}
+	}
+	if _, err := database.DB.Exec("UPDATE posts SET content=? WHERE id=1", "## 小标题\n\n**加粗** 与 <script>alert(1)</script>"); err != nil {
+		t.Fatal(err)
+	}
+	// 默认关闭 Markdown 编辑器，但帖子正文仍正常渲染 Markdown 且安全转义危险标签
+	if models.DefaultPrefs().MarkdownEditor != 0 {
+		t.Fatalf("expected default MarkdownEditor=0, got %d", models.DefaultPrefs().MarkdownEditor)
+	}
+	if !strings.Contains(private, `id="pref-md-editor"`) || strings.Contains(private, `id="pref-md-editor" checked`) {
+		t.Error("settings missing markdown editor toggle default off")
+	}
+	detailPage := get("/post/1", true)
+	for _, key := range []string{"markdown.css", "detail-content md-body", "<h3>小标题</h3>", "<strong>加粗</strong>", "&lt;script&gt;alert(1)&lt;/script&gt;"} {
+		if !strings.Contains(detailPage, key) {
+			t.Errorf("/post/1 missing %s", key)
+		}
+	}
+	if strings.Contains(detailPage, "<script>alert(1)</script>") {
+		t.Error("/post/1 leaked raw script tag")
+	}
+	for _, path := range []string{"/compose", "/post/1/edit"} {
+		ep := get(path, true)
+		for _, forbidden := range []string{"markdown.css", "Markdown源码视图", "md-toolbar", "data-md-rich"} {
+			if strings.Contains(ep, forbidden) {
+				t.Errorf("%s should not include %s when markdown_editor is off", path, forbidden)
+			}
+		}
+	}
+	// 默认每行帖子数应关闭（0 = 自适应），且顶栏“用户”旁有直达“设置”入口
+	if models.DefaultPrefs().Columns != 0 {
+		t.Fatalf("expected default Columns=0, got %d", models.DefaultPrefs().Columns)
+	}
+	if !strings.Contains(home, `class="pulse-nav-settings"`) || !strings.Contains(home, `class="pulse-settings"`) {
+		t.Error("topbar missing settings shortcuts next to user")
+	}
+	if !strings.Contains(private, `data-clv-cols="0"`) || !strings.Contains(private, `id="pref-cols-custom"`) {
+		t.Error("settings missing optional columns toggle default off")
+	}
+	// 已有列数配置的老用户保存其它设置后，原列数应保留
+	if _, err := database.DB.Exec("INSERT INTO user_prefs(user_id,theme,cols,font_scale,updated_at) VALUES(1,'dark',2,100,'2027-01-02T00:00:00Z')"); err != nil {
+		t.Fatal(err)
+	}
+	if p := models.GetPrefs(1); p.Columns != 2 || p.MarkdownEditor != 0 {
+		t.Fatalf("existing user saved cols=2 and default markdown_editor=0 should be preserved, got %+v", p)
+	}
+	savedUserPage := get("/user", true)
+	if !strings.Contains(savedUserPage, `data-clv-cols="2"`) || !strings.Contains(savedUserPage, `id="pref-cols-custom" checked`) {
+		t.Error("existing user custom columns preference not reflected as checked")
+	}
+	// 在个人设置中开启 Markdown 编辑器后，发帖/编辑页展示工具栏与源码切换，同时原有 cols=2 保持不变
+	token := strings.Repeat("b", 32)
+	req := httptest.NewRequest("POST", "/api/prefs", strings.NewReader(`{"markdown_editor":1}`))
+	req.AddCookie(&http.Cookie{Name: "clv_user", Value: util.SignSessionRoleVersion(1, util.SessionRoleUser, 0, time.Hour)})
+	req.AddCookie(&http.Cookie{Name: "clv_csrf", Value: token})
+	req.Header.Set("X-CSRF-Token", token)
+	req.Header.Set("Content-Type", "application/json")
+	rw := httptest.NewRecorder()
+	h.ServeHTTP(rw, req)
+	if rw.Code != 200 {
+		t.Fatalf("POST /api/prefs markdown_editor=1 failed: %d %s", rw.Code, rw.Body.String())
+	}
+	if p := models.GetPrefs(1); p.MarkdownEditor != 1 || p.Columns != 2 {
+		t.Fatalf("expected markdown_editor=1 and cols=2 preserved, got %+v", p)
+	}
+	for _, path := range []string{"/compose", "/post/1/edit"} {
+		ep := get(path, true)
+		for _, key := range []string{"markdown.css", "Markdown源码视图", "md-toolbar", "data-md-rich", `data-md-cmd="bold"`} {
+			if !strings.Contains(ep, key) {
+				t.Errorf("%s missing %s when markdown_editor is enabled", path, key)
+			}
 		}
 	}
 }

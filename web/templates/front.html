@@ -1,6 +1,60 @@
 {{/* 微信、QQ、支付宝、GitHub 和抖音音符取自 Simple Icons v13.21.0 (CC0)。Google 图标来自 www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg。 */}}
 {{define "oauth_icon"}}<img class="oauth-icon" src="/static/oauth/{{.ID}}.svg" width="20" height="20" alt="">{{end}}
 
+{{/* 帖子富文本 / Markdown 快捷排版工具栏（供发帖页与编辑页共用） */}}
+{{define "md_toolbar"}}
+<div class="md-toolbar" role="toolbar" aria-label="正文排版工具栏">
+  <div class="md-tool-group">
+    <button type="button" class="md-tool-btn" data-md-cmd="heading" title="标题" aria-label="标题">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M15 5v14M5 12h10M19 19v-7l-2 1.2"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="bold" title="加粗 (Ctrl+B)" aria-label="加粗">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="italic" title="斜体 (Ctrl+I)" aria-label="斜体">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4h-9M14 20H5M15 4 9 20"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="strike" title="删除线" aria-label="删除线">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4H9a3 3 0 0 0-2.83 4M14 12a4 4 0 0 1 0 8H6M4 12h16"/></svg>
+    </button>
+  </div>
+  <span class="md-tool-sep" aria-hidden="true"></span>
+  <div class="md-tool-group">
+    <button type="button" class="md-tool-btn" data-md-cmd="quote" title="引用" aria-label="引用">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3H4M21 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3h-3"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="ul" title="无序列表" aria-label="无序列表">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="ol" title="有序列表" aria-label="有序列表">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M4 15.5a1.2 1.2 0 0 1 2.2.6c0 .8-1 1.4-2.2 2.4h2.5"/></svg>
+    </button>
+  </div>
+  <span class="md-tool-sep" aria-hidden="true"></span>
+  <div class="md-tool-group">
+    <button type="button" class="md-tool-btn" data-md-cmd="code" title="行内代码" aria-label="行内代码">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="codeblock" title="代码块" aria-label="代码块">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m9 10-2.5 2L9 14M15 10l2.5 2-2.5 2"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="link" title="插入链接 (Ctrl+K)" aria-label="插入链接">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="hr" title="分割线" aria-label="分割线">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg>
+    </button>
+  </div>
+  <span class="md-char-count" data-md-count aria-live="off">0/3000</span>
+</div>
+<div class="md-link-bar" data-md-linkbar hidden>
+  <input type="text" data-md-link-text maxlength="100" placeholder="链接文字（可选）" aria-label="链接文字">
+  <input type="url" data-md-link-url maxlength="500" placeholder="https://example.com" aria-label="链接地址">
+  <button type="button" class="btn btn-primary md-link-ok" data-md-link-ok>插入</button>
+  <button type="button" class="btn btn-ghost md-link-cancel" data-md-link-cancel>取消</button>
+</div>
+{{end}}
+
 {{/* ============ 首页：瀑布流 + 无限滚动 ============ */}}
 {{define "pg_index"}}
 <h1 class="sr-only">首页</h1>
@@ -58,7 +112,7 @@
     {{end}}
   </div>
   {{if .Topic}}<a class="chip" href="/topic/{{.Topic}}"># {{.Topic}}</a>{{end}}
-  <div class="detail-content">{{nl2br .Content}}</div>
+  <div class="detail-content md-body">{{markdown .Content}}</div>
   <div class="media-grid media-{{len .Images}}">
     {{range .Images}}<img class="media" loading="lazy" src="{{.}}" alt="帖子图片">{{end}}
   </div>
@@ -141,6 +195,28 @@
     {{if .user.Avatar}}<img class="avatar small" src="{{.user.Avatar}}" alt="我的头像">{{end}}
     <span>你的头像会显示在发布的帖子上，可到 <a href="/u/{{.user.ID}}">个人主页</a> 更换。</span>
   </p>{{end}}
+  {{if eq .prefs.MarkdownEditor 1}}
+  <div class="md-field-head">
+    <label for="compose-text">内容（3000 字以内）</label>
+    <label class="md-mode-toggle">
+      <input type="checkbox" class="md-source-toggle" id="compose-md-source">
+      <span>Markdown源码视图</span>
+    </label>
+  </div>
+  <div class="compose-editor md-editor{{if .polishEnabled}} can-polish{{end}}" data-md-editor>
+    {{template "md_toolbar" .}}
+    <div class="md-rich-editor md-body" data-md-rich contenteditable="true" role="textbox" aria-multiline="true" aria-label="内容（3000 字以内）" data-placeholder="写下你想说的..." hidden></div>
+    <textarea id="compose-text" name="content" maxlength="3000" rows="7" required placeholder="写下你想说的..."></textarea>
+    {{if .polishEnabled}}
+    <div id="polish-tools" class="polish-tools">
+      <button class="btn polish-start" id="polish-start" type="button" aria-describedby="polish-note"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8Z"/><path d="M19 2v6m-3-3h6m-3 12v4m-2-2h4"/></svg>AI 润色</button>
+      <div class="polish-progress" id="polish-progress" hidden><progress aria-label="AI 润色进度"></progress><span>润色中…</span></div>
+      <button type="button" class="btn btn-primary" id="polish-save" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>保存内容</button>
+      <button type="button" class="btn btn-ghost" id="polish-cancel" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>取消</button>
+    </div>
+    {{end}}
+  </div>
+  {{else}}
   <label for="compose-text">内容（3000 字以内）</label>
   <div class="compose-editor{{if .polishEnabled}} can-polish{{end}}">
     <textarea id="compose-text" name="content" maxlength="3000" rows="7" required placeholder="写下你想说的..."></textarea>
@@ -153,6 +229,7 @@
     </div>
     {{end}}
   </div>
+  {{end}}
   {{if .polishEnabled}}<p class="muted polish-note" id="polish-note" role="status">点击润色会将正文发送给 AI 服务商，结果需确认后才会保留。</p>{{end}}
   <label>话题（可选）
     <select name="topic_id">
@@ -255,9 +332,23 @@
 <form class="compose card" method="post" action="/post/{{.post.ID}}/edit" enctype="multipart/form-data">
   <h2>编辑帖子</h2>
   {{template "csrf_field" .csrf}}
-  <label>内容（3000 字以内）
-    <textarea name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
-  </label>
+  {{if eq .prefs.MarkdownEditor 1}}
+  <div class="md-field-head">
+    <label for="edit-text">内容（3000 字以内）</label>
+    <label class="md-mode-toggle">
+      <input type="checkbox" class="md-source-toggle" id="edit-md-source">
+      <span>Markdown源码视图</span>
+    </label>
+  </div>
+  <div class="compose-editor md-editor" data-md-editor>
+    {{template "md_toolbar" .}}
+    <div class="md-rich-editor md-body" data-md-rich contenteditable="true" role="textbox" aria-multiline="true" aria-label="内容（3000 字以内）" data-placeholder="写下你想说的..." hidden></div>
+    <textarea id="edit-text" name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
+  </div>
+  {{else}}
+  <label for="edit-text">内容（3000 字以内）</label>
+  <textarea id="edit-text" name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
+  {{end}}
   <label>话题（可选）
     <select name="topic_id">
       <option value="0">不选择话题</option>
@@ -493,7 +584,7 @@
       {{end}}
     </div>
     <a class="card-link" href="/post/{{.ID}}">
-      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet .Content 120)}}</p>
+      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet (mdplain .Content) 120)}}</p>
     </a>
     <div class="card-foot">
       <span class="act"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5.2-8-10.4C4 7 6.2 5 8.8 5c1.6 0 2.7.8 3.2 1.7C12.5 5.8 13.6 5 15.2 5 17.8 5 20 7 20 10.6 20 15.8 12 21 12 21z"/></svg>{{.LikeCount}}</span>
@@ -571,7 +662,7 @@
   <nav class="set-list" aria-label="设置">
     <div><a href="#settings/account">账号资料</a><a href="#settings/security">安全隐私</a><a href="#settings/school">学校 / 校园认证</a><a href="#account-bind">账号与绑定</a></div>
     <div><a href="#settings/language">界面语言</a></div>
-    <div><a href="#settings/theme">主题</a><a href="#settings/background">个人背景图</a><a href="#settings/columns">每行帖子数</a><a href="#settings/font">字体大小</a><a href="#settings/appearance">阅读与外观</a></div>
+    <div><a href="#settings/theme">主题</a><a href="#settings/background">个人背景图</a><a href="#settings/columns">每行帖子数</a><a href="#settings/font">字体大小</a><a href="#settings/appearance">阅读与外观</a><a href="#settings/editor">Markdown 编辑器</a></div>
     <div><a href="#settings/notifications">通知偏好</a><a href="/manual">使用手册</a><a href="/about">关于</a></div>
   </nav>
   <div id="prefs-page" class="settings-page">
@@ -679,37 +770,65 @@
 {{.profile_after}}
 {{end}}
 
-{{/* ============ 关于：仅声明开发/维护方与官网 ============ */}}
+{{/* ============ 必吃榜：列表 / 投稿 / 详情 ============ */}}
 {{define "pg_food"}}
 <section class="food-hero">
-  <div>
-    <p class="food-kicker">姜中周边 · 真实评分</p>
-    <h1>必吃榜</h1>
+  <div class="food-head-row">
+    <div class="food-title-group">
+      <h1>必吃榜</h1>
+      <span class="food-total" id="food-total">{{len .places}} 家店铺</span>
+    </div>
+    {{if .canFood}}
+    <a class="food-submit-btn" href="/food/new"><span aria-hidden="true">＋ </span>添加店铺</a>
+    {{else if not .user}}
+    <a class="food-submit-btn is-subtle" href="/user?next=/food/new">登录后添加</a>
+    {{end}}
   </div>
-  {{if and .places .canFood}}<a class="btn btn-primary" href="/food/new">添加店铺</a>{{end}}
+  {{if .places}}
+  <div class="food-filter-bar" id="food-filter-bar" role="tablist" aria-label="必吃榜分类筛选">
+    <button type="button" class="food-tab active" data-food-tag="" role="tab" aria-selected="true" aria-pressed="true">全部</button>
+    {{range .tags}}
+    <button type="button" class="food-tab" data-food-tag="{{.}}" role="tab" aria-selected="false" aria-pressed="false">{{.}}</button>
+    {{end}}
+  </div>
+  {{end}}
 </section>
 {{if .err}}<p class="form-err food-page-err" role="alert">{{.err}}</p>{{end}}
 {{if .places}}
-<div class="food-grid">
-  {{range .places}}
-  <a class="food-card reveal" href="/food/{{.ID}}">
-    <div class="food-card-cover{{if not .Image}} no-image{{end}}"{{if .Image}} style="background-image:url('{{.Image}}')"{{end}}></div>
-    <div class="food-card-top">
-      <span class="food-tag">{{.Tag}}</span>
-      <span class="food-card-score">{{printf "%.1f" .Avg}}</span>
+<div class="food-grid" id="food-grid">
+  {{range $i, $p := .places}}
+  {{$rank := plus1 $i}}
+  <a class="food-card reveal" href="/food/{{$p.ID}}" data-tag="{{$p.Tag}}" data-rank="{{$rank}}">
+    <div class="food-card-cover{{if not $p.Image}} no-image{{end}}"{{if $p.Image}} style="background-image:url('{{$p.Image}}')"{{end}}>
+      <span class="food-rank{{if le $rank 3}} top{{$rank}}{{end}}">{{$rank}}</span>
+      {{if not $p.Image}}<span class="food-cover-fallback" aria-hidden="true">{{substr0 $p.ShopName}}</span>{{end}}
+      <div class="food-cover-meta">
+        <span class="food-tag">{{$p.Tag}}</span>
+        <span class="food-cover-score">★ {{printf "%.1f" $p.Avg}}</span>
+      </div>
     </div>
-    <h3>{{.ShopName}}</h3>
-    <p class="food-loc">{{.Location}}</p>
-    <p class="food-desc">{{.Description}}</p>
-    <div class="food-card-bottom">
-      <span class="stars small" aria-label="{{printf "%.1f" .Avg}} 分">
-        <span class="stars-bg">★★★★★</span>
-        <span class="stars-fg" style="width:{{.AvgPct}}%">★★★★★</span>
-      </span>
-      <span class="food-count">{{.RatingCount}} 人</span>
+    <div class="food-card-body">
+      <div class="food-card-top">
+        <h3>{{$p.ShopName}}</h3>
+        <span class="food-card-score">{{printf "%.1f" $p.Avg}}</span>
+      </div>
+      <p class="food-loc"><span class="food-tag food-tag-inline">{{$p.Tag}}</span><span>{{$p.Location}}</span></p>
+      <p class="food-desc">{{$p.Description}}</p>
+      <div class="food-card-bottom">
+        <span class="stars small" aria-label="{{printf "%.1f" $p.Avg}} 分">
+          <span class="stars-bg">★★★★★</span>
+          <span class="stars-fg" style="width:{{$p.AvgPct}}%">★★★★★</span>
+        </span>
+        <span class="food-count">{{$p.RatingCount}} 人</span>
+      </div>
     </div>
   </a>
   {{end}}
+</div>
+<div class="card empty-state food-filter-empty" id="food-filter-empty" hidden>
+  <h3>该分类下还没有店铺</h3>
+  <p class="muted">切换其他分类看看，或推荐一家常去的好店。</p>
+  <button type="button" class="btn btn-ghost" id="food-filter-reset">查看全部店铺</button>
 </div>
 {{else}}
 <div class="card empty-state">
@@ -722,215 +841,315 @@
 
 {{define "pg_food_new"}}
 <h1 class="sr-only">添加店铺</h1>
-<form class="compose card food-form" method="post" action="/food/new" enctype="multipart/form-data">
-  <h2>添加店铺</h2>
-  <p class="muted">发布后会进入必吃榜，所有登录用户都可以评分和评价。</p>
-  {{template "csrf_field" .csrf}}
-  <label>店名
-    <input name="shop_name" maxlength="40" required value="{{.form.shop_name}}" placeholder="例如：老王面馆">
-  </label>
-  <label>位置
-    <input name="location" maxlength="80" required value="{{.form.location}}" placeholder="例如：姜中北门向东 100 米">
-  </label>
-  <label>描述
-    <textarea name="description" maxlength="500" rows="5" required placeholder="推荐理由、招牌菜、人均...">{{.form.description}}</textarea>
-  </label>
-  <label>店铺图片（可选）
-    <input type="file" name="image" id="food-image-input" accept="image/jpeg,image/png,image/gif,image/webp">
-  </label>
-  <div class="food-image-preview" id="food-image-preview" hidden>
-    <img id="food-image-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="店铺图片预览">
-  </div>
-  <div class="food-tag-field">
-    <span class="prefs-label">标签</span>
-    <div class="food-tags">
-      {{range .tags}}
-      <label><input type="radio" name="tag" value="{{.}}" {{if eq $.form.tag .}}checked{{end}}><span>{{.}}</span></label>
-      {{end}}
+<div class="food-new-grid">
+  <form class="compose card food-form" method="post" action="/food/new" enctype="multipart/form-data">
+    <div class="food-form-head">
+      <h2>添加店铺</h2>
+      <p class="muted">发布后会进入必吃榜，所有登录用户都可以评分和评价。</p>
     </div>
-  </div>
-  <div class="food-captcha">
-    <label>验证码
-      <input type="text" name="captcha_code" maxlength="4" inputmode="numeric" autocomplete="off" required placeholder="4 位数字">
+    {{template "csrf_field" .csrf}}
+    <label>店名
+      <input type="text" name="shop_name" maxlength="40" required value="{{.form.shop_name}}" placeholder="例如：老王面馆">
     </label>
-    <div class="captcha-box" id="food-captcha-box" title="点击刷新" role="button" tabindex="0" aria-label="刷新验证码"></div>
-    <input type="hidden" name="captcha_id" id="food-captcha-id">
-  </div>
-  {{if .err}}<p class="form-err" role="alert">{{.err}}</p>{{end}}
-  <button class="btn btn-primary btn-block" type="submit">发布到必吃榜</button>
-</form>
+    <label>位置
+      <input type="text" name="location" maxlength="80" required value="{{.form.location}}" placeholder="例如：姜中北门向东 100 米">
+    </label>
+    <label>描述
+      <textarea name="description" maxlength="500" rows="5" required placeholder="推荐理由、招牌菜、人均...">{{.form.description}}</textarea>
+    </label>
+    <label>店铺图片（可选）
+      <input type="file" name="image" id="food-image-input" accept="image/jpeg,image/png,image/gif,image/webp">
+    </label>
+    <div class="food-image-preview" id="food-image-preview" hidden>
+      <img id="food-image-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="店铺图片预览">
+    </div>
+    <div class="food-tag-field">
+      <span class="prefs-label">标签</span>
+      <div class="food-tags">
+        {{range .tags}}
+        <label><input type="radio" name="tag" value="{{.}}" {{if eq $.form.tag .}}checked{{end}}><span>{{.}}</span></label>
+        {{end}}
+      </div>
+    </div>
+    <div class="food-captcha">
+      <label>验证码
+        <input type="text" name="captcha_code" maxlength="4" inputmode="numeric" autocomplete="off" required placeholder="4 位数字">
+      </label>
+      <div class="captcha-box" id="food-captcha-box" title="点击刷新" role="button" tabindex="0" aria-label="刷新验证码"></div>
+      <input type="hidden" name="captcha_id" id="food-captcha-id">
+    </div>
+    {{if .err}}<p class="form-err" role="alert">{{.err}}</p>{{end}}
+    <button class="btn btn-primary btn-block" type="submit">发布到必吃榜</button>
+  </form>
+  <aside class="food-new-side card">
+    <h3>投稿提示</h3>
+    <ul>
+      <li>填写清晰的店名与校园周边位置，方便同学按图索骥。</li>
+      <li>可以在描述中补充招牌菜、人均消费和推荐时段。</li>
+      <li>横向实拍图片在榜单封面中展示效果更佳。</li>
+    </ul>
+  </aside>
+</div>
 {{end}}
 
 {{define "pg_food_detail"}}
-{{if .canFood}}<a class="back-link" href="/food/new">添加店铺</a>{{end}}
-<div class="food-detail card">
-  {{if .place.Image}}<img class="food-detail-image" src="{{.place.Image}}" alt="{{.place.ShopName}}">{{end}}
-  <div class="food-detail-head">
-    <span class="food-tag">{{.place.Tag}}</span>
-    <h1>{{.place.ShopName}}</h1>
-    <p class="food-loc">{{.place.Location}}</p>
-    <p class="food-desc">{{.place.Description}}</p>
-  </div>
-  <div class="food-score-panel">
-    <div class="food-score-main">
-      <b id="food-avg-value">{{printf "%.1f" .place.Avg}}</b><span class="food-score-max">/ 5</span>
-    </div>
-    <span class="stars" id="food-avg-stars" aria-label="{{printf "%.1f" .place.Avg}} 分">
-      <span class="stars-bg">★★★★★</span>
-      <span class="stars-fg" id="food-avg-fill" style="width:{{.place.AvgPct}}%">★★★★★</span>
-    </span>
-    <p class="muted"><span id="food-avg-count">{{.place.RatingCount}}</span> 人评分</p>
-    {{if .user}}
-    <div class="star-input" data-place="{{.place.ID}}" data-my="{{.place.MyScore}}" role="group" aria-label="评分">
-      <button type="button" data-score="1" aria-label="1 星" aria-pressed="{{if ge .place.MyScore 1}}true{{else}}false{{end}}">★</button>
-      <button type="button" data-score="2" aria-label="2 星" aria-pressed="{{if ge .place.MyScore 2}}true{{else}}false{{end}}">★</button>
-      <button type="button" data-score="3" aria-label="3 星" aria-pressed="{{if ge .place.MyScore 3}}true{{else}}false{{end}}">★</button>
-      <button type="button" data-score="4" aria-label="4 星" aria-pressed="{{if ge .place.MyScore 4}}true{{else}}false{{end}}">★</button>
-      <button type="button" data-score="5" aria-label="5 星" aria-pressed="{{if ge .place.MyScore 5}}true{{else}}false{{end}}">★</button>
-    </div>
-    <p class="muted food-rate-status" id="food-rate-status" role="status" aria-live="polite">{{if .place.MyScore}}你的评分：{{.place.MyScore}} 星{{else}}点击星星评分{{end}}</p>
-    {{else}}
-    <p><a class="btn btn-primary" href="/user?next=/food/{{.place.ID}}">登录后评分</a></p>
-    {{end}}
-  </div>
-</div>
+<div class="food-detail-grid">
+  <div class="food-detail-main">
+    <article class="food-detail card">
+      {{if .place.Image}}
+      <div class="food-detail-media">
+        <img class="food-detail-image" src="{{.place.Image}}" alt="{{.place.ShopName}}">
+      </div>
+      {{end}}
+      <div class="food-detail-head">
+        <div class="food-detail-meta">
+          <span class="food-tag">{{.place.Tag}}</span>
+          <span class="food-loc">{{.place.Location}}</span>
+        </div>
+        <h1>{{.place.ShopName}}</h1>
+        <p class="food-desc">{{.place.Description}}</p>
+      </div>
+    </article>
 
-<div class="card food-reviews" id="reviews">
-  <h3>评价 <span class="muted">（{{len .reviews}}）</span></h3>
-  {{if .err}}<p class="form-err" role="alert">{{.err}}</p>{{end}}
-  {{if .user}}
-  <form class="food-review-form" method="post" action="/food/{{.place.ID}}/review">
-    {{template "csrf_field" .csrf}}
-    <textarea name="content" maxlength="500" rows="3" required placeholder="说说你的体验..." aria-label="评价内容"></textarea>
-    <button class="btn btn-primary" type="submit">发表评价</button>
-  </form>
-  {{else}}
-  <p class="muted"><a href="/user?next=/food/{{.place.ID}}">登录</a> 后可以评价。</p>
-  {{end}}
-  {{range .reviews}}
-  <div class="food-review">
-    {{if .UserID}}<a class="avatar-link" href="/u/{{.UserID}}" title="查看主页">{{if .Avatar}}<img class="avatar" src="{{.Avatar}}" alt="{{.Nickname}}">{{else}}<span class="avatar">{{substr0 .Nickname}}</span>{{end}}</a>{{else}}<span class="avatar">{{substr0 .Nickname}}</span>{{end}}
-    <div class="food-review-main">
-      <div class="food-review-head"><span class="nickname">{{.Nickname}}</span><span class="level-badge lv{{.Level}}">Lv{{.Level}}</span><time>{{datefmt .CreatedAt}}</time></div>
-      <p>{{.Content}}</p>
-    </div>
+    <section class="card food-reviews" id="reviews">
+      <div class="food-reviews-head">
+        <h3>评价</h3>
+        <span class="muted">{{len .reviews}}</span>
+      </div>
+      {{if .err}}<p class="form-err" role="alert">{{.err}}</p>{{end}}
+      {{if .user}}
+      <form class="food-review-form" method="post" action="/food/{{.place.ID}}/review">
+        {{template "csrf_field" .csrf}}
+        <textarea name="content" maxlength="500" rows="3" required placeholder="说说你的体验..." aria-label="评价内容"></textarea>
+        <div class="food-review-actions">
+          <button class="btn btn-primary" type="submit">发表评价</button>
+        </div>
+      </form>
+      {{else}}
+      <p class="food-review-login muted"><a href="/user?next=/food/{{.place.ID}}">登录</a> 后可以评价。</p>
+      {{end}}
+      {{range .reviews}}
+      <div class="food-review">
+        {{if .UserID}}<a class="avatar-link" href="/u/{{.UserID}}" title="查看主页">{{if .Avatar}}<img class="avatar" src="{{.Avatar}}" alt="{{.Nickname}}">{{else}}<span class="avatar">{{substr0 .Nickname}}</span>{{end}}</a>{{else}}<span class="avatar">{{substr0 .Nickname}}</span>{{end}}
+        <div class="food-review-main">
+          <div class="food-review-head">
+            <div class="food-review-user">
+              <span class="nickname">{{.Nickname}}</span>
+              <span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>
+            </div>
+            <time>{{datefmt .CreatedAt}}</time>
+          </div>
+          <p>{{.Content}}</p>
+        </div>
+      </div>
+      {{else}}
+      <p class="muted food-review-empty">还没有评价，来写第一条吧。</p>
+      {{end}}
+    </section>
   </div>
-  {{else}}
-  <p class="muted">还没有评价，来写第一条吧。</p>
-  {{end}}
+
+  <aside class="food-detail-side">
+    <div class="food-score-panel card">
+      <div class="food-score-summary">
+        <div class="food-score-main">
+          <b id="food-avg-value">{{printf "%.1f" .place.Avg}}</b><span class="food-score-max">/ 5</span>
+        </div>
+        <div class="food-score-right">
+          <span class="stars" id="food-avg-stars" aria-label="{{printf "%.1f" .place.Avg}} 分">
+            <span class="stars-bg">★★★★★</span>
+            <span class="stars-fg" id="food-avg-fill" style="width:{{.place.AvgPct}}%">★★★★★</span>
+          </span>
+          <p class="muted"><span id="food-avg-count">{{.place.RatingCount}}</span> 人评分</p>
+        </div>
+      </div>
+      <div class="food-score-action">
+        {{if .user}}
+        <div class="star-input" data-place="{{.place.ID}}" data-my="{{.place.MyScore}}" role="group" aria-label="评分">
+          <button type="button" data-score="1" aria-label="1 星" aria-pressed="{{if ge .place.MyScore 1}}true{{else}}false{{end}}">★</button>
+          <button type="button" data-score="2" aria-label="2 星" aria-pressed="{{if ge .place.MyScore 2}}true{{else}}false{{end}}">★</button>
+          <button type="button" data-score="3" aria-label="3 星" aria-pressed="{{if ge .place.MyScore 3}}true{{else}}false{{end}}">★</button>
+          <button type="button" data-score="4" aria-label="4 星" aria-pressed="{{if ge .place.MyScore 4}}true{{else}}false{{end}}">★</button>
+          <button type="button" data-score="5" aria-label="5 星" aria-pressed="{{if ge .place.MyScore 5}}true{{else}}false{{end}}">★</button>
+        </div>
+        <p class="muted food-rate-status" id="food-rate-status" role="status" aria-live="polite">{{if .place.MyScore}}你的评分：{{.place.MyScore}} 星{{else}}点击星星评分{{end}}</p>
+        {{else}}
+        <a class="btn btn-primary btn-block" href="/user?next=/food/{{.place.ID}}">登录后评分</a>
+        {{end}}
+      </div>
+    </div>
+    {{if .canFood}}
+    <a class="food-side-cta" href="/food/new"><strong>推荐更多好店</strong><span><i aria-hidden="true">＋ </i>添加店铺</span></a>
+    {{end}}
+  </aside>
 </div>
 {{end}}
 
 {{/* ============ 聊天室：仅登录用户，实名头像昵称，文字 + 图片 ============ */}}
 {{define "pg_chat"}}
 <section class="chat-page" id="chat-page" data-uid="{{.user.ID}}" data-oldest="{{.oldest}}" data-has-more="{{.hasMore}}">
-  <header class="chat-head">
-    <div class="chat-title">
-      <span class="chat-title-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.3-.6L3 21l1.8-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
-      </span>
-      <div>
-        <h1>聊天室</h1>
-        <p class="muted">当前身份：<b>{{.user.Username}}</b> <span class="level-badge lv{{.myLevel.Num}}">Lv{{.myLevel.Num}}</span></p>
+  <div class="chat-shell">
+    <aside class="chat-rail" aria-label="聊天室信息">
+      <div class="chat-rail-head">
+        <h2>消息大厅</h2>
       </div>
-    </div>
-  </header>
-
-  {{if .err}}<p class="chat-err form-err" role="alert">{{.err}}</p>{{end}}
-
-  <div class="chat-card card">
-    <div class="chat-list" id="chat-list" role="log" aria-live="polite" aria-label="聊天消息">
-      <button type="button" class="chat-more" id="chat-more" {{if not .hasMore}}hidden{{end}}>
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
-        加载更早的消息
-      </button>
-
-      <div class="chat-empty" id="chat-empty" {{if .messages}}hidden{{end}}>
-        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.3-.6L3 21l1.8-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg>
-        <p>还没有人说话</p>
-        <span class="muted">发送第一条消息，开启今天的聊天。</span>
-      </div>
-
-      {{range .messages}}
-      <article class="chat-msg{{if eq .UserID $.user.ID}} mine{{end}}" data-id="{{.ID}}" data-user="{{.UserID}}">
-        <a class="avatar-link chat-avatar" href="/u/{{.UserID}}" title="{{.Nickname}} 的主页">
-          {{if .Avatar}}<img class="avatar" src="{{.Avatar}}" alt="{{.Nickname}}">{{else}}<span class="avatar">{{substr0 .Nickname}}</span>{{end}}
-        </a>
-        <div class="chat-msg-body">
-          <div class="chat-msg-head">
-            <a class="nickname" href="/u/{{.UserID}}">{{.Nickname}}</a>
-            <span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>
-            <time datetime="{{.CreatedAt}}" title="{{.CreatedAt}}">{{datefmt .CreatedAt}}</time>
-          </div>
-          <div class="chat-bubble{{if and .Image (not .Content)}} has-image-only{{end}}">
-            {{if .Content}}<p class="chat-text">{{nl2br .Content}}</p>{{end}}
-            {{if .Image}}<a class="chat-image-link" href="{{.Image}}" target="_blank" rel="noopener"><img class="chat-image" src="{{.Image}}" alt="{{.Nickname}} 发送的图片" loading="lazy" decoding="async"></a>{{end}}
-          </div>
+      <div class="chat-channel-item is-active" aria-current="true">
+        <span class="chat-channel-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.3-.6L3 21l1.8-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
+        </span>
+        <div class="chat-channel-meta">
+          <strong>公共聊天室</strong>
+          <span>全站实名交流</span>
         </div>
-      </article>
-      {{end}}
-    </div>
+      </div>
 
-    <div class="chat-jump-wrap">
-      <button type="button" class="chat-jump" id="chat-jump" hidden>
-        <span id="chat-jump-label">有新消息</span>
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
-      </button>
-    </div>
+      <div class="chat-rail-profile">
+        <a class="chat-rail-user" href="/user">
+          {{if .user.Avatar}}<img class="avatar" src="{{.user.Avatar}}" alt="{{.user.Username}}">{{else}}<span class="avatar">{{substr0 .user.Username}}</span>{{end}}
+          <div class="chat-rail-user-meta">
+            <strong>{{.user.Username}}</strong>
+            <span class="level-badge lv{{.myLevel.Num}}">Lv{{.myLevel.Num}}</span>
+          </div>
+        </a>
+        <div class="chat-rail-links">
+          <a href="/messages">私信</a>
+          <a href="/user">个人空间</a>
+        </div>
+      </div>
 
-    <form class="chat-composer" id="chat-form" method="post" action="/chat/send" enctype="multipart/form-data">
-      {{template "csrf_field" .csrf}}
-      <div class="chat-preview" id="chat-preview" hidden>
-        <img id="chat-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="待发送图片预览">
-        <button type="button" class="chat-preview-remove" id="chat-preview-remove" aria-label="移除图片">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
-        </button>
+      <div class="chat-rail-tips">
+        <p>支持发送文字与图片，消息自动刷新。</p>
+        <p>请友善交流，遵守社区规范。</p>
       </div>
-      <div class="chat-input-row">
-        <label class="chat-file-btn" title="发送图片">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.7" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 4 3.4 2.5-2.2L20 17.5"/></svg>
-          <input type="file" class="chat-file-input" id="chat-image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="发送图片">
-        </label>
-        <textarea id="chat-text" name="content" rows="1" maxlength="1000" placeholder="说点什么…" aria-label="消息内容"></textarea>
-        <button class="chat-send" id="chat-send" type="submit" aria-label="发送消息" title="发送消息">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.6 18-3.9-7.5L3 9.6 21 3z"/></svg>
-        </button>
+    </aside>
+
+    <div class="chat-main">
+      <header class="chat-head">
+        <div class="chat-title">
+          <h1>聊天室</h1>
+          <span class="chat-identity">当前身份：<b>{{.user.Username}}</b> <span class="level-badge lv{{.myLevel.Num}}">Lv{{.myLevel.Num}}</span></span>
+        </div>
+      </header>
+
+      {{if .err}}<p class="chat-err form-err" role="alert">{{.err}}</p>{{end}}
+
+      <div class="chat-card card">
+        <div class="chat-list" id="chat-list" role="log" aria-live="polite" aria-label="聊天消息">
+          <button type="button" class="chat-more" id="chat-more" {{if not .hasMore}}hidden{{end}}>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+            加载更早的消息
+          </button>
+
+          <div class="chat-empty" id="chat-empty" {{if .messages}}hidden{{end}}>
+            <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.3-.6L3 21l1.8-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg>
+            <p>还没有人说话</p>
+            <span class="muted">发送第一条消息，开启今天的聊天。</span>
+          </div>
+
+          {{range .messages}}
+          <article class="chat-msg{{if eq .UserID $.user.ID}} mine{{end}}" data-id="{{.ID}}" data-user="{{.UserID}}">
+            <a class="avatar-link chat-avatar" href="/u/{{.UserID}}" title="{{.Nickname}} 的主页">
+              {{if .Avatar}}<img class="avatar" src="{{.Avatar}}" alt="{{.Nickname}}">{{else}}<span class="avatar">{{substr0 .Nickname}}</span>{{end}}
+            </a>
+            <div class="chat-msg-body">
+              <div class="chat-msg-head">
+                <a class="nickname" href="/u/{{.UserID}}">{{.Nickname}}</a>
+                <span class="level-badge lv{{.Level}}">Lv{{.Level}}</span>
+                <time datetime="{{.CreatedAt}}" title="{{.CreatedAt}}">{{datefmt .CreatedAt}}</time>
+              </div>
+              <div class="chat-bubble{{if and .Image (not .Content)}} has-image-only{{end}}">
+                {{if .Content}}<p class="chat-text">{{nl2br .Content}}</p>{{end}}
+                {{if .Image}}<a class="chat-image-link" href="{{.Image}}" target="_blank" rel="noopener"><img class="chat-image" src="{{.Image}}" alt="{{.Nickname}} 发送的图片" loading="lazy" decoding="async"></a>{{end}}
+              </div>
+            </div>
+          </article>
+          {{end}}
+        </div>
+
+        <div class="chat-jump-wrap">
+          <button type="button" class="chat-jump" id="chat-jump" hidden>
+            <span id="chat-jump-label">有新消息</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          </button>
+        </div>
+
+        <form class="chat-composer" id="chat-form" method="post" action="/chat/send" enctype="multipart/form-data">
+          {{template "csrf_field" .csrf}}
+          <div class="chat-preview" id="chat-preview" hidden>
+            <img id="chat-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="待发送图片预览">
+            <button type="button" class="chat-preview-remove" id="chat-preview-remove" aria-label="移除图片">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+            </button>
+          </div>
+          <div class="chat-input-row">
+            <label class="chat-file-btn" title="发送图片">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.7" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 4 3.4 2.5-2.2L20 17.5"/></svg>
+              <input type="file" class="chat-file-input" id="chat-image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="发送图片">
+            </label>
+            <textarea id="chat-text" name="content" rows="1" maxlength="1000" placeholder="说点什么…" aria-label="消息内容"></textarea>
+            <button class="chat-send" id="chat-send" type="submit" aria-label="发送消息" title="发送消息">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.6 18-3.9-7.5L3 9.6 21 3z"/></svg>
+              <span class="chat-send-label">发送</span>
+            </button>
+          </div>
+          <div class="chat-composer-foot">
+            <span class="chat-hint">Enter 发送 · Shift + Enter 换行</span>
+            <span class="chat-count" id="chat-count">0/1000</span>
+          </div>
+          <p class="chat-err form-err" id="chat-err" role="alert" hidden></p>
+        </form>
       </div>
-      <div class="chat-composer-foot">
-        <span class="chat-hint">Enter 发送 · Shift + Enter 换行</span>
-        <span class="chat-count" id="chat-count">0/1000</span>
-      </div>
-      <p class="chat-err form-err" id="chat-err" role="alert" hidden></p>
-    </form>
+    </div>
   </div>
 </section>
 {{end}}
 
+{{/* ============ 关于：仅声明开发/维护方、官网与 Logo ============ */}}
 {{define "pg_about"}}
 <section class="about-page">
-  <div class="about-card card reveal">
-    <a class="about-logo-link" href="https://dina-jz.top" target="_blank" rel="noopener" aria-label="访问 dina-jz 官网">
-      <img class="about-logo" src="/static/dina-jz-logo-horizontal.png?v={{.assetVer}}" alt="江苏省姜堰中学数智网络协会（Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province）Logo" width="1746" height="437">
-    </a>
-    <p class="about-kicker">dina-jz</p>
-    <h1>江苏省姜堰中学数智网络协会</h1>
-    <p class="about-en">Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province</p>
-    <p class="about-desc">本站由江苏省姜堰中学数智网络协会（dina-jz）基于 ClearLove 校园墙开发与维护。</p>
-    {{if .androidDownload}}
-    <p class="app-update-note" id="app-update-note"><strong>旧版用户请先卸载再安装</strong><br>本次更换了应用签名，1.0.4 及更早版本无法直接覆盖升级。卸载会清除本机缓存和登录状态，请先保存未发出的内容，确认可以重新登录。已发布的帖子和账号不受影响。</p>
-    <a aria-describedby="app-update-note" class="about-app-download" href="{{.appDownloadURL}}" download aria-label="下载 Android App">
-      <img src="/static/favicon-192x192.png?v={{.assetVer}}" alt="" width="32" height="32">
-      <span>
-        <strong>下载 Android App {{.androidVersion}}</strong>
-        <small>离线查看 · 新帖与互动通知</small>
-      </span>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
-    </a>
-    {{end}}
-    <a class="about-site" href="https://dina-jz.top" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
-      dina-jz.top
-    </a>
+  <div class="about-grid">
+    <div class="about-card card reveal">
+      <div class="about-banner">
+        <a class="about-logo-link" href="https://dina-jz.top" target="_blank" rel="noopener" aria-label="访问 dina-jz 官网">
+          <img class="about-logo" src="/static/dina-jz-logo-horizontal.png?v={{.assetVer}}" alt="江苏省姜堰中学数智网络协会（Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province）Logo" width="1746" height="437">
+        </a>
+      </div>
+      <div class="about-body">
+        <h1>江苏省姜堰中学数智网络协会</h1>
+        <p class="about-en">Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province</p>
+        <p class="about-desc">本站由江苏省姜堰中学数智网络协会（dina-jz）基于 ClearLove 校园墙开发与维护。</p>
+      </div>
+    </div>
+
+    <aside class="about-side">
+      <div class="about-side-card card">
+        <div class="about-side-label">官方网站</div>
+        <a class="about-site" href="https://dina-jz.top" target="_blank" rel="noopener">
+          <span class="about-site-main">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+            <strong>dina-jz.top</strong>
+          </span>
+          <span class="about-arrow" aria-hidden="true">›</span>
+        </a>
+      </div>
+
+      {{if .androidDownload}}
+      <div class="about-side-card card about-app-card">
+        <div class="about-side-label">Android 客户端</div>
+        <div class="about-app-head">
+          <img src="/static/favicon-192x192.png?v={{.assetVer}}" alt="" width="44" height="44">
+          <div class="about-app-meta">
+            <strong>姜中Pulse {{.androidVersion}}</strong>
+            <small>离线查看 · 新帖与互动通知</small>
+          </div>
+        </div>
+        <a aria-describedby="app-update-note" class="about-app-download" href="{{.appDownloadURL}}" download aria-label="下载 Android App">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>下载 Android App {{.androidVersion}}</span>
+        </a>
+        <p class="app-update-note" id="app-update-note"><strong>旧版用户请先卸载再安装</strong><br>本次更换了应用签名，1.0.4 及更早版本无法直接覆盖升级。卸载会清除本机缓存和登录状态，请先保存未发出的内容，确认可以重新登录。已发布的帖子和账号不受影响。</p>
+      </div>
+      {{end}}
+    </aside>
   </div>
 </section>
 {{end}}
@@ -947,7 +1166,7 @@
   {{range .results}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
-    <p>{{.Content}}</p>
+    <p>{{snippet (mdplain .Content) 160}}</p>
   </a>
   {{else}}{{if .q}}<p class="empty card">没有找到相关内容，换个关键词试试</p>{{end}}{{end}}
 </div>
@@ -960,7 +1179,7 @@
   {{range .posts}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
-    <p>{{snippet .Content 120}}</p>
+    <p>{{snippet (mdplain .Content) 120}}</p>
     <span class="muted">赞 {{.Likes}} · 评论 {{.CommentCount}}</span>
   </a>
   {{else}}<p class="empty card">还没有收藏，去 <a href="/">首页</a> 逛逛吧</p>{{end}}

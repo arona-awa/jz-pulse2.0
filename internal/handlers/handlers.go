@@ -111,6 +111,10 @@ func SetupTemplates(efs embed.FS) {
 		"nl2br": func(s string) template.HTML {
 			return template.HTML(strings.ReplaceAll(template.HTMLEscapeString(s), "\n", "<br>"))
 		},
+		// markdown 将帖子正文渲染为防 XSS 的安全 HTML
+		"markdown": util.RenderMarkdown,
+		// mdplain 去除常见 Markdown 标记，供信息流卡片与搜索摘要展示
+		"mdplain": util.MarkdownPlain,
 		// datefmt RFC3339 -> 本地 "MM-DD HH:mm"
 		"datefmt": func(s string) string {
 			t, err := time.Parse(time.RFC3339, s)

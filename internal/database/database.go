@@ -145,9 +145,10 @@ CREATE TABLE IF NOT EXISTS verifications (id {PK}, email VARCHAR(128) NOT NULL, 
 CREATE TABLE IF NOT EXISTS plugin_logs (id {PK}, plugin_slug VARCHAR(64) DEFAULT '', action VARCHAR(48) DEFAULT '', detail {LT}, duration_ms {I} DEFAULT 0, created_at VARCHAR(40));
 CREATE TABLE IF NOT EXISTS user_prefs (
 	user_id {I} PRIMARY KEY, theme VARCHAR(16) DEFAULT 'dark',
-	cols {I} DEFAULT 1, font_scale {I} DEFAULT 100, updated_at VARCHAR(40),
+	cols {I} DEFAULT 0, font_scale {I} DEFAULT 100, updated_at VARCHAR(40),
 	email_new_post {I} DEFAULT 1, email_comment {I} DEFAULT 1, lang VARCHAR(8) DEFAULT 'zh',
-	bg VARCHAR(32) DEFAULT '', appearance VARCHAR(512) DEFAULT ''
+	bg VARCHAR(32) DEFAULT '', appearance VARCHAR(512) DEFAULT '',
+	markdown_editor {I} DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS user_cards (
 	user_id {I} PRIMARY KEY, title VARCHAR(40) DEFAULT '', bio VARCHAR(200) DEFAULT '',
@@ -306,6 +307,7 @@ func Migrate() error {
 		"ALTER TABLE user_prefs ADD COLUMN lang VARCHAR(8) DEFAULT 'zh'",
 		"ALTER TABLE user_prefs ADD COLUMN bg VARCHAR(32) DEFAULT ''",
 		"ALTER TABLE user_prefs ADD COLUMN appearance VARCHAR(512) DEFAULT ''",
+		"ALTER TABLE user_prefs ADD COLUMN markdown_editor " + aiType + " DEFAULT 0",
 		"ALTER TABLE bans ADD COLUMN expires_at VARCHAR(40) DEFAULT ''",
 	} {
 		_, _ = DB.Exec(stmt)

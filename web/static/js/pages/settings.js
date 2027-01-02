@@ -41,11 +41,15 @@
       title.focus({preventScroll:true});
     }
     function summaries() {
+      const colsToggle = document.getElementById('pref-cols-custom');
+      const colsActive = page.querySelector('[data-group="columns"] [aria-pressed="true"]');
+      const mdToggle = document.getElementById('pref-md-editor');
       const values = {
         language: document.querySelector('#pref-lang option:checked'),
         theme: page.querySelector('[data-group="theme"] [aria-pressed="true"]'),
-        columns: page.querySelector('[data-group="columns"] [aria-pressed="true"]'),
-        font: document.getElementById('prefs-font-value')
+        columns: (colsToggle && !colsToggle.checked) ? { textContent: window.CLV.tr('自适应') } : colsActive,
+        font: document.getElementById('prefs-font-value'),
+        editor: mdToggle ? { textContent: window.CLV.tr(mdToggle.checked ? '已启用' : '未启用') } : null
       };
       links.forEach(a => {
         const value = values[a.hash.split('/')[1]];
@@ -73,9 +77,13 @@
     var fontVal = document.getElementById('prefs-font-value');
     var emailPost = document.getElementById('pref-email-post');
     var emailComment = document.getElementById('pref-email-comment');
+    var colsToggle = document.getElementById('pref-cols-custom');
+    var colsGroup = scope.querySelector('.prefs-options[data-group="columns"]');
+    var mdEditor = document.getElementById('pref-md-editor');
     var langSel = document.getElementById('pref-lang');
     var status = document.getElementById('prefs-status');
     var timer = null, fontRaf = 0, pendingSize = 0;
+    var lastCustomCols = '2';
 
     var modalCtrl = modal && CLV.modal ? CLV.modal.bind(modal, {
       initialFocus: closeBtn || scope.querySelector('.prefs-options button'),
@@ -83,7 +91,10 @@
     }) : null;
 
     function curTheme() { return root.getAttribute('data-clv-theme') || 'dark'; }
-    function curCols() { return root.getAttribute('data-clv-cols') || '1'; }
+    function curCols() {
+      var v = root.getAttribute('data-clv-cols');
+      return v == null || v === '' ? '0' : v;
+    }
     function curFont() {
       if (font && font.value) return parseInt(font.value, 10) || 100;
       var z = getComputedStyle(root).getPropertyValue('--clv-font-scale').trim();
@@ -92,11 +103,16 @@
     function setStatus(t) { if (status) status.textContent = t; }
 
     function mark() {
+      var c = curCols();
+      var customOn = c !== '0';
+      if (customOn) lastCustomCols = c;
+      if (colsToggle) colsToggle.checked = customOn;
+      if (colsGroup) colsGroup.hidden = !customOn;
       var groups = scope.querySelectorAll('.prefs-options');
       for (var i = 0; i < groups.length; i++) {
         var g = groups[i];
         var name = g.getAttribute('data-group');
-        var want = name === 'theme' ? curTheme() : curCols();
+        var want = name === 'theme' ? curTheme() : c;
         var btns = g.querySelectorAll('button');
         for (var j = 0; j < btns.length; j++) {
           var on = btns[j].getAttribute('data-value') === want;
@@ -129,13 +145,21 @@
     fields.forEach(function (field) {
       field.addEventListener('change', function () { preview(); persist(); });
     });
+    if (colsToggle) {
+      colsToggle.addEventListener('change', function () {
+        var nextCols = colsToggle.checked ? (lastCustomCols || '2') : '0';
+        apply(curTheme(), nextCols, curFont());
+        mark();
+        persist();
+      });
+    }
     var reset = document.getElementById('appearance-reset');
     if (reset) reset.onclick = function () {
       fields.forEach(function (field) { field.selectedIndex = 0; });
       font.value = 100;
       if (fontRaf) cancelAnimationFrame(fontRaf);
       fontRaf = 0;
-      apply('dark', '3', 100);
+      apply('dark', '0', 100);
       preview();
       mark();
       persist();
@@ -156,6 +180,7 @@
             font_scale: curFont(),
             email_new_post: emailPost && emailPost.checked ? 1 : 0,
             email_comment: emailComment && emailComment.checked ? 1 : 0,
+            markdown_editor: mdEditor && mdEditor.checked ? 1 : 0,
             lang: langSel ? langSel.value : 'zh'
           })
         }); }).then(function (r) {
@@ -237,7 +262,7 @@
         persist();
       });
     }
-    [emailPost, emailComment].forEach(function (node) {
+    [emailPost, emailComment, mdEditor].forEach(function (node) {
       if (node) node.addEventListener('change', persist);
     });
     if (langSel) langSel.addEventListener('change', persist);
