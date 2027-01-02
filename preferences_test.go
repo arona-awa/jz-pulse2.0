@@ -120,8 +120,19 @@ func TestSpaceLayout(t *testing.T) {
 	if !strings.Contains(public, "/public.jpg") || !strings.Contains(public, "<b>1</b>动态") || strings.Contains(public, "/anonymous.jpg") || strings.Contains(public, "/pending.jpg") || strings.Contains(public, "id=\"settings\"") {
 		t.Fatal("incorrect public space")
 	}
+	if err := models.SetSetting("developers", "Alice\n<B>"); err != nil {
+		t.Fatal(err)
+	}
 	private := get("/user", true)
-	for _, key := range []string{"account", "security", "school", "language", "theme", "columns", "font", "appearance", "editor", "notifications", "background"} {
+	for _, html := range []string{private, get("/about", false)} {
+		if !strings.Contains(html, "Alice\n&lt;B&gt;") {
+			t.Error("missing escaped developer list")
+		}
+	}
+	if strings.Contains(private, "avatar-quick") || strings.Contains(private, "href=\"#account-bind\"") || !strings.Contains(private, "id=\"avatar-pick\"") {
+		t.Error("profile shortcuts")
+	}
+	for _, key := range []string{"binding", "about", "account", "security", "school", "language", "theme", "columns", "font", "appearance", "editor", "notifications", "background"} {
 		if strings.Count(private, "data-pane=\""+key+"\"") != 1 || strings.Count(private, "href=\"#settings/"+key+"\"") != 1 {
 			t.Errorf("settings panel %s", key)
 		}
@@ -192,12 +203,12 @@ func TestSpaceLayout(t *testing.T) {
 			}
 		}
 	}
-	// 默认每行帖子数应关闭（0 = 自适应），且顶栏“用户”旁有直达“设置”入口
+	// 默认每行帖子数应关闭（0 = 自适应），且顶栏只保留空间入口
 	if models.DefaultPrefs().Columns != 0 {
 		t.Fatalf("expected default Columns=0, got %d", models.DefaultPrefs().Columns)
 	}
-	if !strings.Contains(home, `class="pulse-nav-settings"`) || !strings.Contains(home, `class="pulse-settings"`) {
-		t.Error("topbar missing settings shortcuts next to user")
+	if !strings.Contains(home, `>空间</a>`) || strings.Contains(home, "pulse-nav-settings") || strings.Contains(home, "pulse-settings") {
+		t.Error("unexpected space navigation")
 	}
 	if !strings.Contains(private, `data-clv-cols="0"`) || !strings.Contains(private, `id="pref-cols-custom"`) {
 		t.Error("settings missing optional columns toggle default off")

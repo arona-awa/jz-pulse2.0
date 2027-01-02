@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"os"
@@ -141,7 +142,7 @@ func MusicUpload(w http.ResponseWriter, r *http.Request) {
 	case musicWorker <- struct{}{}:
 		defer func() { <-musicWorker }()
 	default:
-		fail(w, 429, "另一首歌正在转码，请稍后再试")
+		fail(w, 429, "另一首歌正在上传，请稍后再试")
 		return
 	}
 	const limit = 40 << 20
@@ -153,7 +154,7 @@ func MusicUpload(w http.ResponseWriter, r *http.Request) {
 	defer r.MultipartForm.RemoveAll()
 	src, h, err := r.FormFile("track")
 	if err != nil {
-		fail(w, 400, "请选择 MP3 文件")
+		fail(w, 400, "请选择 Opus 文件")
 		return
 	}
 	defer src.Close()
@@ -161,15 +162,15 @@ func MusicUpload(w http.ResponseWriter, r *http.Request) {
 	if title == "" {
 		title = strings.TrimSpace(strings.TrimSuffix(h.Filename, filepath.Ext(h.Filename)))
 	}
-	if !strings.EqualFold(filepath.Ext(h.Filename), ".mp3") || h.Size <= 0 || h.Size > limit || title == "" || utf8.RuneCountInString(title) > 120 || utf8.RuneCountInString(artist) > 80 {
-		fail(w, 400, "请检查 MP3 文件、歌名和歌手，单曲上限 40 MB")
+	if !strings.EqualFold(filepath.Ext(h.Filename), ".opus") || h.Size <= 0 || h.Size > limit || title == "" || utf8.RuneCountInString(title) > 120 || utf8.RuneCountInString(artist) > 80 {
+		fail(w, 400, "请检查 Opus 文件、歌名和歌手，单曲上限 40 MB")
 		return
 	}
 	if os.MkdirAll(musicRoot(), 0750) != nil {
 		fail(w, 500, "无法创建音乐目录")
 		return
 	}
-	tmp, err := os.CreateTemp(musicRoot(), "input-*.mp3")
+	tmp, err := os.CreateTemp(musicRoot(), "input-*.opus")
 	if err != nil {
 		fail(w, 500, "无法创建临时文件")
 		return
@@ -182,15 +183,25 @@ func MusicUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
-	for _, bin := range []string{"ffmpeg", "ffprobe"} {
-		if _, err := exec.LookPath(bin); err != nil {
-			fail(w, 503, "服务器未安装 FFmpeg 或 FFprobe")
-			return
-		}
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		fail(w, 503, "服务器未安装 FFprobe")
+		return
 	}
-	probe, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mp3", "-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", tmp.Name()).Output()
-	if err != nil || strings.TrimSpace(string(probe)) != "mp3" {
-		fail(w, 400, "无法识别 MP3 音轨")
+	// Only inspect local Ogg audio. Publish the original bytes without re-encoding.
+	probe, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "ogg", "-show_entries", "stream=codec_name:format=duration", "-of", "json", tmp.Name()).Output()
+	var info struct {
+		Streams []struct {
+			Codec string `json:"codec_name"`
+		}
+		Format struct{ Duration string }
+	}
+	if err != nil || json.Unmarshal(probe, &info) != nil || len(info.Streams) != 1 || info.Streams[0].Codec != "opus" {
+		fail(w, 400, "无法识别 Opus 音轨")
+		return
+	}
+	seconds, err := strconv.ParseFloat(info.Format.Duration, 64)
+	if err != nil || !(seconds >= 0.5 && seconds <= 1200.1) {
+		fail(w, 422, "请上传时长在 0.5 秒到 20 分钟之间的歌曲")
 		return
 	}
 	name := util.RandomHex(16) + ".opus"
@@ -201,15 +212,8 @@ func MusicUpload(w http.ResponseWriter, r *http.Request) {
 			os.Remove(out)
 		}
 	}()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-n", "-protocol_whitelist", "file", "-f", "mp3", "-i", tmp.Name(), "-map", "0:a:0", "-map_metadata", "-1", "-vn", "-t", "1202", "-ac", "2", "-c:a", "libopus", "-b:a", "96k", "-vbr", "on", "-f", "opus", out)
-	if cmd.Run() != nil {
-		fail(w, 422, "转码失败，请检查 MP3 或服务器的 libopus 支持")
-		return
-	}
-	data, err := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out).Output()
-	seconds, e := strconv.ParseFloat(strings.TrimSpace(string(data)), 64)
-	if err != nil || e != nil || !(seconds >= 0.5 && seconds <= 1200.1) {
-		fail(w, 422, "请上传时长在 0.5 秒到 20 分钟之间的歌曲")
+	if err := os.Rename(tmp.Name(), out); err != nil {
+		fail(w, 500, "写入音频失败")
 		return
 	}
 	_, err = database.DB.Exec("INSERT INTO music_tracks(title,artist,seconds,filename) VALUES(?,?,?,?)", title, artist, int(seconds+0.5), name)

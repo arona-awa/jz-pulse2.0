@@ -236,19 +236,6 @@ textarea { resize: vertical; }
 
 /* 头像快捷更换：右下角小图标 */
 .profile-avatar-wrap { position: relative; flex: none; }
-.avatar-quick {
-  position: absolute; right: -3px; bottom: -3px; z-index: 2;
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px; padding: 0; border-radius: 50%;
-  border: 2px solid var(--clv-card); cursor: pointer;
-  background-image: linear-gradient(135deg, var(--clv-accent), var(--clv-accent-2));
-  color: var(--clv-on-accent); box-shadow: 0 3px 10px -3px rgba(0, 0, 0, .4);
-  transition: transform var(--clv-motion-fast), opacity var(--clv-motion-fast);
-}
-
-    @media (hover: hover) and (pointer: fine) {  .avatar-quick:hover { transform: scale(1.1); }}
-
-.avatar-quick:focus-visible { outline: var(--clv-focus-ring-width) solid var(--clv-focus-ring-color); outline-offset: var(--clv-focus-ring-offset); }
 
 .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; background: var(--clv-border); color: var(--clv-text-2); }
 .tag.ok { background: var(--clv-success-soft); color: var(--clv-success-text); }

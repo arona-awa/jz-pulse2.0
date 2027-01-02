@@ -13,7 +13,7 @@
         return;
       }
       submit.disabled = true;
-      status.textContent = window.CLV.tr('正在上传并转码，请稍候…');
+      status.textContent = window.CLV.tr('正在上传并验证，请稍候…');
       try {
         const result = await CLV.api(form.action, {method:'POST', body:new FormData(form)});
         if (!result.ok) throw Error(result.msg || window.CLV.tr('上传失败'));

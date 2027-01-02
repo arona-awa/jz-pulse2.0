@@ -762,13 +762,13 @@
 .topnav a, .nav-quick a, .nav-search, .nav-search button,
 .topbar .topnav-guide, .skip-link, .site-footer a, .pager a,
 .chip, .chip-toggle, .btn, .icon-btn, .mini-btn, .mini-select,
-.star-input button, .reply-btn, .chat-more, .chat-jump, .view-all, .act, .avatar-quick,
+.star-input button, .reply-btn, .chat-more, .chat-jump, .view-all, .act,
 .food-tags span, .help-back, .about-site, .about-app-download, .doc-back,
 .back-link, .oauth-bind-btn, .oauth-btn, .check-row, .radio-row, .tip-like,
 .prefs-options button, .card-styles button {
   min-height: var(--clv-touch-target-dense);
 }
-.icon-btn, .avatar-quick, .star-input button, .nav-search button, .card-styles button {
+.icon-btn, .star-input button, .nav-search button, .card-styles button {
   min-width: var(--clv-touch-target-dense);
 }
 .reply-btn, .view-all, .chat-more, .help-back, .doc-back, .back-link,
@@ -792,14 +792,14 @@
   .topnav a, .nav-quick a, .nav-search, .nav-search button,
   .topbar .topnav-guide, .skip-link, .site-footer a, .pager a,
   .chip, .chip-toggle, .btn, .icon-btn, .mini-btn, .mini-select,
-  .star-input button, .reply-btn, .chat-more, .chat-jump, .view-all, .act, .avatar-quick,
+  .star-input button, .reply-btn, .chat-more, .chat-jump, .view-all, .act,
   .food-tags span, .help-back, .about-site, .about-app-download, .doc-back,
   .back-link, .oauth-bind-btn, .oauth-btn, .check-row, .radio-row, .tip-like,
   .capsule-item, .chat-send, .chat-file-btn, #chat-text, .side-nav a, .side-foot a,
   .prefs-options button, .card-styles button {
     min-height: var(--clv-touch-target);
   }
-  .icon-btn, .avatar-quick, .star-input button,
+  .icon-btn, .star-input button,
   .nav-search button, .mini-select, .card-styles button {
     min-width: var(--clv-touch-target);
   }
@@ -833,7 +833,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .btn:active, .mini-btn:active, .icon-btn:active, .prefs-close:active,
   .chip:active, .chip-toggle:active, .act:active, .view-all:active,
-  .topnav a:active, .nav-msg:active, .avatar-link:active, .avatar-quick:active,
+  .topnav a:active, .nav-msg:active, .avatar-link:active,
   .capsule-item:active, .reply-btn:active, .chat-more:active, .chat-jump:active,
   .chat-file-btn:active, .chat-send:active, .star-input button:active,
   .tip-nav:active, .tip-close:active, .notice-close:active, .media-remove:active,

@@ -513,11 +513,6 @@
   <div class="profile-head">
     <div class="profile-avatar-wrap">
       {{if .owner.Avatar}}<img class="avatar big" id="avatar-current" src="{{.owner.Avatar}}" alt="{{.owner.Username}}">{{else}}<span class="avatar big" id="avatar-current">{{substr0 .owner.Username}}</span>{{end}}
-      {{if .self}}
-      <button class="avatar-quick" type="button" id="avatar-quick" title="更换头像" aria-label="更换头像">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
-      </button>
-      {{end}}
     </div>
     <div class="meta">
       <div class="profile-name-row">
@@ -536,9 +531,6 @@
     </div>
     {{if .self}}
     <div class="profile-actions">
-      <a class="btn btn-ghost icon-btn" href="#settings" title="设置" aria-label="设置">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.5h.09A1.7 1.7 0 0 0 10.08 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.87z"/></svg>
-      </a>
       <a class="btn btn-ghost icon-btn" href="/logout" title="退出登录" aria-label="退出登录">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
       </a>
@@ -599,8 +591,20 @@
 <div class="hub-side">
 <a class="space-ribbon" href="#level"><strong>Lv{{.ownerLevel.Num}} · {{.ownerLevel.Exp}} 经验</strong><span>等级与经验 ›</span></a>
 {{template "hub_tools" .}}
-<details class="hub-fold" id="account-bind" {{if or .bindError .accountNotice .err}}open{{end}}>
-  <summary>账号与绑定 <small>邮箱与第三方登录</small></summary>
+<a class="settings-entry" href="#settings">个人设置 <span>›</span></a>
+</div>
+</div>
+<section id="settings" hidden>
+  <header class="set-heading"><a href="#profile-card" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 4-8 8 8 8"/></svg></a><h2 tabindex="-1">设置</h2></header>
+  <div class="set-body">
+  <nav class="set-list" aria-label="设置">
+    <div><a href="#settings/account">账号资料</a><a href="#settings/security">安全隐私</a><a href="#settings/school">学校 / 校园认证</a><a href="#settings/binding">账号与绑定</a></div>
+    <div><a href="#settings/language">界面语言</a></div>
+    <div><a href="#settings/theme">主题</a><a href="#settings/background">个人背景图</a><a href="#settings/columns">每行帖子数</a><a href="#settings/font">字体大小</a><a href="#settings/appearance">阅读与外观</a><a href="#settings/editor">Markdown 编辑器</a></div>
+    <div><a href="#settings/notifications">通知偏好</a><a href="/manual">使用手册</a><a href="#settings/about">关于</a></div>
+  </nav>
+  <div id="prefs-page" class="settings-page">
+    <div id="account-bind" data-pane="binding">
 {{with .account}}
 <section class="card account-card" aria-labelledby="account-bind-title">
   <h3 id="account-bind-title">账号与绑定</h3>
@@ -652,20 +656,8 @@
   <p class="muted account-tip">绑定后可直接使用 第三方账号登录，也可继续使用用户名密码登录；每个平台只能绑定一个账号。</p>
 </section>
 {{end}}
-</details>
-<a class="settings-entry" href="#settings">个人设置 <span>›</span></a>
-</div>
-</div>
-<section id="settings" hidden>
-  <header class="set-heading"><a href="#profile-card" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 4-8 8 8 8"/></svg></a><h2 tabindex="-1">设置</h2></header>
-  <div class="set-body">
-  <nav class="set-list" aria-label="设置">
-    <div><a href="#settings/account">账号资料</a><a href="#settings/security">安全隐私</a><a href="#settings/school">学校 / 校园认证</a><a href="#account-bind">账号与绑定</a></div>
-    <div><a href="#settings/language">界面语言</a></div>
-    <div><a href="#settings/theme">主题</a><a href="#settings/background">个人背景图</a><a href="#settings/columns">每行帖子数</a><a href="#settings/font">字体大小</a><a href="#settings/appearance">阅读与外观</a><a href="#settings/editor">Markdown 编辑器</a></div>
-    <div><a href="#settings/notifications">通知偏好</a><a href="/manual">使用手册</a><a href="/about">关于</a></div>
-  </nav>
-  <div id="prefs-page" class="settings-page">
+    </div>
+    <div class="pulse-section" data-pane="about">{{template "pg_about" .}}</div>
 
     <div class="prefs-group prefs-account" data-pane="account">
       <span class="prefs-label">账号资料</span>
@@ -1107,7 +1099,7 @@
 {{define "pg_about"}}
 <section class="about-page">
   <div class="about-grid">
-    <div class="about-card card reveal">
+    <div class="about-card card{{if eq .Page "pg_about"}} reveal{{end}}">
       <div class="about-banner">
         <a class="about-logo-link" href="https://dina-jz.top" target="_blank" rel="noopener" aria-label="访问 dina-jz 官网">
           <img class="about-logo" src="/static/dina-jz-logo-horizontal.png?v={{.assetVer}}" alt="江苏省姜堰中学数智网络协会（Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province）Logo" width="1746" height="437">
@@ -1117,6 +1109,7 @@
         <h1>江苏省姜堰中学数智网络协会</h1>
         <p class="about-en">Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province</p>
         <p class="about-desc">本站由江苏省姜堰中学数智网络协会（dina-jz）基于 ClearLove 校园墙开发与维护。</p>
+        {{with .developers}}<h3>开发人员</h3><p class="developer-list">{{.}}</p>{{end}}
       </div>
     </div>
 

@@ -15,15 +15,17 @@
     const links = Array.from(shell.querySelectorAll('.set-list a[href^="#settings/"]'));
     const compact = matchMedia('(max-width: 760px)');
     const names = new Map(links.map(a => [a.hash, a.textContent]));
-    function route() {
-      const hash = location.hash;
+    let current;
+    function route(hash) {
+      if (hash === '#account-bind') hash = '#settings/binding';
+      current = hash;
       const detail = names.has(hash);
       const open = hash === '#settings' || detail;
       const wasOpen = !shell.hidden;
       document.body.classList.toggle('in-settings', open);
       shell.hidden = !open;
       if (!open) {
-        if (wasOpen && !hash) document.getElementById('profile-card').scrollIntoView();
+        if (compact.matches && wasOpen && !hash) document.getElementById('profile-card').scrollIntoView();
         return;
       }
       const active = detail ? hash : links[0].hash;
@@ -36,7 +38,8 @@
       });
       page.querySelectorAll('[data-pane]').forEach(el => { el.hidden = active !== '#settings/' + el.dataset.pane; });
       const status = document.getElementById('prefs-status');
-      status.hidden = ['#settings/account','#settings/security','#settings/school'].includes(active);
+      status.hidden = ['#settings/binding','#settings/about','#settings/account','#settings/security','#settings/school'].includes(active);
+      if (!compact.matches) return;
       window.scrollTo(0, 0);
       title.focus({preventScroll:true});
     }
@@ -59,10 +62,21 @@
       });
     }
     ['input','change','click'].forEach(event => page.addEventListener(event, summaries));
-    window.addEventListener('hashchange', route);
-    compact.addEventListener('change', route);
+    // Desktop tabs share the profile header and do not move the viewport.
+    const tabs = document.querySelectorAll('.space-bar a[href^="#"]');
+    [...tabs, ...links].forEach(link => link.addEventListener('click', event => {
+      if (compact.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.replaceState({...history.state, spaceTab:link.hash}, '', location.pathname + location.search);
+      route(link.hash);
+    }));
+    window.addEventListener('hashchange', () => route(location.hash));
+    compact.addEventListener('change', () => {
+      if (compact.matches && !shell.hidden) history.replaceState(history.state, '', current);
+      route(current);
+    });
     summaries();
-    route();
+    route(location.hash || history.state?.spaceTab || '');
   }
 
   function initPrefs() {
@@ -188,7 +202,7 @@
           if (!r || !r.ok) { setStatus((r && r.msg) || window.CLV.tr('保存失败')); return; }
           setStatus(window.CLV.tr('已保存'));
           if (r.prefs.lang !== root.lang.split('-')[0]) {
-            history.replaceState(null, '', location.pathname + location.search + '#settings');
+            if (matchMedia('(max-width: 760px)').matches) history.replaceState(null, '', '#settings');
             location.reload();
           }
         }).catch(function () { if (ticket === revision) setStatus(window.CLV.tr('保存失败')); });

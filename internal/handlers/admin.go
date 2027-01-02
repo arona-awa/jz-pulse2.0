@@ -311,7 +311,7 @@ func AdminSettings(w http.ResponseWriter, r *http.Request) {
 	if a := requireAdmin(w, r, models.PermSetting); a == nil {
 		return
 	}
-	keys := []string{"site_name", "site_url", "new_post_mail", "theme", "theme_bg", "allow_register", "require_login_post",
+	keys := []string{"site_name", "developers", "site_url", "new_post_mail", "theme", "theme_bg", "allow_register", "require_login_post",
 		"smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from",
 		"update_url", "update_pubkey", "cdn_base", "video_transcode", "donate_img", "cloud_api", "admin_nicknames",
 		"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback"}
@@ -335,7 +335,7 @@ func AdminSettingsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = r.ParseForm()
-	textKeys := []string{"site_name", "site_url", "theme_bg", "smtp_host", "smtp_port", "smtp_user",
+	textKeys := []string{"site_name", "developers", "site_url", "theme_bg", "smtp_host", "smtp_port", "smtp_user",
 		"smtp_pass", "smtp_from", "update_url", "update_pubkey",
 		"cdn_base", "donate_img", "cloud_api", "admin_nicknames",
 		"suyan_appid", "suyan_appkey", "suyan_apiurl", "oauth_callback"}

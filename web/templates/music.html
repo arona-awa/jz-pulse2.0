@@ -41,11 +41,11 @@
 <form class="settings-form" id="mu-upload" method="post" enctype="multipart/form-data" action="/admin/music">
   {{template "csrf_field" .csrf}}
   <section class="card">
-    <h3>上传歌曲</h3><p class="muted">请上传有权分享的 MP3，单曲不超过 40 MB、20 分钟。服务器将自动压缩为 Opus，完成后在歌曲库公开。</p>
-    <label>MP3 文件<input name="track" type="file" accept=".mp3,audio/mpeg" required></label>
+    <h3>上传歌曲</h3><p class="muted">请上传有权分享的 Opus，单曲不超过 40 MB、20 分钟。仅接受已压缩的 .opus 文件，验证后原样发布。</p>
+    <label>Opus 文件<input name="track" type="file" accept=".opus" required></label>
     <label>歌名<input name="title" maxlength="120" placeholder="留空使用文件名"></label>
     <label>歌手<input name="artist" maxlength="80" placeholder="选填"></label>
-    <button class="btn btn-primary" type="submit">上传并转码</button>
+    <button class="btn btn-primary" type="submit">上传并发布</button>
     <span role="status"></span>
   </section>
 </form>

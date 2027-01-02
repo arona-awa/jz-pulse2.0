@@ -75,7 +75,7 @@ html[data-clv-cols="1"] .pulse #masonry {grid-template-columns:minmax(0,1fr);max
 .space-bar,.space-bar nav,.space-stats {display:flex;align-items:center;gap:26px}
 .space-bar {padding:0 26px;background:var(--clv-card);border-block:1px solid var(--clv-border);justify-content:space-between;margin-bottom:22px}
 .space-bar a {padding:19px 0;color:inherit;font-size:16px}
-.space-bar a:first-child {color:var(--blue);box-shadow:inset 0 -3px}
+body:not(.in-settings) .space-bar a:first-child,.in-settings .space-bar a[href="#settings"] {color:var(--blue);box-shadow:inset 0 -3px}
 .space-stats span {display:flex;flex-direction:column-reverse;align-items:center;color:var(--clv-muted);font-size:13px}
 .space-stats b {color:var(--clv-text);font-size:16px}
 #posts,#profile-card {scroll-margin-top:80px}
@@ -91,9 +91,23 @@ html[data-clv-cols="1"] .pulse #masonry {grid-template-columns:minmax(0,1fr);max
 .settings-entry {font-weight:600}
 .settings-entry span {color:var(--clv-muted);font-size:20px}
 /* A hash selects a real control group, keeping browser Back and direct links usable. */
-.in-settings #main-content>:not(#settings,.modal,.avatar-modal,script,style),
-.in-settings :is(.notice-bar,.app-recommend,.capsule-wrap,.site-bg) {display:none!important}
-.in-settings #main-content {max-width:1120px}
+.pulse[data-page="pg_profile"] .hub-side .services {grid-template-columns:repeat(3,minmax(0,1fr))}
+#prefs-page .about-grid {grid-template-columns:minmax(0,1fr)}
+#prefs-page .about-page {margin:0;padding:0}
+#prefs-page .account-card {margin:0;padding:0;border:none;box-shadow:none}
+@media (min-width:761px) {
+  .pulse.in-settings #main-content>.hub-grid,.pulse .set-heading,.pulse .settings-entry {display:none}
+  #prefs-page {position:sticky;top:82px}
+}
+@media (max-width:760px) {
+  .pulse[data-page="pg_profile"] .hub-links a,
+  .pulse[data-page="pg_profile"] .hub-links a svg,
+  .pulse[data-page="pg_profile"] #profile-card .profile-actions .icon-btn,
+  .pulse[data-page="pg_profile"] :is(.hub-fold,.settings-entry,.create-row,.space-ribbon) {border-radius:var(--curve)}
+  .pulse[data-page="pg_profile"] .hub-links a svg {background:color-mix(in srgb,currentColor 9%,transparent);padding:8px;box-sizing:content-box}
+  .in-settings #main-content>:not(#settings,.modal,.avatar-modal,script,style),
+  .in-settings :is(.notice-bar,.app-recommend,.capsule-wrap,.site-bg) {display:none!important}
+}
 #settings [hidden],#settings[hidden] {display:none!important}
 .set-heading {display:grid;grid-template-columns:48px 1fr 48px;align-items:center;background:var(--clv-card);border-radius:var(--curve);margin-bottom:16px}
 .set-heading h2 {text-align:center;font-size:18px;margin:0;outline:none!important;color:inherit}
@@ -166,7 +180,7 @@ html[data-clv-cols="1"] .pulse #masonry {grid-template-columns:minmax(0,1fr);max
   .pulse .hub-links {padding:5px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
   .pulse .hub-links a {gap:4px}
   .pulse .hub-links a svg {width:24px;height:24px}
-  .pulse .hub-fold,.pulse .settings-entry {border-radius:0;margin:0;border-bottom:1px solid var(--clv-border)}
+  .pulse .hub-fold,.pulse .settings-entry {border-radius:var(--curve);margin:0;border-bottom:1px solid var(--clv-border)}
   .pulse .hub-fold summary,.pulse .settings-entry {padding:14px 4px}
   .pulse .hub-main #posts {order:1}
   .pulse .space-posts {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -206,7 +220,6 @@ html[data-clv-cols="1"] .pulse #masonry {grid-template-columns:minmax(0,1fr);max
   .pulse #profile-card .profile-name-row h2 {font-size:23px}
   .pulse #profile-card .level-bar {background:#ffffff40}
   .pulse #profile-card .avatar.big {border-color:white}
-  .pulse #profile-card .avatar-quick {bottom:1px}
 }
 @media(max-width:760px) {
   #settings .set-heading {margin-bottom:13px}

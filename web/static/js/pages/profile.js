@@ -310,8 +310,6 @@
     }
 
     pick.addEventListener('click', function () { input.click(); });
-    var quick = document.getElementById('avatar-quick');
-    if (quick) quick.addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function () {
       if (input.files && input.files[0]) open(input.files[0]);
     });

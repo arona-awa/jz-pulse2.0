@@ -1561,3 +1561,5 @@ html[data-clv-theme="dark"] .pulse-section {
     transition: none;
   }
 }
+
+.developer-list {white-space:pre-line;overflow-wrap:anywhere;line-height:1.85}

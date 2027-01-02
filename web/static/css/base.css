@@ -157,7 +157,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] { pointer-events: none; }
     scroll-behavior: auto !important;
   }
   .capsule-indicator { transition: none !important; }
-  .btn:active, .mini-btn:active, .icon-btn:active, .chip:active, .chip-toggle:active, .act:active, .view-all:active, .topnav a:active, .nav-msg:active, .avatar-link:active, .avatar-quick:active, .capsule-item:active, .reply-btn:active, .chat-more:active, .chat-file-btn:active, .chat-send:active, .star-input button:active, .tip-nav:active, .tip-close:active, .prefs-close:active, .notice-close:active, .media-remove:active, .chat-preview-remove:active, .btn.icon-btn:active, .side-nav a:active, .food-tags span:active, .search-item:active, .conv-item:active {
+  .btn:active, .mini-btn:active, .icon-btn:active, .chip:active, .chip-toggle:active, .act:active, .view-all:active, .topnav a:active, .nav-msg:active, .avatar-link:active, .capsule-item:active, .reply-btn:active, .chat-more:active, .chat-file-btn:active, .chat-send:active, .star-input button:active, .tip-nav:active, .tip-close:active, .prefs-close:active, .notice-close:active, .media-remove:active, .chat-preview-remove:active, .btn.icon-btn:active, .side-nav a:active, .food-tags span:active, .search-item:active, .conv-item:active {
     transform: none !important;
   }
   .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -176,7 +176,7 @@ button[aria-busy="true"], .btn[aria-busy="true"] { pointer-events: none; }
 }
 /* hover 位移动画仅在可悬停精细指针设备生效；reduced 下同时取消（扁平条件，避免嵌套 @media） */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .post-card:hover, .food-card:hover, .fab:hover, .avatar-quick:hover,
+  .post-card:hover, .food-card:hover, .fab:hover,
   .card-styles button:hover, .star-input button:hover, .tip-option:hover,
   .about-app-download:hover,
   .chat-send:hover, .chat-file-btn:hover {

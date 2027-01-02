@@ -117,17 +117,36 @@ func TestMusic(t *testing.T) {
 			t.Fatal("playlist isolation")
 		}
 	}
-	t.Run("Transcode", func(t *testing.T) {
+	t.Run("RejectMP3", func(t *testing.T) {
+		for _, filename := range []string{"bad.mp3", "bad.opus"} {
+			var body bytes.Buffer
+			m := multipart.NewWriter(&body)
+			file, err := m.CreateFormFile("track", filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			file.Write([]byte("ID3"))
+			m.Close()
+			w := do("POST", "/admin/music", -1, &body, m.FormDataContentType())
+			if filename == "bad.opus" && w.Code == 503 {
+				t.Skip("no ffprobe")
+			}
+			if w.Code != 400 {
+				t.Fatalf("%s: %d", filename, w.Code)
+			}
+		}
+	})
+	t.Run("DirectOpus", func(t *testing.T) {
 		if _, err := exec.LookPath("ffmpeg"); err != nil {
 			t.Skip("no ffmpeg")
 		}
-		input, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "2", "-f", "mp3", "pipe:1").Output()
+		input, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "2", "-c:a", "libopus", "-f", "opus", "pipe:1").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
 		var body bytes.Buffer
 		m := multipart.NewWriter(&body)
-		file, err := m.CreateFormFile("track", "silence.mp3")
+		file, err := m.CreateFormFile("track", "silence.opus")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -142,8 +161,8 @@ func TestMusic(t *testing.T) {
 			t.Fatal(err)
 		}
 		b, err := os.ReadFile(filepath.Join(dir, "music", name))
-		if err != nil || !bytes.Contains(b, []byte("OpusHead")) {
-			t.Fatal("expected Opus output")
+		if err != nil || !bytes.Equal(b, input) {
+			t.Fatal("expected unchanged Opus bytes")
 		}
 	})
 }
