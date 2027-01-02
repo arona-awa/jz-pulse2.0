@@ -3,6 +3,7 @@ package top.jzwall.pulse;
 import java.util.Locale;
 
 final class SiteConfig {
+    static final String USER_AGENT_SUFFIX = " JZPulseApp/1.0.5";
     static final String BASE_URL = "https://jz-wall.top";
     static final String HOST = "jz-wall.top";
     static final String WWW_HOST = "www.jz-wall.top";

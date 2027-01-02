@@ -10,7 +10,9 @@ D8="$BUILD_TOOLS/d8"
 APKSIGNER="$BUILD_TOOLS/apksigner"
 BUILD="$ROOT/build"
 OUT="${OUT:-$ROOT/jz-pulse.apk}"
-KEYSTORE="$ROOT/debug.keystore"
+KEYSTORE="${JZ_KEYSTORE:?Set JZ_KEYSTORE to the existing release keystore}"
+: "${JZ_SIGN_PASS:?Set JZ_SIGN_PASS using the release secret store}"
+test -f "$KEYSTORE"
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex"
@@ -32,23 +34,12 @@ jar cf "$BUILD/classes.jar" -C "$BUILD/classes" .
 
 ( cd "$BUILD/dex" && zip -q -j "$BUILD/app-unsigned.apk" classes.dex )
 
-if [ ! -f "$KEYSTORE" ]; then
-    keytool -genkeypair \
-        -keystore "$KEYSTORE" \
-        -storepass android \
-        -keypass android \
-        -alias jzpulse \
-        -keyalg RSA \
-        -keysize 2048 \
-        -validity 10000 \
-        -dname "CN=JZ Pulse, OU=App, O=JZ, L=Jiangyan, ST=Jiangsu, C=CN"
-fi
-
 "$APKSIGNER" sign \
     --ks "$KEYSTORE" \
     --ks-key-alias jzpulse \
-    --ks-pass pass:android \
-    --key-pass pass:android \
+    --ks-pass env:JZ_SIGN_PASS \
+    --key-pass env:JZ_SIGN_PASS \
+    --v4-signing-enabled false \
     --out "$OUT" \
     "$BUILD/app-unsigned.apk"
 

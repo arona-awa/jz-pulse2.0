@@ -41,7 +41,7 @@ dist/jz-pulse-deploy-<时间戳>.tar.gz
 - Linux amd64 服务端二进制（默认名 `clearlove-linux-amd64`）
 - systemd / logrotate / Nginx 配置
 - `install.sh`
-- 如果本机有 JDK 与 `ANDROID_SDK_ROOT`，还会包含 `android/jz-pulse.apk`
+- 本机配置 Android 工具链和发布签名后还会包含 `jz-pulse.apk`
 
 可选环境变量：
 
@@ -164,7 +164,7 @@ systemctl start clearlove-jyzx
 
 ## 7. Android 客户端
 
-发布包在有 JDK 与 Android SDK 时会自动带上 `jz-pulse.apk`；否则在
+发布包在已配置 JDK、Android SDK 和发布签名时会自动带上 `jz-pulse.apk`；否则在
 `android/` 目录按 `android/README.md` 构建。新版客户端优先使用事件接口；
 只有连接尚未升级的旧服务端时才回退到帖子轮询。完成本部署后即可获得完整通知
 能力，无需再手工修改任何路径。

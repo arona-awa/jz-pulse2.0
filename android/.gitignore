@@ -1,3 +1,8 @@
 build/
 *.apk
 debug.keystore
+
+*.keystore
+*.p12
+*.jks
+*.dpapi

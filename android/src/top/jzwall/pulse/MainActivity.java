@@ -69,6 +69,12 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.rgb(14, 17, 22));
 
         webView = new WebView(this);
+        // 首次载入新版时清理旧网页资源，Cookie 和通知偏好独立保留。
+        android.content.SharedPreferences prefs = getSharedPreferences("web_cache", MODE_PRIVATE);
+        if (prefs.getInt("generation", 0) < SiteCache.VERSION) {
+            webView.clearCache(true);
+            prefs.edit().putInt("generation", SiteCache.VERSION).apply();
+        }
         webView.setBackgroundColor(Color.rgb(14, 17, 22));
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -82,7 +88,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " JZPulseApp/1.0.4");
+        settings.setUserAgentString(settings.getUserAgentString() + SiteConfig.USER_AGENT_SUFFIX);
         // 不锁定刷新率，跟随系统刷新率；WebView 保持硬件加速，不限制帧率。
 
         CookieManager.getInstance().setAcceptCookie(true);

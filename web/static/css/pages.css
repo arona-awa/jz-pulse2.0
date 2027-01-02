@@ -267,6 +267,12 @@
   max-width: 520px; margin: 0 auto;
   color: var(--clv-muted); font-size: 14px; line-height: 1.8;
 }
+.app-update-note {
+  max-width: 34em; margin: 16px auto 8px; padding: 12px 14px; text-align: left;
+  color: var(--clv-text); background: var(--clv-accent-soft); border-radius: 12px;
+  font-size: 13px; line-height: 1.65;
+}
+.app-update-note strong { color: var(--clv-accent-text); }
 .about-app-download {
   display: flex; align-items: center; gap: 10px;
   width: max-content; max-width: 100%;

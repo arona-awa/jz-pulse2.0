@@ -527,3 +527,17 @@ func TestPolishPages(t *testing.T) {
 		}
 	}
 }
+
+func TestAndroidDownloadNotice(t *testing.T) {
+	setupSite(t)
+	srv := middleware.Use(buildMux())
+	for _, path := range []string{"/about", "/"} {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Header.Set("User-Agent", "Mozilla/5.0 (Linux; Android 14) Chrome/126 Mobile")
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "/download/jz-pulse.apk?v="+config.AndroidVersion) || !strings.Contains(w.Body.String(), "卸载") {
+			t.Errorf("Android download link or warning missing on %s", path)
+		}
+	}
+}

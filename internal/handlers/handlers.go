@@ -210,7 +210,8 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 	data["donate"] = models.GetSetting("donate_img")
 	data["androidWeb"] = isAndroidWeb(r) && page != "pg_install"
 	data["androidDownload"] = isAndroidClient(r) && page != "pg_install"
-	data["appDownloadURL"] = "/download/jz-pulse.apk?v=1.0.4"
+	data["androidVersion"] = config.AndroidVersion
+	data["appDownloadURL"] = "/download/jz-pulse.apk?v=" + config.AndroidVersion
 	u := CurrentUser(r)
 	data["myLevel"] = models.LevelForExp(0)
 	data["canFood"] = false

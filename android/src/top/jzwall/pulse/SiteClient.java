@@ -35,7 +35,7 @@ final class SiteClient {
             conn.setRequestMethod("GET");
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("Accept-Encoding", "identity");
-            conn.setRequestProperty("User-Agent", WebSettings.getDefaultUserAgent(context) + " JZPulseApp/1.0.4");
+            conn.setRequestProperty("User-Agent", WebSettings.getDefaultUserAgent(context) + SiteConfig.USER_AGENT_SUFFIX);
             if (accept != null && !accept.isEmpty()) {
                 conn.setRequestProperty("Accept", accept);
             }

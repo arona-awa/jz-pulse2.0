@@ -40,7 +40,7 @@ android/
 
 环境要求：
 
-- JDK 17
+- JDK 17 或更高版本
 - Android SDK Platform 36（`android.jar`）
 - Android Build Tools（`aapt2`、`d8`、`apksigner`）
 - `ANDROID_SDK_ROOT` 指向 SDK；默认 `/opt/android-sdk`
@@ -56,9 +56,15 @@ cd android
 android/jz-pulse.apk
 ```
 
-脚本会生成调试签名用的 `debug.keystore`；该文件和 APK 已在 `.gitignore` 中排除。
+发布脚本使用已有的 PKCS12 签名文件（别名 `jzpulse`）。Linux 环境请设置 `JZ_KEYSTORE` 并通过密钥管理工具注入 `JZ_SIGN_PASS`。缺少签名时构建会停止，避免意外更换证书。
+
+Windows 使用 PowerShell 7.3+，设置 `JAVA_HOME` 与 `ANDROID_SDK_ROOT` 后在仓库根目录运行 `./android/build-release.ps1`。默认读取当前用户目录 `.jz-wall-signing` 下的 `jzpulse.p12` 和 Windows DPAPI 保护的 `jzpulse.dpapi`，输出 `dist/jz-pulse.apk`。DPAPI 密文依赖原 Windows 账户和设备，迁移设备前需安全备份签名文件和可恢复的口令。
+
+1.0.5 发布证书 SHA-256 为 `861e43938bd2ca7fbe9d2318bc89d7340d9e558a40a773fa1467ba6ef70b83f1`。后续更新应核对证书指纹并递增版本码。
 
 ## 安装
+
+1.0.5 已更换签名。1.0.4 及更早版本用户请先保存本地草稿、确认能重新登录，再卸载旧版。
 
 把 `jz-pulse.apk` 传到手机后用文件管理器安装，或在配置好 ADB 的机器上：
 

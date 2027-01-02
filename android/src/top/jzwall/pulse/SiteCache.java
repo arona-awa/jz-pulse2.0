@@ -17,11 +17,12 @@ final class SiteCache extends SQLiteOpenHelper {
         }
     }
 
+    static final int VERSION = 2;
     private static final int MAX_BODY = 3 * 1024 * 1024;
     private static final long MAX_AGE = 30L * 24 * 60 * 60 * 1000;
 
     SiteCache(Context context) {
-        super(context.getApplicationContext(), "jz_site_cache.db", null, 1);
+        super(context.getApplicationContext(), "jz_site_cache.db", null, VERSION);
     }
 
     @Override

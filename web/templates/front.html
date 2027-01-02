@@ -885,10 +885,11 @@
     <p class="about-en">Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province</p>
     <p class="about-desc">本站由江苏省姜堰中学数智网络协会（dina-jz）基于 ClearLove 校园墙开发与维护。</p>
     {{if .androidDownload}}
-    <a class="about-app-download" href="{{.appDownloadURL}}" download aria-label="下载 Android App">
+    <p class="app-update-note" id="app-update-note"><strong>旧版用户请先卸载再安装</strong><br>本次更换了应用签名，1.0.4 及更早版本无法直接覆盖升级。卸载会清除本机缓存和登录状态，请先保存未发出的内容，确认可以重新登录。已发布的帖子和账号不受影响。</p>
+    <a aria-describedby="app-update-note" class="about-app-download" href="{{.appDownloadURL}}" download aria-label="下载 Android App">
       <img src="/static/favicon-192x192.png?v={{.assetVer}}" alt="" width="32" height="32">
       <span>
-        <strong>下载 Android App</strong>
+        <strong>下载 Android App {{.androidVersion}}</strong>
         <small>离线查看 · 新帖与互动通知</small>
       </span>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>

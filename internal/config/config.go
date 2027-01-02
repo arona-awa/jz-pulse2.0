@@ -11,7 +11,9 @@ import (
 )
 
 // Version 当前应用版本号，用于检查更新
-const Version = "2.4.9"
+const Version = "2.4.10"
+
+const AndroidVersion = "1.0.5"
 
 // Cfg 全局配置单例
 var Cfg Config

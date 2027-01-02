@@ -28,14 +28,14 @@ for f in clearlove-jyzx.service clearlove-jyzx.logrotate nginx-jyzx.conf install
 done
 printf 'BIN_NAME=%s\n' "$BIN_NAME" > "$PKG/release.env"
 
-if [ -n "${ANDROID_SDK_ROOT:-}" ] && command -v javac >/dev/null 2>&1; then
+if [ -n "${ANDROID_SDK_ROOT:-}" ] && [ -n "${JZ_KEYSTORE:-}" ] && [ -n "${JZ_SIGN_PASS:-}" ] && command -v javac >/dev/null 2>&1; then
     echo "== 编译 Android APK"
     (
         cd "$ROOT/android"
         OUT="$PKG/jz-pulse.apk" ./build.sh
     )
 else
-    echo "== 未检测到 JDK / ANDROID_SDK_ROOT，跳过 APK（可单独在 android/ 下构建）"
+    echo "== 未配置 Android 工具链或发布签名，跳过 APK（可单独在 android/ 下构建）"
 fi
 
 if command -v sha256sum >/dev/null 2>&1; then
