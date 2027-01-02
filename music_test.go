@@ -1,0 +1,112 @@
+package main
+
+import (
+	"bytes"
+	"clearlove/internal/database"
+	"clearlove/internal/middleware"
+	"clearlove/internal/util"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestMusic(t *testing.T) {
+	dir := setupSite(t)
+	srv := middleware.Use(buildMux())
+	for _, q := range []string{
+		"INSERT INTO admins(username,password,role) VALUES ('admin','x','super')",
+		"INSERT INTO users(username,email,password) VALUES ('user','a@a.org','x'),('other','b@a.org','x')",
+	} {
+		if _, err := database.DB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	do := func(method, path string, id int64, body io.Reader, ct string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, body)
+		if id < 0 {
+			r.AddCookie(&http.Cookie{Name: "clv_admin", Value: util.SignSessionRoleVersion(1, util.SessionRoleAdmin, 0, time.Hour)})
+		}
+		if id > 0 {
+			r.AddCookie(&http.Cookie{Name: "clv_user", Value: util.SignSessionRoleVersion(id, util.SessionRoleUser, 0, time.Hour)})
+		}
+		token := strings.Repeat("a", 32)
+		r.AddCookie(&http.Cookie{Name: "clv_csrf", Value: token})
+		r.Header.Set("X-CSRF-Token", token)
+		r.Header.Set("Content-Type", ct)
+		if strings.HasPrefix(path, "/music/audio/") {
+			r.Header.Set("Range", "bytes=2-4")
+		}
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, r)
+		return w
+	}
+	get := func(path string, id int64) string { return do("GET", path, id, nil, "").Body.String() }
+	if !strings.Contains(get("/music", 0), "mu-player") || !strings.Contains(get("/admin/music", -1), "mu-upload") {
+		t.Fatal("music page")
+	}
+	if do("POST", "/admin/music", 1, nil, "").Code != 302 {
+		t.Fatal("upload permission")
+	}
+	if do("POST", "/music/playlist/1/add", 0, nil, "").Code != 401 {
+		t.Fatal("guest save")
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "music"), 0750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "music", "dummy.opus"), []byte("abcdefgh"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.DB.Exec("INSERT INTO music_tracks(title,artist,seconds,filename) VALUES('test','artist',30,'dummy.opus')"); err != nil {
+		t.Fatal(err)
+	}
+	w := do("GET", "/music/audio/1", 0, nil, "")
+	if w.Code != 206 || w.Body.String() != "cde" || w.Header().Get("Content-Range") != "bytes 2-4/8" {
+		t.Fatalf("range %d %v", w.Code, w.Header())
+	}
+	for _, action := range []string{"add", "add", "remove"} {
+		w := do("POST", "/music/playlist/1/"+action, 1, nil, "")
+		if w.Code != 200 {
+			t.Fatalf("playlist %d %s", w.Code, w.Body.String())
+		}
+		const saved = `data-saved="true"`
+		if strings.Contains(get("/music", 1), saved) != (action == "add") || strings.Contains(get("/music", 2), saved) {
+			t.Fatal("playlist isolation")
+		}
+	}
+	t.Run("Transcode", func(t *testing.T) {
+		if _, err := exec.LookPath("ffmpeg"); err != nil {
+			t.Skip("no ffmpeg")
+		}
+		input, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "2", "-f", "mp3", "pipe:1").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var body bytes.Buffer
+		m := multipart.NewWriter(&body)
+		file, err := m.CreateFormFile("track", "silence.mp3")
+		if err != nil {
+			t.Fatal(err)
+		}
+		file.Write(input)
+		m.Close()
+		w := do("POST", "/admin/music", -1, &body, m.FormDataContentType())
+		if w.Code != 200 {
+			t.Fatalf("upload %d %s", w.Code, w.Body.String())
+		}
+		var name string
+		if err := database.DB.QueryRow("SELECT filename FROM music_tracks WHERE title='silence'").Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, "music", name))
+		if err != nil || !bytes.Contains(b, []byte("OpusHead")) {
+			t.Fatal("expected Opus output")
+		}
+	})
+}

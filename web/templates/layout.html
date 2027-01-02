@@ -58,6 +58,7 @@ setTimeout(function () {
 <link rel="stylesheet" href="/static/liquid-glass.css?v={{.assetVer}}">
 <link rel="stylesheet" href="/theme.css?v={{.assetVer}}">
 <script src="/static/liquid-glass.js?v={{.assetVer}}" defer></script>
+{{if eq .Page "pg_music"}}<link rel="stylesheet" href="/static/css/music.css?v={{.assetVer}}">{{end}}
 </head>
 <body data-page="{{.Page}}" class="{{if and (ne .Page "pg_install") (ne .Page "pg_manual")}}has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
@@ -147,6 +148,9 @@ setTimeout(function () {
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 9 9 0 0 1-3.3-.6L3 21l1.8-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
       <span>{{.T.Do "聊天室" "Chat"}}</span>
     </a>
+    <a class="capsule-item {{if eq .Page "pg_music"}}is-active{{end}}" href="/music" aria-label="音乐"{{if eq .Page "pg_music"}} aria-current="page"{{end}}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg><span>{{.T.Do "音乐" "Music"}}</span>
+    </a>
     <a class="capsule-item {{if eq .Page "pg_about"}}is-active{{end}}" href="/about" aria-label="关于"{{if eq .Page "pg_about"}} aria-current="page"{{end}}>
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
       <span>{{.T.Do "关于" "About"}}</span>
@@ -156,7 +160,7 @@ setTimeout(function () {
 {{end}}
 
 {{$isFood := or (eq .Page "pg_food") (eq .Page "pg_food_detail")}}
-{{if and (or (not $isFood) .canFood) (ne .Page "pg_food_new") (ne .Page "pg_chat") (ne .Page "pg_install") (ne .Page "pg_manual")}}
+{{if and (or (not $isFood) .canFood) (ne .Page "pg_food_new") (ne .Page "pg_chat") (ne .Page "pg_music") (ne .Page "pg_install") (ne .Page "pg_manual")}}
 <a class="fab" href="{{if $isFood}}/food/new{{else}}/compose{{end}}" aria-label="{{if $isFood}}添加店铺{{else}}发帖{{end}}" title="{{if $isFood}}添加店铺{{else}}发帖{{end}}">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
 </a>
@@ -189,6 +193,7 @@ setTimeout(function () {
 {{if or (eq .Page "pg_food") (eq .Page "pg_food_new") (eq .Page "pg_food_detail")}}<script src="/static/js/pages/food.js?v={{.assetVer}}" defer></script>{{end}}
 {{if eq .Page "pg_chat"}}<script src="/static/chat.js?v={{.assetVer}}" defer></script>{{end}}
 <script src="/static/js/pages/misc.js?v={{.assetVer}}" defer></script>
+{{if eq .Page "pg_music"}}<script src="/static/js/pages/music.js?v={{.assetVer}}" defer></script>{{end}}
 <script src="/static/js/main.js?v={{.assetVer}}" defer></script>
 {{.body_end}}
 </body>

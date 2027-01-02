@@ -65,6 +65,13 @@
     });
 
     var going = false;
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+      going = false;
+      if (leaving) leaving.cancel();
+      place(active, false);
+    });
+    var leaving;
     nav.addEventListener('click', function (e) {
       if (going) return;
       var a = e.target && e.target.closest ? e.target.closest('.capsule-item') : null;
@@ -75,6 +82,10 @@
       e.preventDefault();
       going = true;
       var reduceNow = !!(CLV.motion && typeof CLV.motion.ok === 'function' && !CLV.motion.ok());
+      if (!reduceNow && (a.pathname === '/music' || location.pathname === '/music')) {
+        var main = document.getElementById('main-content');
+        if (main && main.animate) leaving = main.animate([{opacity:1}, {opacity:0.2, transform:'translateY(-5px)'}], {duration:180, fill:'forwards'});
+      }
       place(items[idx], !reduceNow);
       try { sessionStorage.setItem('clvCapsuleIdx', String(idx)); } catch (err) { }
       if (reduceNow) {

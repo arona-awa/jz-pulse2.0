@@ -292,7 +292,7 @@ body.has-capsule-nav .fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 @media (max-width: 340px) {
   .capsule-item span { display: none; }
   .capsule-item svg { width: 17px; height: 17px; }
-  .capsule-wrap { width: min(210px, calc(100vw - 20px)); }
+  .capsule-wrap { width: min(270px, calc(100vw - 20px)); }
 }
 
 /* ---------------- 开屏画面 ---------------- */

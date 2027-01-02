@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/static/css/pages.css?v={{.assetVer}}">
 <link rel="stylesheet" href="/static/css/admin.css?v={{.assetVer}}">
 {{.admin_head_end}}
+{{if eq .Page "pg_admin_music"}}<link rel="stylesheet" href="/static/css/music.css?v={{.assetVer}}">{{end}}
 </head>
 <body class="admin-body" data-page="{{.Page}}">
 <a class="skip-link" href="#admin-main">跳到主要内容</a>
@@ -39,6 +40,7 @@
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v7M5 3v4a2 2 0 0 0 4 0V3M7 10v11"/><path d="M17 3c-1.8 1.7-2.6 4.1-2.6 6.5S15.2 14 17 14v7"/></svg>必吃榜管理</a>{{end}}
     {{if .admin.HasPerm "settings"}}<a href="/admin/settings" class="{{if eq .Page "pg_admin_settings"}}active{{end}}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>网站设置</a>{{end}}
+    {{if .admin.HasPerm "settings"}}<a href="/admin/music" class="{{if eq .Page "pg_admin_music"}}active{{end}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>音乐管理</a>{{end}}
     {{if .admin.HasPerm "settings"}}<a href="/admin/ai" class="{{if eq .Page "pg_admin_polish"}}active{{end}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4c1 6 2 7 8 8-6 1-7 2-8 8-1-6-2-7-8-8 6-1 7-2 8-8Z"/><path d="M19 2v6m-3-3h6m-3 12v4m-2-2h4"/></svg>AI 设置</a>{{end}}
     {{if .admin.HasPerm "settings"}}<a href="/admin/background" class="{{if eq .Page "pg_admin_background"}}active{{end}}">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>背景</a>{{end}}
@@ -113,6 +115,7 @@
 <script src="/static/js/ui/actions.js?v={{.assetVer}}" defer></script>
 {{if eq .Page "pg_admin_polish"}}<script src="/static/js/pages/polish-admin.js?v={{.assetVer}}" defer></script>{{end}}
 <script src="/static/js/pages/admin.js?v={{.assetVer}}" defer></script>
+{{if eq .Page "pg_admin_music"}}<script src="/static/js/pages/music.js?v={{.assetVer}}" defer></script>{{end}}
 <script src="/static/js/main.js?v={{.assetVer}}" defer></script>
 {{.admin_body_end}}
 </body>

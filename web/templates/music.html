@@ -1,0 +1,65 @@
+{{define "pg_music"}}
+<div class="mu" data-member="{{if .user}}yes{{else}}no{{end}}">
+  <header class="mu-sky">
+    <svg aria-hidden="true" viewBox="0 0 640 226" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="evening" x2="0" y2="1"><stop stop-color="#8c88e5"/><stop offset=".62" stop-color="#ffafaf"/><stop offset="1" stop-color="#ffdf9f"/></linearGradient>
+        <linearGradient id="hills" x2="1" y2=".4"><stop stop-color="#443676"/><stop offset="1" stop-color="#8472c6"/></linearGradient>
+      </defs>
+      <path fill="url(#evening)" d="M0 0H640V226H0Z"/>
+      <circle cx="474" cy="131" r="84" fill="#fff6cf" opacity=".14"/><circle cx="474" cy="131" r="61" fill="#fff6cf" opacity=".22"/><circle cx="474" cy="131" r="48" fill="#fff6cf"/>
+      <path fill="#df88a8" d="M0 168Q105 52 252 140T526 143L640 95V226H0"/>
+      <path fill="#a477bc" d="M0 136Q100 92 229 159T445 166Q520 130 640 151V226H0"/>
+      <path fill="url(#hills)" d="M0 113Q136 131 248 191T555 158Q613 122 640 135V226H0"/>
+      <path fill="#453775" d="M0 164Q140 132 293 198T640 176V226H0"/>
+      <g fill="white"><path d="M380 30l2 9 9 2-9 2-2 9-2-9-9-2 9-2zm184 24 1 6 6 1-6 1-1 6-1-6-6-1 6-1z"/><circle cx="324" cy="88" r="2"/><circle cx="430" cy="65" r="1.5"/><circle cx="540" cy="24" r="1.5"/></g>
+      <path d="M395 107q7 0 11 6 1-7 9-10m-42 17q5 0 8 4 1-5 6-7" fill="none" stroke="#654882" stroke-width="2"/>
+    </svg>
+    <div><small>JZ &nbsp; / &nbsp; MUSIC</small><h1>校园音乐</h1><p>选一首歌，陪你慢慢听。</p></div>
+  </header>
+  <section class="mu-panel mu-player">
+    <div class="mu-flex"><div class="mu-disc" aria-hidden="true"></div><div class="mu-info"><small id="mu-state" role="status">等待播放</small><h2 id="mu-title">还没选歌</h2><span id="mu-artist">从歌曲库选择一首歌</span></div></div>
+    <audio id="mu-audio" preload="auto"></audio>
+    <input type="range" id="mu-seek" min="0" max="1" step=".1" value="0" aria-label="播放进度" disabled>
+    <div class="mu-times"><span id="mu-now">0:00</span><span id="mu-length">0:00</span></div>
+    <div class="mu-controls">
+      <button id="mu-prev" aria-label="上一首" disabled><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zm14 0L8 12l11 8z"/></svg></button>
+      <button id="mu-toggle" aria-label="播放" disabled><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg></button>
+      <button id="mu-next" aria-label="下一首" disabled><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM5 4v16l11-8z"/></svg></button>
+    </div>
+  </section>
+  <section class="mu-panel mu-lib">
+    <div class="mu-heading"><h2>歌曲库 <small>{{len .tracks}}</small></h2><input type="search" id="mu-search" placeholder="搜索歌曲或歌手" aria-label="搜索歌曲或歌手" {{if not .tracks}}disabled{{end}}></div>
+    <div id="mu-list">{{range .tracks}}
+      <div class="mu-track" data-id="{{.ID}}" data-seconds="{{.Seconds}}" data-saved="{{.Saved}}">
+        <button class="mu-song"><span class="mu-note" aria-hidden="true">♪</span><span class="mu-info"><b>{{.Title}}</b><small>{{if .Artist}}{{.Artist}}{{else}}未知歌手{{end}}</small></span><small class="mu-duration"></small></button>
+        <button class="mu-save" aria-label="加入歌单">＋</button>
+      </div>
+    {{else}}<div class="mu-empty"><b>歌曲库还没有歌曲</b>管理员上传后，就能在这里点歌了。</div>{{end}}</div>
+    <p class="mu-empty" id="mu-missing" hidden>没有匹配的歌曲，试试其他关键词。</p>
+  </section>
+  <section class="mu-panel mu-mine">
+    <h2>我的歌单 <small id="mu-count">0</small></h2>
+    <div id="mu-saved"></div>
+    <div class="mu-empty" id="mu-prompt">{{if .user}}点击歌曲旁的 ＋ 加入歌单{{else}}<a href="/login?next=/music">登录后保存歌单</a>{{end}}</div>
+  </section>
+</div>
+{{end}}
+
+{{define "pg_admin_music"}}
+<h1 class="page-title">音乐管理</h1>
+<form class="settings-form" id="mu-upload" method="post" enctype="multipart/form-data" action="/admin/music">
+  {{template "csrf_field" .csrf}}
+  <section class="card">
+    <h3>上传歌曲</h3><p class="muted">请上传有权分享的 MP3，单曲不超过 40 MB、20 分钟。服务器将自动压缩为 Opus，完成后在歌曲库公开。</p>
+    <label>MP3 文件<input name="track" type="file" accept=".mp3,audio/mpeg" required></label>
+    <label>歌名<input name="title" maxlength="120" placeholder="留空使用文件名"></label>
+    <label>歌手<input name="artist" maxlength="80" placeholder="选填"></label>
+    <button class="btn btn-primary" type="submit">上传并转码</button>
+    <span role="status"></span>
+  </section>
+</form>
+<section class="card"><h3>歌曲库 · {{len .tracks}}</h3>
+{{range .tracks}}<p>{{.Title}} · {{.Artist}} · {{.Seconds}} 秒</p>{{else}}<p class="muted">暂无歌曲</p>{{end}}
+<a href="/music">前往音乐页</a></section>
+{{end}}

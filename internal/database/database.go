@@ -167,6 +167,12 @@ CREATE TABLE IF NOT EXISTS food_reviews (
 	id {PK}, place_id {I} DEFAULT 0, user_id {I} DEFAULT 0,
 	nickname VARCHAR(64) DEFAULT '', content {LT}, status {I} DEFAULT 1, created_at VARCHAR(40)
 );
+CREATE TABLE IF NOT EXISTS music_tracks (
+ id {PK}, title VARCHAR(120) NOT NULL, artist VARCHAR(80) NOT NULL, seconds {I} NOT NULL, filename VARCHAR(64) NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS music_saved (
+ user_id BIGINT NOT NULL, track_id BIGINT NOT NULL, PRIMARY KEY(user_id,track_id)
+);
 CREATE TABLE IF NOT EXISTS chat_messages (
 	id {PK}, user_id {I} DEFAULT 0, content {LT},
 	image VARCHAR(255) DEFAULT '', status {I} DEFAULT 1, created_at VARCHAR(40)

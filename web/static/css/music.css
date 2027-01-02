@@ -1,0 +1,65 @@
+.mu {
+  display:grid; grid-template-columns:minmax(0,1.66fr) minmax(315px,1fr);
+  grid-template-areas:"sky player" "lib mine"; gap:18px; align-items:start;
+  --ink:color-mix(in srgb,var(--clv-text) 45%,#9274ea);
+}
+.mu-panel,.mu-sky {min-width:0; border-radius:24px; overflow:hidden; box-shadow:0 8px 32px #3827640a}
+.mu-panel {padding:22px; background:var(--clv-card); border:1px solid var(--clv-border)}
+.mu-sky {grid-area:sky;position:relative;align-self:stretch;display:flex;align-items:center;min-height:210px;background:#7564b4;color:white}
+.mu-sky svg,.mu-sky:after {position:absolute;inset:0;width:100%;height:100%}
+.mu-sky:after {content:"";background:linear-gradient(100deg,#3c296b80,transparent 72%)}
+.mu-sky div {position:relative;z-index:1;padding:6%;text-shadow:0 2px 12px #3f24695c}
+.mu-sky small {letter-spacing:.25em;font-weight:700;font-size:11px}
+.mu-sky h1 {font-size:clamp(30px,4vw,46px);color:white;line-height:1.3;margin:8px 0;letter-spacing:.04em}
+.mu-sky p {margin:0;color:white;font-size:14px}
+.mu h2 {font-size:18px;line-height:1.5;margin:0}
+.mu-panel small,.mu-times,.mu-empty,.mu-info>span {color:var(--clv-muted);font-size:13px;font-weight:400}
+.mu h2 small {margin-left:5px}
+.mu-player {grid-area:player;background:linear-gradient(125deg,#acabff27,#fbc1da1c),var(--clv-card)}
+.mu-lib {grid-area:lib}
+.mu-mine {grid-area:mine}
+.mu-flex,.mu-controls,.mu-times,.mu-heading,.mu-track,.mu-song {display:flex;align-items:center;gap:12px}
+.mu-flex {gap:18px}
+.mu-disc {width:78px;aspect-ratio:1;border-radius:50%;flex:none;box-shadow:0 5px 13px #26214040;background:radial-gradient(circle,#fff 3%,#eb98b7 4%,#c59afa 29%,#26233b 30%,transparent 32%),repeating-radial-gradient(circle,#0002 0 1px,transparent 1px 3px),conic-gradient(#19172b,#645b78,#19172b 40%,#393050,#776984,#19172b)}
+.mu-info {display:grid;min-width:0;flex:1;text-align:left;gap:2px}
+.mu-info>* {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mu-state,.mu-track.is-playing b,.mu-save[aria-pressed=true] {color:var(--ink)}
+#mu-seek {appearance:auto;display:block;accent-color:var(--ink);width:100%;height:16px;padding:0;margin:14px 0 0;cursor:pointer;background:none;box-shadow:none;border:0}
+.mu-times,.mu-heading {justify-content:space-between}
+.mu-times {font-variant-numeric:tabular-nums;font-size:12px}
+.mu button {background:transparent;border:0;cursor:pointer;padding:0;color:inherit;font:inherit}
+.mu button:disabled {opacity:.5;cursor:default}
+.mu-controls {justify-content:center;gap:22px}
+.mu-controls button,.mu-note,.mu .mu-save {display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none}
+.mu-controls svg {width:22px;height:22px;fill:currentColor}
+#mu-toggle {width:46px;height:46px;background:var(--ink);color:var(--clv-card)}
+.mu-heading,.mu-mine h2 {margin-bottom:12px}
+#mu-search {width:54%;max-width:220px;height:36px;border-radius:18px;padding:0 14px;font-size:13px}
+.mu-track {border-top:1px solid var(--clv-border);padding:10px 0;gap:4px}
+.mu-song {min-width:0;flex:1}
+.mu-song b {font-size:14px}
+.mu-note {background:#b6a4fe33;color:var(--ink);font-size:21px;border-radius:12px}
+.mu-track:nth-child(3n+2) .mu-note {background:#ffacc638}
+.mu-track:nth-child(3n) .mu-note {background:#7bccbd38}
+.mu .mu-save {font-size:20px}
+.mu button:hover:not(:disabled) {color:var(--ink)}
+.mu-mine .mu-duration {display:none}
+.mu-empty {text-align:center;padding:36px 0 24px;line-height:2}
+.mu-empty b {display:block;color:var(--clv-text);font-size:15px}
+.mu [hidden] {display:none}
+#mu-upload label {display:grid;gap:6px;margin:14px 0}
+@media(max-width:760px){
+  .mu {grid-template-columns:100%;grid-template-areas:"sky" "player" "mine" "lib";gap:12px}
+  .mu-sky {min-height:138px}
+  .mu-panel {padding:16px}
+  .mu-mine .mu-empty {padding:0}
+  .mu-disc {width:66px}
+  #mu-saved {max-height:218px;overflow:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  .mu>* {animation:mu-enter .32s ease-out backwards}
+  .mu-lib,.mu-mine {animation-delay:.07s}
+  .mu.is-playing .mu-disc {animation:mu-spin 9s linear infinite}
+  @keyframes mu-enter {from {opacity:0;transform:translateY(9px)}}
+  @keyframes mu-spin {to {transform:rotate(1turn)}}
+}
