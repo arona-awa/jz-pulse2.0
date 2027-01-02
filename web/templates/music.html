@@ -17,17 +17,7 @@
     </svg>
     <div><small>JZ &nbsp; / &nbsp; MUSIC</small><h1>校园音乐</h1><p>选一首歌，陪你慢慢听。</p></div>
   </header>
-  <section class="mu-panel mu-player">
-    <div class="mu-flex"><div class="mu-disc" aria-hidden="true"></div><div class="mu-info"><small id="mu-state" role="status">等待播放</small><h2 id="mu-title">还没选歌</h2><span id="mu-artist">从歌曲库选择一首歌</span></div></div>
-    <audio id="mu-audio" preload="auto"></audio>
-    <input type="range" id="mu-seek" min="0" max="1" step=".1" value="0" aria-label="播放进度" disabled>
-    <div class="mu-times"><span id="mu-now">0:00</span><span id="mu-length">0:00</span></div>
-    <div class="mu-controls">
-      <button id="mu-prev" aria-label="上一首" disabled><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zm14 0L8 12l11 8z"/></svg></button>
-      <button id="mu-toggle" aria-label="播放" disabled><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg></button>
-      <button id="mu-next" aria-label="下一首" disabled><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM5 4v16l11-8z"/></svg></button>
-    </div>
-  </section>
+  {{template "music_player" .}}
   <section class="mu-panel mu-lib">
     <div class="mu-heading"><h2>歌曲库 <small>{{len .tracks}}</small></h2><input type="search" id="mu-search" placeholder="搜索歌曲或歌手" aria-label="搜索歌曲或歌手" {{if not .tracks}}disabled{{end}}></div>
     <div id="mu-list">{{range .tracks}}
@@ -62,4 +52,33 @@
 <section class="card"><h3>歌曲库 · {{len .tracks}}</h3>
 {{range .tracks}}<p>{{.Title}} · {{.Artist}} · {{.Seconds}} 秒</p>{{else}}<p class="muted">暂无歌曲</p>{{end}}
 <a href="/music">前往音乐页</a></section>
+{{end}}
+
+  {{define "music_player"}}
+  <section class="mu-panel mu-player">
+    <div class="mu-flex"><div class="mu-disc" aria-hidden="true"></div><div class="mu-info"><small id="mu-state" role="status">等待播放</small><h2 id="mu-title">还没选歌</h2><span id="mu-artist">从歌曲库选择一首歌</span></div></div>
+    <audio id="mu-audio" preload="auto"></audio>
+    <input type="range" id="mu-seek" min="0" max="1" step=".1" value="0" aria-label="播放进度" disabled>
+    <div class="mu-times"><span id="mu-now">0:00</span><span id="mu-length">0:00</span></div>
+    <div class="mu-controls">
+      <button id="mu-prev" aria-label="上一首" disabled><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zm14 0L8 12l11 8z"/></svg></button>
+      <button id="mu-toggle" aria-label="播放" disabled><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg></button>
+      <button id="mu-next" aria-label="下一首" disabled><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM5 4v16l11-8z"/></svg></button>
+    </div>
+  </section>
+{{end}}
+
+{{define "mini_music"}}
+<div class="mu-dock">
+  <button id="mu-open" aria-label="音乐播放器" aria-controls="mu-popover" aria-expanded="false" title="音乐播放器">
+    <span class="mu-disc" aria-hidden="true"></span>
+  </button>
+  <div id="mu-popover" class="mu mu-mini" role="region" aria-label="音乐快捷控制" hidden>
+    {{template "music_player" .}}
+    <div class="mu-links">
+      <a href="/music">打开音乐页</a>
+      {{if .user}}<a href="/u/{{.user.ID}}">个人主页</a>{{else}}<a href="/login">登录</a>{{end}}
+    </div>
+  </div>
+</div>
 {{end}}

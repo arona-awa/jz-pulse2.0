@@ -348,6 +348,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /sw.js", handlers.ServiceWorker)
 	mux.HandleFunc("GET /unsubscribe", handlers.UnsubscribePage)
 	mux.HandleFunc("GET /music", handlers.MusicPage)
+	mux.HandleFunc("GET /music/queue", handlers.MusicPage)
 	mux.HandleFunc("GET /music/audio/{id}", handlers.MusicAudio)
 	mux.HandleFunc("POST /music/playlist/{id}/{action}", handlers.MusicSave)
 	mux.HandleFunc("GET /admin/music", handlers.MusicPage)

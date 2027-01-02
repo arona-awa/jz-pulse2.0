@@ -29,13 +29,28 @@
   }
 
   const root = document.querySelector('.mu');
-  const songs = Array.from(byId('list').querySelectorAll('.mu-track'));
+  const opener = byId('open');
+  const songs = opener ? [] : Array.from(byId('list').querySelectorAll('.mu-track'));
+  const storageKey = 'jz-music-session';
+  function previous() {
+    try { return JSON.parse(sessionStorage.getItem(storageKey)); } catch (_) { return null; }
+  }
+  function remember() {
+    if (!current) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({
+        id:current.dataset.id, personal:fromMine, position:+seek.value,
+        playing:!audio.paused || toggle.disabled
+      }));
+    } catch (_) {}
+  }
   const audio = byId('audio'), seek = byId('seek'), state = byId('state');
   const toggle = byId('toggle'), mine = byId('saved');
   const clock = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
   let current, fromMine = false, request, objectURL, dragging = false;
 
   function paint() {
+    if (opener) return;
     mine.replaceChildren();
     songs.forEach(row => {
       row.classList.toggle('is-playing', row === current);
@@ -72,7 +87,7 @@
     if (objectURL) URL.revokeObjectURL(objectURL);
     objectURL = null;
   }
-  async function select(row, personal) {
+  async function select(row, personal, position = 0, autoplay = true) {
     stopLoading();
     const controller = request = new AbortController();
     current = row;
@@ -81,16 +96,22 @@
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
-    byId('title').textContent = row.querySelector('b').textContent;
-    byId('artist').textContent = row.querySelector('.mu-info small').textContent;
-    seek.value = 0;
+    byId('title').textContent = opener ? row.Title : row.querySelector('b').textContent;
+    byId('artist').textContent = opener ? row.Artist || '未知歌手' : row.querySelector('.mu-info small').textContent;
     seek.max = row.dataset.seconds;
+    seek.value = position;
     seek.disabled = false;
     toggle.disabled = true;
-    byId('now').textContent = '0:00';
+    byId('now').textContent = clock(seek.value);
     byId('length').textContent = clock(seek.max);
-    state.textContent = '整首加载中…';
     paint();
+    showControls();
+    if (!autoplay) {
+      toggle.disabled = false;
+      state.textContent = '等待播放';
+      return;
+    }
+    state.textContent = '整首加载中…';
 
     // Prefer one complete local Blob. Failed downloads can start and seek via HTTP Range.
     const url = '/music/audio/' + row.dataset.id;
@@ -143,9 +164,84 @@
   audio.onwaiting = () => { state.textContent = '缓冲中…'; };
   audio.onerror = () => { state.textContent = '播放失败，请重试或更换浏览器'; showControls(); };
   audio.onended = () => step(1);
-  toggle.onclick = () => !current ? select(songs[0], false) : audio.paused ? play() : audio.pause();
+  toggle.onclick = () => {
+    if (!current) return select(songs[0], false);
+    if (!audio.hasAttribute('src') || audio.error) return select(current, fromMine, +seek.value);
+    if (audio.paused) play();
+    else audio.pause();
+  };
   byId('prev').onclick = () => step(-1);
   byId('next').onclick = () => step(1);
+  function restore() {
+    if (!songs.length) {
+      if (opener) {
+        byId('title').textContent = '歌曲库暂无歌曲';
+        byId('artist').textContent = '管理员上传后即可播放';
+      }
+      return;
+    }
+    root.querySelectorAll('.mu-controls button').forEach(button => { button.disabled = false; });
+    const saved = previous();
+    const matching = saved && songs.find(row => row.dataset.id === saved.id);
+    if (matching) {
+      select(matching, saved.personal && matching.dataset.saved === 'true', saved.position, saved.playing);
+    } else if (opener) {
+      const favorite = songs.find(row => row.dataset.saved === 'true');
+      select(favorite || songs[0], !!favorite, 0, false);
+    }
+  }
+
+  window.addEventListener('pagehide', () => {
+    remember();
+    audio.pause();
+    stopLoading();
+    request = objectURL = null;
+    audio.removeAttribute('src');
+    audio.load();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && songs.length) restore();
+  });
+
+  if (opener) {
+    let loading = false;
+    async function loadQueue() {
+      if (loading || songs.length) return;
+      loading = true;
+      state.textContent = '正在获取歌曲…';
+      try {
+        const result = await CLV.api('/music/queue');
+        if (!result.ok || !Array.isArray(result.tracks)) throw Error();
+        for (const track of result.tracks) {
+          songs.push({...track, dataset:{id:String(track.ID), seconds:track.Seconds, saved:String(track.Saved)}});
+        }
+        state.textContent = '等待播放';
+        restore();
+      } catch (_) {
+        state.textContent = '加载失败，请重新展开';
+      } finally {
+        loading = false;
+      }
+    }
+    const dock = opener.parentElement;
+    function expand(open) {
+      root.hidden = !open;
+      opener.setAttribute('aria-expanded', String(open));
+      if (open) loadQueue();
+    }
+    opener.onclick = () => expand(root.hidden);
+    document.addEventListener('pointerdown', event => {
+      if (!root.hidden && !dock.contains(event.target)) expand(false);
+    });
+    document.addEventListener('focusin', event => {
+      if (!root.hidden && !dock.contains(event.target)) expand(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !root.hidden) { expand(false); opener.focus(); }
+    });
+    if (previous()?.playing) loadQueue();
+    return;
+  }
   byId('search').oninput = event => {
     const keyword = event.target.value.toLowerCase().trim();
     songs.forEach(row => { row.hidden = !row.querySelector('.mu-info').textContent.toLowerCase().includes(keyword); });
@@ -175,6 +271,6 @@
     }
   });
   songs.forEach(row => { row.querySelector('.mu-duration').textContent = clock(row.dataset.seconds); });
-  if (songs.length) root.querySelectorAll('.mu-controls button').forEach(button => { button.disabled = false; });
+  restore();
   paint();
 })();

@@ -70,10 +70,29 @@ func TestMusic(t *testing.T) {
 	if w.Code != 206 || w.Body.String() != "cde" || w.Header().Get("Content-Range") != "bytes 2-4/8" {
 		t.Fatalf("range %d %v", w.Code, w.Header())
 	}
+	for _, path := range []string{"/", "/food"} {
+		for _, uid := range []int64{0, 1} {
+			html := get(path, uid)
+			link := `href="/login">登录</a>`
+			if uid > 0 {
+				link = `href="/u/1">个人主页</a>`
+			}
+			if strings.Count(html, `id="mu-open"`) != 1 || strings.Count(html, `id="mu-seek"`) != 1 || !strings.Contains(html, link) {
+				t.Fatalf("mini player %s user %d", path, uid)
+			}
+		}
+	}
+	if strings.Contains(get("/about", 0), `id="mu-open"`) {
+		t.Fatal("unexpected mini player")
+	}
 	for _, action := range []string{"add", "add", "remove"} {
 		w := do("POST", "/music/playlist/1/"+action, 1, nil, "")
 		if w.Code != 200 {
 			t.Fatalf("playlist %d %s", w.Code, w.Body.String())
+		}
+		queue := get("/music/queue", 1)
+		if !strings.Contains(queue, `"Title":"test"`) || strings.Contains(queue, "dummy.opus") || strings.Contains(queue, `"Saved":true`) != (action == "add") || strings.Contains(get("/music/queue", 2), `"Saved":true`) {
+			t.Fatal("queue metadata or isolation")
 		}
 		const saved = `data-saved="true"`
 		if strings.Contains(get("/music", 1), saved) != (action == "add") || strings.Contains(get("/music", 2), saved) {

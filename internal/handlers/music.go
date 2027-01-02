@@ -45,7 +45,7 @@ func MusicPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	var tracks []musicTrack
+	tracks := make([]musicTrack, 0)
 	for rows.Next() {
 		var t musicTrack
 		if rows.Scan(&t.ID, &t.Title, &t.Artist, &t.Seconds, &t.Saved) != nil {
@@ -56,6 +56,10 @@ func MusicPage(w http.ResponseWriter, r *http.Request) {
 	}
 	if rows.Err() != nil {
 		fail(w, 500, "读取歌曲失败")
+		return
+	}
+	if r.URL.Path == "/music/queue" {
+		okJSON(w, map[string]any{"tracks": tracks})
 		return
 	}
 	Render(w, r, layout, page, map[string]any{"tracks": tracks})
