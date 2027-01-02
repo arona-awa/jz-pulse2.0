@@ -18,6 +18,8 @@
     let current;
     function route(hash) {
       if (hash === '#account-bind') hash = '#settings/binding';
+      const chapter = hash.startsWith('#manual-') && document.getElementById(hash.slice(1));
+      if (chapter) hash = '#settings/manual';
       current = hash;
       const detail = names.has(hash);
       const open = hash === '#settings' || detail;
@@ -38,8 +40,15 @@
       });
       page.querySelectorAll('[data-pane]').forEach(el => { el.hidden = active !== '#settings/' + el.dataset.pane; });
       const status = document.getElementById('prefs-status');
-      status.hidden = ['#settings/binding','#settings/about','#settings/account','#settings/security','#settings/school'].includes(active);
-      if (!compact.matches) return;
+      status.hidden = ['#settings/manual','#settings/binding','#settings/about','#settings/account','#settings/security','#settings/school'].includes(active);
+      if (chapter) {
+        chapter.scrollIntoView({block:'start'});
+        return;
+      }
+      if (!compact.matches) {
+        if (detail && shell.getBoundingClientRect().top < 70) shell.scrollIntoView({block:'start'});
+        return;
+      }
       window.scrollTo(0, 0);
       title.focus({preventScroll:true});
     }
@@ -64,7 +73,8 @@
     ['input','change','click'].forEach(event => page.addEventListener(event, summaries));
     // Desktop tabs share the profile header and do not move the viewport.
     const tabs = document.querySelectorAll('.space-bar a[href^="#"]');
-    [...tabs, ...links].forEach(link => link.addEventListener('click', event => {
+    const shortcuts = document.querySelectorAll('.hub-links a[href="#settings/manual"]');
+    [...tabs, ...links, ...shortcuts].forEach(link => link.addEventListener('click', event => {
       if (compact.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       history.replaceState({...history.state, spaceTab:link.hash}, '', location.pathname + location.search);

@@ -70,7 +70,7 @@ func TestMusic(t *testing.T) {
 	if w.Code != 206 || w.Body.String() != "cde" || w.Header().Get("Content-Range") != "bytes 2-4/8" {
 		t.Fatalf("range %d %v", w.Code, w.Header())
 	}
-	for _, path := range []string{"/", "/food", "/about", "/music", "/manual", "/user", "/privacy", "/register"} {
+	for _, path := range []string{"/", "/food", "/about", "/music", "/user", "/privacy", "/register"} {
 		for _, uid := range []int64{0, 1} {
 			html := get(path, uid)
 			link := `href="/user" aria-label="用户"`
@@ -81,7 +81,7 @@ func TestMusic(t *testing.T) {
 	}
 	for _, uid := range []int64{0, 1} {
 		html := get("/user?next=/messages", uid)
-		for _, part := range []string{`class="hub-grid"`, `class="hub-main"`, `class="hub-side"`, `href="/manual"`, `id="level"`, `id="coin"`, "每天最多计入 25 经验", "硬币与投币", "私信"} {
+		for _, part := range []string{`class="hub-grid"`, `class="hub-main"`, `class="hub-side"`, `href="#settings/manual"`, `id="level"`, `id="coin"`, "每天最多计入 25 经验", "硬币与投币", "私信"} {
 			if !strings.Contains(html, part) {
 				t.Fatalf("missing user tool %s uid %d", part, uid)
 			}

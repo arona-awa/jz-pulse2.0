@@ -1,7 +1,7 @@
 {{define "layout.html"}}<!DOCTYPE html>
 <html lang="{{if eq .prefs.Lang "zh"}}zh-CN{{else}}{{.prefs.Lang}}{{end}}" data-radius="{{.prefs.Appearance.Radius}}" data-shadow="{{.prefs.Appearance.Shadow}}" data-font="{{.prefs.Appearance.Font}}" data-density="{{.prefs.Appearance.Density}}" data-leading="{{.prefs.Appearance.Leading}}" data-motion="{{.prefs.Appearance.Motion}}" data-clv-theme="{{.prefs.Theme}}" data-clv-cols="{{.prefs.Columns}}" data-clv-cz-mode="{{if eq .prefs.Theme "dark"}}dark{{else}}light{{end}}" style="--clv-font-scale: {{.prefs.FontScale}}%">
 {{$mini := ne .Page "pg_install"}}
-{{$hub := or (eq .Page "pg_login") (eq .Page "pg_register") (and (eq .Page "pg_profile") .self) (eq .Page "pg_messages") (eq .Page "pg_message_thread") (eq .Page "pg_tasks") (eq .Page "pg_favorites") (eq .Page "pg_manual")}}
+{{$hub := or (eq .Page "pg_login") (eq .Page "pg_register") (and (eq .Page "pg_profile") .self) (eq .Page "pg_messages") (eq .Page "pg_message_thread") (eq .Page "pg_tasks") (eq .Page "pg_favorites")}}
 {{$home := eq .Page "pg_index" "pg_detail" "pg_search" "pg_edit" "pg_poll"}}
 {{$food := eq .Page "pg_food" "pg_food_detail" "pg_food_new"}}
 {{$account := or $hub (eq .Page "pg_profile" "pg_forgot_password" "pg_reset_password" "pg_oauth_complete" "pg_schools" "pg_music")}}
@@ -83,7 +83,7 @@ setTimeout(function () {
 </head>
 <body data-page="{{.Page}}" class="{{if $pulse}}pulse {{end}}{{if $section}}pulse-section {{end}}{{if $mini}}site-shell has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
-{{if and (ne .Page "pg_install") (ne .Page "pg_terms") (ne .Page "pg_privacy") (ne .Page "pg_child_privacy") (ne .Page "pg_manual")}}
+{{if and (ne .Page "pg_install") (ne .Page "pg_terms") (ne .Page "pg_privacy") (ne .Page "pg_child_privacy")}}
 <div id="site-splash" role="img" aria-label="{{.site}} 开屏">
   <img src="/static/splash.webp?v={{.assetVer}}" alt="" width="1200" height="1200" decoding="async" fetchpriority="high">
 </div>
@@ -91,7 +91,7 @@ setTimeout(function () {
 {{if .bg}}<div class="site-bg" style="background-image:url('{{.bg}}')"></div>{{end}}
 {{.header_html}}
 
-{{if and .notice (ne .Page "pg_manual")}}
+{{if .notice}}
 <div class="notice-bar" id="notice-bar" data-nid="{{.notice.id}}">
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-7-7 18-2.5-7.5L3 11z"/></svg>
   <div class="notice-body"><strong>{{.notice.title}}</strong><span>{{.notice.content}}</span></div>
@@ -129,7 +129,7 @@ setTimeout(function () {
 </header>
 {{end}}
 
-{{if and .androidWeb (ne .Page "pg_install") (ne .Page "pg_manual")}}
+{{if and .androidWeb (ne .Page "pg_install")}}
 <div class="app-recommend" id="app-recommend" data-app-recommend hidden>
   <img class="app-recommend-icon" src="/static/favicon-192x192.png?v={{.assetVer}}" alt="姜中Pulse App">
   <div class="app-recommend-copy">
@@ -177,7 +177,7 @@ setTimeout(function () {
 <footer class="site-footer">
   <p>© dina-jz</p>
   <p><a href="https://icp.gov.moe/20276791.html" target="_blank" rel="noopener noreferrer" lang="zh-CN">萌ICP备20276791号</a></p>
-  {{if ne .Page "pg_manual"}}{{.footer_html}}{{end}}
+  {{.footer_html}}
 </footer>
 
 {{if .user}}{{template "tip_modal" .}}{{end}}

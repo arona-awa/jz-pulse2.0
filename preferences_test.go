@@ -41,7 +41,7 @@ func TestReadingPreferences(t *testing.T) {
 		return w.Body.String()
 	}
 	for l, labels := range map[string][]string{"en": {"Display language", "Card corners"}, "ja": {"表示言語", "カードの角"}, "es": {"Idioma de la interfaz", "Esquinas de tarjeta"}} {
-		for _, path := range []string{"/", "/user", "/food", "/music", "/about", "/manual", "/terms"} {
+		for _, path := range []string{"/", "/user", "/food", "/music", "/about", "/terms"} {
 			s := request(path, l, false, "")
 			if !strings.Contains(s, "<html lang=\""+l+"\"") || !strings.Contains(s, "/i18n/"+l+"?") || !strings.Contains(s, "</html>") {
 				t.Errorf("%s %s: incomplete page", path, l)
@@ -101,7 +101,7 @@ func TestSpaceLayout(t *testing.T) {
 		return w.Body.String()
 	}
 	for path, parent := range map[string]string{
-		"/": "", "/food": "", "/user": "", "/chat": "", "/music": "/user", "/manual": "/user", "/post/1": "/", "/post/1/edit": "/post/1", "/compose": "/", "/messages": "/user", "/favorites": "/user", "/about": "/", "/search": "/",
+		"/": "", "/food": "", "/user": "", "/chat": "", "/music": "/user", "/post/1": "/", "/post/1/edit": "/post/1", "/compose": "/", "/messages": "/user", "/favorites": "/user", "/about": "/", "/search": "/",
 	} {
 		body := get(path, true)
 		for _, key := range []string{"navigation.css", `class="pulse-nav"`, `class="pulse-plus"`, `class="pulse-mail"`, `id="mu-open"`} {
@@ -124,6 +124,16 @@ func TestSpaceLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	private := get("/user", true)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/manual", nil))
+	if w.Code != 302 || w.Header().Get("Location") != "/user#settings/manual" {
+		t.Error("old manual link")
+	}
+	for _, html := range []string{private, get("/user", false)} {
+		if !strings.Contains(html, `id="manual-coin"`) || !strings.Contains(html, `href="#manual-coin"`) || strings.Count(html, `id="coin"`) != 1 {
+			t.Error("manual anchors")
+		}
+	}
 	for _, html := range []string{private, get("/about", false)} {
 		if !strings.Contains(html, "<strong>&lt;B&gt;</strong>") || strings.Count(html, `class="team-avatar"`) != 1 || !strings.Contains(html, `href="https://example.org"`) {
 			t.Error("missing escaped developer list")
@@ -132,8 +142,12 @@ func TestSpaceLayout(t *testing.T) {
 	if strings.Contains(private, "avatar-quick") || strings.Contains(private, "href=\"#account-bind\"") || !strings.Contains(private, "id=\"avatar-pick\"") {
 		t.Error("profile shortcuts")
 	}
-	for _, key := range []string{"binding", "about", "account", "security", "school", "language", "theme", "columns", "font", "appearance", "editor", "notifications", "background"} {
-		if strings.Count(private, "data-pane=\""+key+"\"") != 1 || strings.Count(private, "href=\"#settings/"+key+"\"") != 1 {
+	for _, key := range []string{"manual", "binding", "about", "account", "security", "school", "language", "theme", "columns", "font", "appearance", "editor", "notifications", "background"} {
+		links := 1
+		if key == "manual" {
+			links = 2
+		}
+		if strings.Count(private, "data-pane=\""+key+"\"") != 1 || strings.Count(private, "href=\"#settings/"+key+"\"") != links {
 			t.Errorf("settings panel %s", key)
 		}
 	}

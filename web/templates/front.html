@@ -407,6 +407,7 @@
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 </div><div class="hub-side">{{template "language_picker" .}}{{template "hub_tools" .}}</div></div>
+<div class="guest-manual" id="settings/manual"><a class="help-back" href="#main-content">返回</a>{{template "user_manual" .}}</div>
 {{end}}
 
 {{/* ============ 注册 ============ */}}
@@ -601,7 +602,7 @@
     <div><a href="#settings/account">账号资料</a><a href="#settings/security">安全隐私</a><a href="#settings/school">学校 / 校园认证</a><a href="#settings/binding">账号与绑定</a></div>
     <div><a href="#settings/language">界面语言</a></div>
     <div><a href="#settings/theme">主题</a><a href="#settings/background">个人背景图</a><a href="#settings/columns">每行帖子数</a><a href="#settings/font">字体大小</a><a href="#settings/appearance">阅读与外观</a><a href="#settings/editor">Markdown 编辑器</a></div>
-    <div><a href="#settings/notifications">通知偏好</a><a href="/manual">使用手册</a><a href="#settings/about">关于</a></div>
+    <div><a href="#settings/notifications">通知偏好</a><a href="#settings/manual">使用手册</a><a href="#settings/about">关于</a></div>
   </nav>
   <div id="prefs-page" class="settings-page">
     <div id="account-bind" data-pane="binding">
@@ -657,6 +658,7 @@
 </section>
 {{end}}
     </div>
+    <div data-pane="manual" hidden>{{template "user_manual" .}}</div>
     <div class="pulse-section" data-pane="about">{{template "pg_about" .}}</div>
 
     <div class="prefs-group prefs-account" data-pane="account">

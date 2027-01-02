@@ -110,8 +110,8 @@
   const from = new URL(previous.url);
   if (from.origin !== location.origin || from.pathname === location.pathname) return;
   const page = document.body.dataset.page;
-  const list = /^(?:\/|\/(?:user|search|favorites|tasks|messages|food|about|schools|manual|music|chat)|\/topic\/[^/]+|\/u\/\d+|\/post\/\d+)$/;
-  const contextual = ['pg_detail','pg_profile','pg_compose','pg_music','pg_search','pg_terms','pg_privacy','pg_child_privacy','pg_manual','pg_schools','pg_poll','pg_about'];
+  const list = /^(?:\/|\/(?:user|search|favorites|tasks|messages|food|about|schools|music|chat)|\/topic\/[^/]+|\/u\/\d+|\/post\/\d+)$/;
+  const contextual = ['pg_detail','pg_profile','pg_compose','pg_music','pg_search','pg_terms','pg_privacy','pg_child_privacy','pg_schools','pg_poll','pg_about'];
   if (!list.test(from.pathname) || (link.pathname !== from.pathname && !contextual.includes(page))) return;
   link.href = from.href;
   link.addEventListener('click', function (event) {

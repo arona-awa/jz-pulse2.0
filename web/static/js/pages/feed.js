@@ -125,7 +125,6 @@
     link.href = '/post/' + p.id;
     if (p.topic) {
       var chip = core.el('span', 'chip', '# ' + p.topic);
-      chip.style.marginBottom = '6px';
       link.appendChild(chip);
     }
     const plain = !(p.images && p.images.length || p.videos && p.videos.length);

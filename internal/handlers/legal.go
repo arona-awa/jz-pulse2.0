@@ -18,7 +18,7 @@ func ChildPrivacyPage(w http.ResponseWriter, r *http.Request) {
 	Render(w, r, "layout.html", "pg_child_privacy", nil)
 }
 
-// ManualPage 使用手册
+// ManualPage 兼容旧书签，手册在空间内显示。
 func ManualPage(w http.ResponseWriter, r *http.Request) {
-	Render(w, r, "layout.html", "pg_manual", nil)
+	http.Redirect(w, r, "/user#settings/manual", http.StatusFound)
 }
