@@ -89,3 +89,9 @@
   .mu-mini:not([hidden]) {animation:mu-drop .2s ease-out}
   @keyframes mu-drop {from {opacity:0;transform:translateY(-8px) scale(.96)}}
 }
+
+#mu-home {grid-area:player;min-width:0}
+#mu-home.is-docked {min-height:200px}
+#mu-home.is-docked::before {content:"正在使用右上角播放器";display:block;text-align:center;padding:75px 0;color:var(--clv-muted)}
+.mu-mini .mu-links {justify-content:center}
+.hub-dot {min-width:16px;padding:0 4px;position:absolute;right:2px;top:0;color:white;border-radius:12px;background:#d4325d;font:600 11px/16px system-ui}

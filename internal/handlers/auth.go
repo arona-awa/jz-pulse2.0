@@ -107,9 +107,17 @@ func codeTryCount(key string) int {
 // LoginPage 登录页
 func LoginPage(w http.ResponseWriter, r *http.Request) {
 	noStore(w)
+	if r.URL.Path == "/login" && CurrentUser(r) != nil {
+		http.Redirect(w, r, "/user", http.StatusFound)
+		return
+	}
+	next := safeNextPath(r.URL.Query().Get("next"))
+	if r.URL.Query().Get("next") == "" {
+		next = "/user"
+	}
 	Render(w, r, "layout.html", "pg_login", map[string]any{
 		"err":          r.URL.Query().Get("err"),
-		"next":         safeNextPath(r.URL.Query().Get("next")),
+		"next":         next,
 		"oauthMethods": enabledOAuthMethods(),
 	})
 }

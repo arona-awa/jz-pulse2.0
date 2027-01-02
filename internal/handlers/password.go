@@ -212,14 +212,14 @@ func ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clearSessionCookie(w, r, "clv_user")
-	http.Redirect(w, r, "/login?reset=1", http.StatusSeeOther)
+	http.Redirect(w, r, "/user?reset=1", http.StatusSeeOther)
 }
 
 // ProfilePasswordSave 登录用户修改自己的密码。
 func ProfilePasswordSave(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login", http.StatusFound)
+		http.Redirect(w, r, "/user", http.StatusFound)
 		return
 	}
 	if !util.RateAllow("pwchange:"+int64ToStr(u.ID), 10, time.Hour) {
@@ -255,7 +255,7 @@ func ProfilePasswordSave(w http.ResponseWriter, r *http.Request) {
 	ver, err := models.BumpUserSessionVersion(u.ID)
 	if err != nil {
 		clearSessionCookie(w, r, "clv_user")
-		http.Redirect(w, r, "/login?err="+url.QueryEscape("密码已修改，请重新登录"), http.StatusSeeOther)
+		http.Redirect(w, r, "/user?err="+url.QueryEscape("密码已修改，请重新登录"), http.StatusSeeOther)
 		return
 	}
 	setSessionCookie(w, r, "clv_user", u.ID, util.SessionRoleUser, ver, 30*24*time.Hour)

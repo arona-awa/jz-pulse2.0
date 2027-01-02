@@ -17,7 +17,7 @@
     </svg>
     <div><small>JZ &nbsp; / &nbsp; MUSIC</small><h1>校园音乐</h1><p>选一首歌，陪你慢慢听。</p></div>
   </header>
-  {{template "music_player" .}}
+  <div id="mu-home">{{template "music_player" .}}</div>
   <section class="mu-panel mu-lib">
     <div class="mu-heading"><h2>歌曲库 <small>{{len .tracks}}</small></h2><input type="search" id="mu-search" placeholder="搜索歌曲或歌手" aria-label="搜索歌曲或歌手" {{if not .tracks}}disabled{{end}}></div>
     <div id="mu-list">{{range .tracks}}
@@ -31,7 +31,7 @@
   <section class="mu-panel mu-mine">
     <h2>我的歌单 <small id="mu-count">0</small></h2>
     <div id="mu-saved"></div>
-    <div class="mu-empty" id="mu-prompt">{{if .user}}点击歌曲旁的 ＋ 加入歌单{{else}}<a href="/login?next=/music">登录后保存歌单</a>{{end}}</div>
+    <div class="mu-empty" id="mu-prompt">{{if .user}}点击歌曲旁的 ＋ 加入歌单{{else}}<a href="/user?next=/music">登录后保存歌单</a>{{end}}</div>
   </section>
 </div>
 {{end}}
@@ -57,7 +57,6 @@
   {{define "music_player"}}
   <section class="mu-panel mu-player">
     <div class="mu-flex"><div class="mu-disc" aria-hidden="true"></div><div class="mu-info"><small id="mu-state" role="status">等待播放</small><h2 id="mu-title">还没选歌</h2><span id="mu-artist">从歌曲库选择一首歌</span></div></div>
-    <audio id="mu-audio" preload="auto"></audio>
     <input type="range" id="mu-seek" min="0" max="1" step=".1" value="0" aria-label="播放进度" disabled>
     <div class="mu-times"><span id="mu-now">0:00</span><span id="mu-length">0:00</span></div>
     <div class="mu-controls">
@@ -70,14 +69,14 @@
 
 {{define "mini_music"}}
 <div class="mu-dock">
+  <audio id="mu-audio" preload="auto"></audio>
   <button id="mu-open" aria-label="音乐播放器" aria-controls="mu-popover" aria-expanded="false" title="音乐播放器">
     <span class="mu-disc" aria-hidden="true"></span>
   </button>
   <div id="mu-popover" class="mu mu-mini" role="region" aria-label="音乐快捷控制" hidden>
-    {{template "music_player" .}}
+    {{if ne .Page "pg_music"}}{{template "music_player" .}}{{end}}
     <div class="mu-links">
-      <a href="/music">打开音乐页</a>
-      {{if .user}}<a href="/u/{{.user.ID}}">个人主页</a>{{else}}<a href="/login">登录</a>{{end}}
+      {{if eq .Page "pg_music"}}<button id="mu-return" type="button">收起播放器</button>{{else}}<a href="/music">打开音乐页</a>{{end}}
     </div>
   </div>
 </div>

@@ -309,6 +309,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("GET /compose", handlers.ComposePage)
 	mux.HandleFunc("POST /compose", handlers.ComposeSubmit)
 	mux.HandleFunc("POST /compose/polish", handlers.ComposePolish)
+	mux.HandleFunc("GET /user", handlers.UserPage)
 	mux.HandleFunc("GET /login", handlers.LoginPage)
 	mux.HandleFunc("POST /login", handlers.LoginSubmit)
 	mux.HandleFunc("GET /register", handlers.RegisterPage)

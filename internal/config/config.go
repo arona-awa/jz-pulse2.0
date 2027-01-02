@@ -11,7 +11,7 @@ import (
 )
 
 // Version 当前应用版本号，用于检查更新
-const Version = "2.5.1"
+const Version = "2.6.0"
 
 const AndroidVersion = "1.0.5"
 

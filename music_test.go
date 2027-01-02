@@ -70,20 +70,33 @@ func TestMusic(t *testing.T) {
 	if w.Code != 206 || w.Body.String() != "cde" || w.Header().Get("Content-Range") != "bytes 2-4/8" {
 		t.Fatalf("range %d %v", w.Code, w.Header())
 	}
-	for _, path := range []string{"/", "/food"} {
+	for _, path := range []string{"/", "/food", "/about", "/music", "/manual", "/user", "/privacy", "/register"} {
 		for _, uid := range []int64{0, 1} {
 			html := get(path, uid)
-			link := `href="/login">登录</a>`
-			if uid > 0 {
-				link = `href="/u/1">个人主页</a>`
-			}
+			link := `href="/user" aria-label="用户"`
 			if strings.Count(html, `id="mu-open"`) != 1 || strings.Count(html, `id="mu-seek"`) != 1 || !strings.Contains(html, link) {
 				t.Fatalf("mini player %s user %d", path, uid)
 			}
 		}
 	}
-	if strings.Contains(get("/about", 0), `id="mu-open"`) {
-		t.Fatal("unexpected mini player")
+	for _, uid := range []int64{0, 1} {
+		html := get("/user?next=/messages", uid)
+		for _, part := range []string{`href="/manual"`, `id="level"`, `id="coin"`, "每天最多计入 25 经验", "硬币与投币", "私信"} {
+			if !strings.Contains(html, part) {
+				t.Fatalf("missing user tool %s uid %d", part, uid)
+			}
+		}
+		for _, part := range []string{`id="prefs-page"`, `id="account-bind"`, `id="avatar-input"`, `action="/profile/password"`, `id="card-edit"`, `href="/messages"`} {
+			if (strings.Count(html, part) == 1) != (uid > 0) {
+				t.Fatalf("incorrect account controls %s uid %d", part, uid)
+			}
+		}
+		if strings.Contains(html, `name="next" value="/messages"`) != (uid == 0) {
+			t.Fatal("login return path")
+		}
+	}
+	if strings.Contains(get("/u/2", 1), `id="prefs-page"`) {
+		t.Fatal("other profile settings")
 	}
 	for _, action := range []string{"add", "add", "remove"} {
 		w := do("POST", "/music/playlist/1/"+action, 1, nil, "")

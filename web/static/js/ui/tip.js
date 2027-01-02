@@ -91,7 +91,7 @@
     }
     function openTip(postID, userID) {
       if (!window.CLV || !window.CLV.userID) {
-        window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = '/user?next=' + encodeURIComponent(window.location.pathname + window.location.search);
         return;
       }
       if (!postID || !userID || Number(userID) === Number(window.CLV.userID)) return;

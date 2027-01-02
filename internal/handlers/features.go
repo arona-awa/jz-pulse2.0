@@ -105,7 +105,7 @@ func APIToggleFavorite(w http.ResponseWriter, r *http.Request) {
 func MyFavoritesPage(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/favorites", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/favorites", http.StatusFound)
 		return
 	}
 	rows, err := database.DB.Query(
@@ -269,7 +269,7 @@ func unreadMessageCount(uid int64) int64 {
 func MessagesPage(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/messages", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/messages", http.StatusFound)
 		return
 	}
 	rows, err := database.DB.Query(
@@ -335,7 +335,7 @@ func MessagesPage(w http.ResponseWriter, r *http.Request) {
 func MessageThreadPage(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/messages", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/messages", http.StatusFound)
 		return
 	}
 	peerID := pathInt64(r, "id")
@@ -382,7 +382,7 @@ func MessageThreadPage(w http.ResponseWriter, r *http.Request) {
 func MessageSend(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/messages", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/messages", http.StatusFound)
 		return
 	}
 	peerID := pathInt64(r, "id")
@@ -416,7 +416,7 @@ func MessageSend(w http.ResponseWriter, r *http.Request) {
 func ProfileSchoolSave(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login", http.StatusFound)
+		http.Redirect(w, r, "/user", http.StatusFound)
 		return
 	}
 	school := util.StripHTML(r.FormValue("school"))
@@ -533,7 +533,7 @@ type TaskItem struct {
 func TasksPage(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/tasks", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/tasks", http.StatusFound)
 		return
 	}
 	today := models.Today()

@@ -280,10 +280,12 @@
 
 {{/* ============ 登录 ============ */}}
 {{define "pg_login"}}
-<h1 class="sr-only">登录</h1>
+<div class="hub-guest"><div>
+<h1 class="sr-only">用户登录</h1>
 <form class="auth card auth-entry" method="post" action="/login">
+  {{if eq .next "/messages"}}<p class="muted">登录后即可查看私信。</p>{{else if eq .next "/favorites"}}<p class="muted">登录后即可查看收藏。</p>{{else if eq .next "/tasks"}}<p class="muted">登录后即可查看任务。</p>{{end}}
   <nav class="auth-switch" aria-label="账号">
-    <a href="/login?next={{urlquery .next}}" aria-current="page">{{.T.Do "登录" "Log in"}}</a>
+    <a href="/user?next={{urlquery .next}}" aria-current="page">{{.T.Do "登录" "Log in"}}</a>
     <a href="/register?next={{urlquery .next}}">{{.T.Do "注册" "Sign up"}}</a>
   </nav>
   {{template "csrf_field" .csrf}}
@@ -302,6 +304,7 @@
   {{end}}
   <p class="auth-legal">登录或注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
+</div><div>{{template "hub_tools" .}}</div></div>
 {{end}}
 
 {{/* ============ 注册 ============ */}}
@@ -309,7 +312,7 @@
 <h1 class="sr-only">注册</h1>
 <form class="auth card auth-entry" method="post" action="/register">
   <nav class="auth-switch" aria-label="账号">
-    <a href="/login?next={{urlquery .next}}">{{.T.Do "登录" "Log in"}}</a>
+    <a href="/user?next={{urlquery .next}}">{{.T.Do "登录" "Log in"}}</a>
     <a href="/register?next={{urlquery .next}}" aria-current="page">{{.T.Do "注册" "Sign up"}}</a>
   </nav>
   {{template "csrf_field" .csrf}}
@@ -351,13 +354,13 @@
   {{template "csrf_field" .csrf}}
   {{with .err}}<p class="form-err">{{.}}</p>{{end}}
   <p class="muted oauth-welcome">你正在使用 {{.providerName}} 登录{{if .nickname}}（第三方昵称：{{.nickname}}）{{end}}。</p>
-  <p class="muted oauth-hint">已有账号？请先<a href="/login">用密码登录</a>，再到个人主页绑定，避免重复注册。</p>
+  <p class="muted oauth-hint">已有账号？请先<a href="/user">用密码登录</a>，再到个人主页绑定，避免重复注册。</p>
   <p class="muted">首次通过第三方登录需要设置本站用户名和密码，无需填写邮箱；注册后可在个人主页绑定邮箱。</p>
   <label>用户名<input type="text" name="username" required minlength="3" maxlength="20" autocomplete="username" value="{{if .username}}{{.username}}{{end}}" placeholder="3-20 位中文、字母、数字或下划线"></label>
   <label>密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
   <label>确认密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
   <button class="btn btn-primary btn-block" type="submit">完成注册并登录</button>
-  <p class="auth-alt"><a href="/login">返回登录</a></p>
+  <p class="auth-alt"><a href="/user">返回登录</a></p>
   <p class="auth-legal">完成注册即表示已阅读并同意<a href="/terms" target="_blank" rel="noopener">《用户协议》</a><a href="/privacy" target="_blank" rel="noopener">《隐私政策》</a>和<a href="/child-privacy" target="_blank" rel="noopener">《儿童隐私政策》</a>；未满 14 周岁的儿童应在监护人同意并陪同下使用本站。</p>
 </form>
 {{end}}
@@ -377,7 +380,7 @@
   {{if not .smtpConfigured}}<p class="form-err">站点未配置 SMTP，无法发送重置邮件，请联系管理员。</p>{{end}}
   {{if not .siteConfigured}}<p class="form-err">站点尚未配置 HTTPS 访问地址（site_url），请联系管理员。</p>{{end}}
   {{end}}
-  <p class="auth-alt"><a href="/login">返回登录</a></p>
+  <p class="auth-alt"><a href="/user">返回登录</a></p>
 </form>
 {{end}}
 
@@ -392,7 +395,7 @@
   <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
   <label>确认新密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
   <button class="btn btn-primary btn-block" type="submit">重置密码</button>
-  <p class="auth-alt"><a href="/login">返回登录</a></p>
+  <p class="auth-alt"><a href="/user">返回登录</a></p>
 </form>
 {{end}}
 
@@ -430,7 +433,7 @@
     </div>
     {{if .self}}
     <div class="profile-actions">
-      <a class="btn btn-ghost icon-btn" href="/settings" title="设置" aria-label="设置">
+      <a class="btn btn-ghost icon-btn" href="#settings" title="设置" aria-label="设置">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.5h.09A1.7 1.7 0 0 0 10.08 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.87z"/></svg>
       </a>
       <a class="btn btn-ghost icon-btn" href="/logout" title="退出登录" aria-label="退出登录">
@@ -449,8 +452,11 @@
 </div>
 
 {{if .self}}
+{{template "hub_tools" .}}
+<details class="hub-fold" id="account-bind" {{if or .bindError .accountNotice .err}}open{{end}}>
+  <summary>账号与绑定 <small>邮箱与第三方登录</small></summary>
 {{with .account}}
-<section class="card account-card" id="account-bind" aria-labelledby="account-bind-title">
+<section class="card account-card" aria-labelledby="account-bind-title">
   <h3 id="account-bind-title">账号与绑定</h3>
   {{with $.bindError}}<p class="form-err" role="alert">{{.}}</p>{{end}}
   <div class="account-row">
@@ -500,6 +506,7 @@
   <p class="muted account-tip">绑定后可直接使用 第三方账号登录，也可继续使用用户名密码登录；每个平台只能绑定一个账号。</p>
 </section>
 {{end}}
+</details>
 {{end}}
 
 {{if .self}}
@@ -522,15 +529,9 @@
 {{end}}
 
 {{if .self}}
-<div class="modal" id="prefs-modal" hidden>
-  <div class="modal-mask" data-prefs-close></div>
-  <div class="modal-box prefs-box" role="dialog" aria-modal="true" aria-labelledby="prefs-title">
-    <div class="prefs-head">
-      <h3 id="prefs-title">设置</h3>
-      <button class="prefs-close" type="button" id="prefs-close" aria-label="关闭">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
+<details class="hub-fold" id="settings">
+  <summary>个人设置 <small>资料、安全、外观与通知</small></summary>
+  <div id="prefs-page" class="settings-page">
     <p class="muted">外观修改后立即生效，并自动保存到你的账号。</p>
     <div class="prefs-group prefs-account">
       <span class="prefs-label">账号资料</span>
@@ -565,7 +566,7 @@
     {{template "prefs_controls" .}}
     <p class="prefs-status muted" id="prefs-status" role="status" aria-live="polite">设置会自动保存</p>
   </div>
-</div>
+</details>
 {{end}}
 
 {{if .self}}
@@ -683,7 +684,7 @@
 <div class="card empty-state">
   <h3>还没有店铺</h3>
   <p class="muted">成为第一个推荐的人吧。</p>
-  {{if .user}}{{if .canFood}}<a class="btn btn-primary" href="/food/new">添加店铺</a>{{else}}<p class="muted">Lv2 起可投稿必吃榜，当前 Lv{{.myLevel.Num}}，继续获取经验解锁。</p>{{end}}{{else}}<a class="btn btn-primary" href="/login?next=/food/new">登录后添加</a>{{end}}
+  {{if .user}}{{if .canFood}}<a class="btn btn-primary" href="/food/new">添加店铺</a>{{else}}<p class="muted">Lv2 起可投稿必吃榜，当前 Lv{{.myLevel.Num}}，继续获取经验解锁。</p>{{end}}{{else}}<a class="btn btn-primary" href="/user?next=/food/new">登录后添加</a>{{end}}
 </div>
 {{end}}
 {{end}}
@@ -758,7 +759,7 @@
     </div>
     <p class="muted food-rate-status" id="food-rate-status" role="status" aria-live="polite">{{if .place.MyScore}}你的评分：{{.place.MyScore}} 星{{else}}点击星星评分{{end}}</p>
     {{else}}
-    <p><a class="btn btn-primary" href="/login?next=/food/{{.place.ID}}">登录后评分</a></p>
+    <p><a class="btn btn-primary" href="/user?next=/food/{{.place.ID}}">登录后评分</a></p>
     {{end}}
   </div>
 </div>
@@ -773,7 +774,7 @@
     <button class="btn btn-primary" type="submit">发表评价</button>
   </form>
   {{else}}
-  <p class="muted"><a href="/login?next=/food/{{.place.ID}}">登录</a> 后可以评价。</p>
+  <p class="muted"><a href="/user?next=/food/{{.place.ID}}">登录</a> 后可以评价。</p>
   {{end}}
   {{range .reviews}}
   <div class="food-review">
@@ -1032,56 +1033,5 @@
   <h2>邮件提醒设置</h2>
   {{if .ok}}<p>已关闭新帖邮件与评论邮件提醒。你仍可登录后在个人设置中重新开启。</p>{{else}}<p>退订链接无效或已过期。请登录后到个人设置 → 通知偏好中关闭邮件提醒。</p>{{end}}
   <p class="auth-alt"><a href="/">返回首页</a></p>
-</div>
-{{end}}
-
-{{/* ============ 独立设置页 ============ */}}
-{{define "pg_settings"}}
-<h1 class="sr-only">设置</h1>
-<div class="settings-page card" id="prefs-page">
-  <div class="settings-head">
-    <h2 class="settings-title">设置</h2>
-    <a class="btn btn-ghost" href="/u/{{.owner.ID}}">返回个人主页</a>
-  </div>
-  <p class="muted">外观修改后立即生效，并自动保存到你的账号。</p>
-
-  <div class="prefs-group">
-    <span class="prefs-label">账号资料</span>
-    <div class="prefs-actions">
-      <a class="btn btn-ghost" href="/u/{{.owner.ID}}#card">编辑名片</a>
-      <a class="btn btn-ghost" href="/u/{{.owner.ID}}#avatar">更换头像</a>
-    </div>
-    <p class="muted">点击后会在个人主页打开对应的编辑窗口。</p>
-  </div>
-
-  <div class="prefs-group">
-    <span class="prefs-label">账号与绑定</span>
-    {{with .account}}<p class="muted">邮箱：{{if .Email}}{{.Email}}{{if .EmailVerified}}（已验证）{{else}}（未验证）{{end}}{{else}}未绑定邮箱{{end}}</p>{{end}}
-    <p class="muted">邮箱用于找回密码与接收通知，也是绑定 第三方账号的前提。</p>
-    <a class="btn btn-ghost" href="/u/{{.owner.ID}}#account-bind">前往个人主页管理邮箱与 第三方账号绑定</a>
-  </div>
-
-  <form class="prefs-group" method="post" action="/profile/password">
-    {{template "csrf_field" .csrf}}
-    <input type="hidden" name="username" value="{{.owner.Username}}" autocomplete="username">
-    <span class="prefs-label">修改密码</span>
-    <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
-    <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
-    <label>确认新密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
-    <button class="btn btn-ghost" type="submit">保存新密码</button>
-    <p class="muted">修改后其它设备上的登录会立即失效。</p>
-  </form>
-
-  <form class="prefs-group" method="post" action="/profile/school">
-    {{template "csrf_field" .csrf}}
-    <span class="prefs-label">学校 / 校园认证</span>
-    <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核" aria-label="学校名称">
-    <button class="btn btn-ghost" type="submit">保存学校</button>
-    <p class="muted">认证用户会出现在校际榜并显示校园认证徽章。</p>
-  </form>
-
-  {{template "prefs_controls" .}}
-
-  <p class="prefs-status muted" id="prefs-status" role="status" aria-live="polite">设置会自动保存</p>
 </div>
 {{end}}

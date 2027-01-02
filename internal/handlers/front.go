@@ -540,7 +540,7 @@ func singleCard(id int64) *Card {
 // ComposePage 发帖页
 func ComposePage(w http.ResponseWriter, r *http.Request) {
 	if models.GetSetting("require_login_post") == "1" && CurrentUser(r) == nil {
-		http.Redirect(w, r, "/login?next=/compose", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/compose", http.StatusFound)
 		return
 	}
 	Render(w, r, "layout.html", "pg_compose", map[string]any{
@@ -1089,21 +1089,20 @@ func AvatarUpload(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/u/"+strconv.FormatInt(u.ID, 10), http.StatusSeeOther)
 }
 
-// Profile 个人主页：展示该用户发布的帖子
-// SettingsPage 独立设置页。
+// SettingsPage 兼容旧版设置链接。
 func SettingsPage(w http.ResponseWriter, r *http.Request) {
-	u := CurrentUser(r)
-	if u == nil {
-		http.Redirect(w, r, "/login?next=/settings", http.StatusFound)
+	http.Redirect(w, r, "/user?next=/user%23settings#settings", http.StatusFound)
+}
+
+// UserPage resolves the owner from the session, never a query parameter.
+func UserPage(w http.ResponseWriter, r *http.Request) {
+	noStore(w)
+	if u := CurrentUser(r); u != nil {
+		r.SetPathValue("id", strconv.FormatInt(u.ID, 10))
+		Profile(w, r)
 		return
 	}
-	owner := *u
-	owner.Password = ""
-	Render(w, r, "layout.html", "pg_settings", map[string]any{
-		"owner":   &owner,
-		"self":    true,
-		"account": oauthAccountInfo(u),
-	})
+	LoginPage(w, r)
 }
 
 func Profile(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,27 @@
+{{define "hub_tools"}}
+<nav class="hub-links" aria-label="用户服务">
+  <a href="{{if .user}}/messages{{else}}/user?next=/messages{{end}}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5"/></svg>
+    私信{{if .unreadMessages}}<b>{{.unreadMessages}}</b>{{end}}
+  </a>
+  <a href="{{if .user}}/favorites{{else}}/user?next=/favorites{{end}}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>收藏
+  </a>
+  <a href="{{if .user}}/tasks{{else}}/user?next=/tasks{{end}}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M9 3h6v3H9zM8 13l3 3 5-6"/></svg>任务
+  </a>
+  <a href="/manual">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>使用手册
+  </a>
+</nav>
+<details class="hub-fold" id="level">
+  <summary>等级与经验 <small>{{if .self}}Lv{{.ownerLevel.Num}} · {{.ownerLevel.Exp}} 经验{{else}}升级条件与每日奖励{{end}}</small></summary>
+  <div class="hub-rules">{{template "level_rules" .}}</div>
+</details>
+<details class="hub-fold" id="coin">
+  <summary>硬币与投币 <small>{{if .self}}余额 {{coins .owner.CoinTenths}} 枚{{else}}获取方式与投币限制{{end}}</small></summary>
+  <div class="hub-rules">{{template "coin_rules" .}}
+    <p>例如，给一位作者投 2 枚硬币，你的余额减少 2 枚，在当日额度充足时获得 10 经验。作者获得 0.2 枚硬币和 2 经验。</p>
+  </div>
+</details>
+{{end}}

@@ -438,8 +438,8 @@ func TestAssetVersionAndIndexPrefetch(t *testing.T) {
 	}
 
 	home := get("/")
-	if strings.Count(home, `id="mu-open"`) != 1 || !strings.Contains(home, `href="/login">登录</a>`) || strings.Contains(home, "avatar-login-link") || strings.Contains(home, "guest-btn") {
-		t.Fatal("访客首页应通过唱片面板进入登录")
+	if strings.Count(home, `id="mu-open"`) != 1 || !strings.Contains(home, `href="/user" aria-label="用户"`) || strings.Contains(home, `aria-label="音乐"`) || strings.Contains(home, "avatar-login-link") || strings.Contains(home, "guest-btn") {
+		t.Fatal("访客首页应通过用户页进入登录")
 	}
 	if !strings.Contains(home, "?v="+av) {
 		t.Fatalf("首页静态资源未使用 assetVer: %q 中找不到 ?v=%s", "home", av)

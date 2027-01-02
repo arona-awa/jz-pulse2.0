@@ -150,7 +150,7 @@ func loadChatMessage(id int64) *ChatMessage {
 // ChatPage 聊天室页面（必须登录）
 func ChatPage(w http.ResponseWriter, r *http.Request) {
 	if CurrentUser(r) == nil {
-		http.Redirect(w, r, "/login?next=/chat", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/chat", http.StatusFound)
 		return
 	}
 	msgs, hasMore := listChatMessages(0, 0, chatPageSize)
@@ -284,7 +284,7 @@ func ChatSend(w http.ResponseWriter, r *http.Request) {
 // chatFail 统一的失败输出：AJAX 返回 JSON，普通表单回跳聊天室并带上错误提示
 func chatFail(w http.ResponseWriter, r *http.Request, code int, msg string) {
 	if code == http.StatusUnauthorized && !isAJAX(r) && !strings.Contains(r.Header.Get("Accept"), "application/json") {
-		http.Redirect(w, r, "/login?next=/chat", http.StatusSeeOther)
+		http.Redirect(w, r, "/user?next=/chat", http.StatusSeeOther)
 		return
 	}
 	if isAJAX(r) || strings.Contains(r.Header.Get("Accept"), "application/json") {

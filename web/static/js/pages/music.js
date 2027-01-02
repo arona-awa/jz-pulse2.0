@@ -28,8 +28,12 @@
     return;
   }
 
-  const root = document.querySelector('.mu');
-  const opener = byId('open');
+  const popover = byId('popover');
+  const home = byId('home');
+  const root = home ? home.closest('.mu') : popover;
+  const button = byId('open');
+  const opener = home ? null : button;
+  const player = root.querySelector('.mu-player');
   const songs = opener ? [] : Array.from(byId('list').querySelectorAll('.mu-track'));
   const storageKey = 'jz-music-session';
   function previous() {
@@ -73,6 +77,7 @@
 
   function showControls() {
     const playing = !audio.paused;
+    player.classList.toggle('is-playing', playing);
     root.classList.toggle('is-playing', playing);
     toggle.setAttribute('aria-label', playing ? '暂停' : '播放');
     toggle.querySelector('path').setAttribute('d', playing ? 'M5 4h5v16H5zm9 0h5v16h-5z' : 'M6 3v18l15-9z');
@@ -203,9 +208,31 @@
     if (event.persisted && songs.length) restore();
   });
 
+  function expand(open) {
+    if (home) {
+      const dest = open ? popover : home;
+      dest.prepend(player);
+      home.classList.toggle('is-docked',open);
+    }
+    popover.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open && opener) loadQueue();
+  }
+  const dock = button.parentElement;
+  button.onclick = () => expand(popover.hidden);
+  if (home) byId('return').onclick = () => { expand(false); button.focus(); };
+  for (const type of ['pointerdown','focusin']) {
+    document.addEventListener(type, event => {
+      if (!popover.hidden && !dock.contains(event.target)) expand(false);
+    });
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !popover.hidden) { expand(false); button.focus(); }
+  });
+  let loadQueue;
   if (opener) {
     let loading = false;
-    async function loadQueue() {
+    loadQueue = async function () {
       if (loading || songs.length) return;
       loading = true;
       state.textContent = '正在获取歌曲…';
@@ -222,23 +249,7 @@
       } finally {
         loading = false;
       }
-    }
-    const dock = opener.parentElement;
-    function expand(open) {
-      root.hidden = !open;
-      opener.setAttribute('aria-expanded', String(open));
-      if (open) loadQueue();
-    }
-    opener.onclick = () => expand(root.hidden);
-    document.addEventListener('pointerdown', event => {
-      if (!root.hidden && !dock.contains(event.target)) expand(false);
-    });
-    document.addEventListener('focusin', event => {
-      if (!root.hidden && !dock.contains(event.target)) expand(false);
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !root.hidden) { expand(false); opener.focus(); }
-    });
+    };
     if (previous()?.playing) loadQueue();
     return;
   }
@@ -256,7 +267,7 @@
       return;
     }
     if (!event.target.closest('.mu-save') || row.dataset.busy) return;
-    if (root.dataset.member !== 'yes') { location.href = '/login?next=/music'; return; }
+    if (root.dataset.member !== 'yes') { location.href = '/user?next=/music'; return; }
     row.dataset.busy = '1';
     const add = row.dataset.saved !== 'true';
     try {

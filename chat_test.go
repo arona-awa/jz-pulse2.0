@@ -95,8 +95,8 @@ func TestChatRoomHTTP(t *testing.T) {
 
 	// 1) 未登录访问聊天室 -> 跳转登录
 	w := do(request(http.MethodGet, "/chat", nil, 0, false))
-	if w.Code != http.StatusFound || !strings.Contains(w.Header().Get("Location"), "/login?next=/chat") {
-		t.Fatalf("未登录应跳转登录页，实际 %d %q", w.Code, w.Header().Get("Location"))
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/user?next=/chat" {
+		t.Fatalf("未登录应跳转用户页并保留聊天室地址，实际 %d %q", w.Code, w.Header().Get("Location"))
 	}
 
 	// 2) 未登录调用消息接口 -> 401

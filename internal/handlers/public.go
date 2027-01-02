@@ -66,7 +66,7 @@ func PollPage(w http.ResponseWriter, r *http.Request) {
 func PollVote(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/poll", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/poll", http.StatusFound)
 		return
 	}
 	p := loadActivePoll()

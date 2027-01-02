@@ -145,7 +145,7 @@ func FoodList(w http.ResponseWriter, r *http.Request) {
 func FoodNewPage(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/food/new", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/food/new", http.StatusFound)
 		return
 	}
 	if models.LevelForExp(u.Exp).Num < 2 {
@@ -162,7 +162,7 @@ func FoodNewPage(w http.ResponseWriter, r *http.Request) {
 func FoodCreate(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login?next=/food/new", http.StatusFound)
+		http.Redirect(w, r, "/user?next=/food/new", http.StatusFound)
 		return
 	}
 	if models.LevelForExp(u.Exp).Num < 2 {
@@ -270,7 +270,7 @@ func FoodReviewSubmit(w http.ResponseWriter, r *http.Request) {
 	id := pathInt64(r, "id")
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, fmt.Sprintf("/login?next=/food/%d", id), http.StatusFound)
+		http.Redirect(w, r, fmt.Sprintf("/user?next=/food/%d", id), http.StatusFound)
 		return
 	}
 	p := loadFoodPlace(id, u.ID)

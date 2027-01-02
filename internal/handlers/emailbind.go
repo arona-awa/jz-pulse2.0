@@ -93,7 +93,7 @@ func ProfileEmailCode(w http.ResponseWriter, r *http.Request) {
 func ProfileEmailSave(w http.ResponseWriter, r *http.Request) {
 	u := CurrentUser(r)
 	if u == nil {
-		http.Redirect(w, r, "/login", http.StatusFound)
+		http.Redirect(w, r, "/user", http.StatusFound)
 		return
 	}
 	uidStr := strconv.FormatInt(u.ID, 10)

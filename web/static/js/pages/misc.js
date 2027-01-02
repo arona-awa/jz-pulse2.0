@@ -294,3 +294,20 @@
   CLV.registerInit('initInstall', initInstall);
   CLV.registerInit('initPWA', initPWA);
 })();
+
+(function () {
+  function openSection() {
+    const section = document.getElementById(location.hash.slice(1));
+    if (section && section.matches('details.hub-fold')) {
+      section.open = true;
+      section.scrollIntoView({block:'start'});
+    }
+  }
+  window.addEventListener('hashchange', openSection);
+  document.querySelectorAll('a[href="#settings"]').forEach(link => {
+    link.addEventListener('click', () => {
+      if (location.hash === '#settings') openSection();
+    });
+  });
+  openSection();
+})();

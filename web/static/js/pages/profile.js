@@ -292,18 +292,6 @@
           cur.parentNode.replaceChild(big, cur);
         }
       }
-      var link = document.querySelector('.topbar .avatar-link') || document.querySelector('.avatar-link');
-      if (link) {
-        var old = link.querySelector('.avatar');
-        var alt = old ? (old.getAttribute('alt') || old.textContent || '') : '';
-        var top = core.el('img', 'avatar');
-        top.src = url;
-        top.alt = alt;
-        top.loading = 'lazy';
-        top.decoding = 'async';
-        link.innerHTML = '';
-        link.appendChild(top);
-      }
       var cards = document.querySelectorAll('.masonry .post-card .card-head .avatar');
       for (var i = 0; i < cards.length; i++) {
         var node = cards[i];
