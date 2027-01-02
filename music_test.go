@@ -81,7 +81,7 @@ func TestMusic(t *testing.T) {
 	}
 	for _, uid := range []int64{0, 1} {
 		html := get("/user?next=/messages", uid)
-		for _, part := range []string{`href="/manual"`, `id="level"`, `id="coin"`, "每天最多计入 25 经验", "硬币与投币", "私信"} {
+		for _, part := range []string{`class="hub-grid"`, `class="hub-main"`, `class="hub-side"`, `href="/manual"`, `id="level"`, `id="coin"`, "每天最多计入 25 经验", "硬币与投币", "私信"} {
 			if !strings.Contains(html, part) {
 				t.Fatalf("missing user tool %s uid %d", part, uid)
 			}

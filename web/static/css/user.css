@@ -1,5 +1,6 @@
-.hub-guest {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;max-width:960px;margin:20px auto;align-items:start}
-.hub-guest .auth-entry.card {margin:0;width:100%;max-width:none}
+.hub-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;max-width:960px;margin:20px auto;align-items:start}
+.hub-grid > * {min-width:0}
+.hub-grid .auth-entry.card {margin:0;width:100%;max-width:none}
 .hub-links,.hub-fold {border:1px solid var(--clv-border);background:var(--clv-card);border-radius:18px;margin-bottom:12px;color:var(--clv-text)}
 .hub-links {display:grid;grid-template-columns:repeat(4,1fr);padding:12px 4px}
 .hub-links a {display:flex;flex-direction:column;align-items:center;position:relative;gap:6px;font-size:14px;color:inherit;padding:6px 0;border-radius:14px}
@@ -26,8 +27,21 @@
 .hub-rules td:nth-child(2) {white-space:nowrap}
 .hub-fold .account-card {box-shadow:none;border:none;margin:0}
 #prefs-page .prefs-group {padding:14px 0;border-top:1px solid var(--clv-border)}
+@media(min-width:761px) {
+  html .hub-grid .hub-main .masonry {columns:1}
+  .hub-main .profile-card.card {padding:0}
+  .hub-main .profile-head {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px}
+  .hub-main .profile-head .meta {grid-row:2;grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+  .hub-main .profile-actions {grid-column:2;grid-row:1;align-self:end}
+  .hub-main .profile-name-row {flex-wrap:wrap}
+  .hub-main .card-head {flex-wrap:wrap}
+  .hub-side .code-row input {min-width:0}
+}
 @media(max-width:760px) {
-  .hub-guest {grid-template-columns:minmax(0,1fr);gap:14px;margin:0 auto}
+  .hub-grid {grid-template-columns:minmax(0,1fr);gap:14px;margin:0 auto}
+  .hub-main {display:contents}
+  .hub-main .profile-card {margin-bottom:0}
+  .hub-main .masonry {order:1}
   .hub-links a {font-size:13px}
   .hub-fold summary {padding:16px 12px;font-size:15px}
   .hub-fold summary small {font-size:12px}
