@@ -344,3 +344,18 @@ func MarkdownPlain(src string) string {
 	}
 	return strings.Join(kept, "\n")
 }
+
+// NormalizePostContent preserves literal HTML, indentation, tabs and line breaks.
+func NormalizePostContent(s string) string {
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "\n")
+	return strings.ReplaceAll(ctrlRe.ReplaceAllString(s, ""), "\x7f", "")
+}
+
+// PostText returns the readable text for excerpts, without altering the stored source.
+func PostText(src string, isMarkdown bool) string {
+	if isMarkdown {
+		return MarkdownPlain(src)
+	}
+	return src
+}

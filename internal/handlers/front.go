@@ -202,7 +202,7 @@ func latestNotice() (int64, string, string) {
 // 前两列带历史导入帖回填：user_id 丢失但昵称仍与账号一致时取该账号的头像/经验；
 // 最后一列标记该帖是否有可展示等级的真实账号（登录用户或昵称匹配到账号）。
 const cardColumns = `p.id,p.user_id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),IFNULL(t.name,''),
-	p.like_count,p.comment_count,p.coin_count,p.is_markdown,IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
+	p.like_count,p.comment_count,p.coin_count,IFNULL(p.is_markdown,0),IFNULL(p.is_admin,0),IFNULL(p.badges,''),p.created_at,
 	IFNULL(u.avatar, IFNULL((SELECT avatar FROM users WHERE username=p.nickname LIMIT 1),'')),
 	IFNULL(u.exp, IFNULL((SELECT exp FROM users WHERE username=p.nickname LIMIT 1),0)),
 	CASE WHEN p.user_id > 0 THEN 1
@@ -454,7 +454,7 @@ func PostDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	comments, cursor, total, hasMore := commentPage(id, 0, commentPageSize)
-	desc := []rune(strings.TrimSpace(card.Content))
+	desc := []rune(strings.TrimSpace(util.PostText(card.Content, card.IsMarkdown)))
 	if len(desc) > 80 {
 		desc = append(desc[:80], '…')
 	}
@@ -558,6 +558,14 @@ func ComposePage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Absent fields come from older clients. An explicit false must override the preference.
+func postFormat(r *http.Request, fallback bool) (bool, error) {
+	if _, ok := r.PostForm["isMarkdown"]; !ok {
+		return fallback, nil
+	}
+	return strconv.ParseBool(r.PostFormValue("isMarkdown"))
+}
+
 // ComposeSubmit 发帖提交（multipart）：验证码校验 -> 内容校验 -> 媒体处理 ->
 // 封禁/预审 -> 入库。AJAX 请求返回 JSON，普通表单返回 303 重定向。
 func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
@@ -587,8 +595,12 @@ func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "验证码错误或已过期")
 		return
 	}
-	isMarkdown := models.GetPrefs(userIDOf(poster)).MarkdownEditor == 1
-	content := plugin.ApplyFilterStr("filter.content", r.FormValue("content"))
+	isMarkdown, err := postFormat(r, models.GetPrefs(userIDOf(poster)).MarkdownEditor == 1)
+	if err != nil {
+		fail(w, 400, "无效的帖子格式")
+		return
+	}
+	content := util.NormalizePostContent(plugin.ApplyFilterStr("filter.content", util.NormalizePostContent(r.FormValue("content"))))
 	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		fail(w, 400, "帖子内容需为 1-3000 字")
 		return
@@ -735,7 +747,8 @@ func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	pid, _ := res.LastInsertId()
 	models.AwardDailyPost(userIDOf(user))
-	addPostEvent(pid, userIDOf(user), nickname, content)
+	preview := util.PostText(content, isMarkdown)
+	addPostEvent(pid, userIDOf(user), nickname, preview)
 	for _, m := range media {
 		_, _ = database.DB.Exec(
 			"INSERT INTO medias(post_id,type,path,created_at) VALUES(?,?,?,?)", pid, m.typ, m.path, models.Now())
@@ -744,10 +757,10 @@ func ComposeSubmit(w http.ResponseWriter, r *http.Request) {
 			userIDOf(user), m.path, pid, models.Now())
 	}
 	plugin.Emit("post_created", map[string]any{
-		"post_id": pid, "nickname": nickname, "content": content,
+		"post_id": pid, "nickname": nickname, "content": content, "isMarkdown": isMarkdown,
 		"fingerprint": fp, "ip": util.ClientIP(r),
 	})
-	postnotify.NewPost(pid, userIDOf(user), nickname, content)
+	postnotify.NewPost(pid, userIDOf(user), nickname, preview)
 	if isAJAX(r) {
 		okJSON(w, map[string]any{"redirect": "/", "id": pid})
 		return
@@ -911,7 +924,7 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 	} else {
 		_ = r.ParseForm()
 	}
-	content := plugin.ApplyFilterStr("filter.content", r.FormValue("content"))
+	content := util.NormalizePostContent(plugin.ApplyFilterStr("filter.content", util.NormalizePostContent(r.FormValue("content"))))
 	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		http.Error(w, "内容需为 1-3000 字", http.StatusBadRequest)
 		return
@@ -937,8 +950,13 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	isMarkdown, err := postFormat(r, p.IsMarkdown)
+	if err != nil {
+		http.Error(w, "无效的帖子格式", 400)
+		return
+	}
 	// ai_reviewed=0 让后台巡查重新审核编辑后的内容。
-	if _, err := database.DB.Exec("UPDATE posts SET content=?, topic_id=?, ai_reviewed=0 WHERE id=?", content, topicID, id); err != nil {
+	if _, err := database.DB.Exec("UPDATE posts SET content=?, topic_id=?, is_markdown=?, ai_reviewed=0 WHERE id=?", content, topicID, isMarkdown, id); err != nil {
 		http.Error(w, "保存失败", http.StatusInternalServerError)
 		return
 	}
@@ -991,7 +1009,7 @@ func PostEditSave(w http.ResponseWriter, r *http.Request) {
 func loadPost(id int64) *models.Post {
 	p := &models.Post{}
 	err := database.DB.QueryRow(
-		"SELECT id,IFNULL(user_id,0),IFNULL(nickname,'匿名'),IFNULL(content,''),IFNULL(topic_id,0),IFNULL(status,1),IFNULL(like_count,0),IFNULL(comment_count,0),is_markdown,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,'') FROM posts WHERE id=?", id,
+		"SELECT id,IFNULL(user_id,0),IFNULL(nickname,'匿名'),IFNULL(content,''),IFNULL(topic_id,0),IFNULL(status,1),IFNULL(like_count,0),IFNULL(comment_count,0),IFNULL(is_markdown,0),IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,'') FROM posts WHERE id=?", id,
 	).Scan(&p.ID, &p.UserID, &p.Nickname, &p.Content, &p.TopicID, &p.Status, &p.LikeCount, &p.CommentCount, &p.IsMarkdown, &p.IsAdmin, &p.BadgesRaw, &p.CreatedAt)
 	if err != nil {
 		return nil
@@ -1121,7 +1139,7 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 		where = "user_id=?"
 	}
 	rows, err := database.DB.Query(
-		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),like_count,comment_count,coin_count,is_markdown,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,''),IFNULL((SELECT path FROM medias WHERE post_id=posts.id AND type<>'video' ORDER BY id LIMIT 1),'') FROM posts WHERE "+where+" ORDER BY id DESC LIMIT 100", uid)
+		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),like_count,comment_count,coin_count,IFNULL(is_markdown,0),IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,''),IFNULL((SELECT path FROM medias WHERE post_id=posts.id AND type<>'video' ORDER BY id LIMIT 1),'') FROM posts WHERE "+where+" ORDER BY id DESC LIMIT 100", uid)
 	if err != nil {
 		http.Error(w, "查询失败", http.StatusInternalServerError)
 		return
@@ -1158,11 +1176,13 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 	owner.Email = ""
 	// 账号数据（邮箱/验证/第三方绑定）仅提供给本人主页，公开主页传空 map。
 	account := map[string]any{}
+	var favorites []Card
 	if isSelf {
+		favorites = favoriteCards(uid)
 		account = oauthAccountInfo(u)
 	}
 	Render(w, r, "layout.html", "pg_profile", map[string]any{
-		"owner": &owner, "posts": posts, "postTotal": models.QueryInt("SELECT COUNT(*) FROM posts WHERE "+where, uid),
+		"favorites": favorites, "owner": &owner, "posts": posts, "postTotal": models.QueryInt("SELECT COUNT(*) FROM posts WHERE "+where, uid),
 		"ownerLevel": models.LevelForExp(u.Exp),
 		"card":       models.GetCard(uid),
 		"self":       isSelf, "admin": a != nil,

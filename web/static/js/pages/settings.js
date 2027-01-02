@@ -21,12 +21,21 @@
       const chapter = hash.startsWith('#manual-') && document.getElementById(hash.slice(1));
       if (chapter) hash = '#settings/manual';
       current = hash;
+      const favorites = document.getElementById('favorites');
+      const saved = hash === '#favorites';
+      document.body.classList.toggle('in-favorites', saved);
+      document.getElementById('posts').hidden = saved;
+      favorites.hidden = !saved;
       const detail = names.has(hash);
       const open = hash === '#settings' || detail;
       const wasOpen = !shell.hidden;
       document.body.classList.toggle('in-settings', open);
       shell.hidden = !open;
       if (!open) {
+        if (saved || hash === '#posts') {
+          const panel = saved ? favorites : document.getElementById('posts');
+          if (compact.matches || panel.getBoundingClientRect().top < 70) panel.scrollIntoView({block:'start'});
+        }
         if (compact.matches && wasOpen && !hash) document.getElementById('profile-card').scrollIntoView();
         return;
       }
@@ -73,7 +82,7 @@
     ['input','change','click'].forEach(event => page.addEventListener(event, summaries));
     // Desktop tabs share the profile header and do not move the viewport.
     const tabs = document.querySelectorAll('.space-bar a[href^="#"]');
-    const shortcuts = document.querySelectorAll('.hub-links a[href="#settings/manual"]');
+    const shortcuts = document.querySelectorAll('.hub-links a[href="#settings/manual"], .hub-links a[href="#favorites"], #favorites a[href="#posts"]');
     [...tabs, ...links, ...shortcuts].forEach(link => link.addEventListener('click', event => {
       if (compact.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();

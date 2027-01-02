@@ -183,7 +183,7 @@ func (rt *jsRuntime) postList(call goja.FunctionCall) (any, error) {
 	before := int64(intOf(arg["before"]))
 	topic := strOf(arg["topic"])
 	withHidden := boolOf(arg["include_hidden"])
-	q := `SELECT p.id, p.user_id, IFNULL(p.nickname,'匿名') AS nickname, IFNULL(p.content,'') AS content,
+	q := `SELECT p.id, p.user_id, IFNULL(p.nickname,'匿名') AS nickname, IFNULL(p.content,'') AS content, IFNULL(p.is_markdown,0) AS isMarkdown,
 	             IFNULL(t.name,'') AS topic, p.status, p.like_count, p.comment_count, IFNULL(p.created_at,'') AS created_at
 	      FROM posts p LEFT JOIN topics t ON t.id=p.topic_id
 	      WHERE (? <= 0 OR p.id < ?)`
@@ -212,7 +212,7 @@ func (rt *jsRuntime) postGet(call goja.FunctionCall) (any, error) {
 		return nil, errors.New("clv.post.get(id) 需要一个参数")
 	}
 	rows, err := queryMaps(database.DB,
-		`SELECT p.id, p.user_id, IFNULL(p.nickname,'匿名') AS nickname, IFNULL(p.content,'') AS content,
+		`SELECT p.id, p.user_id, IFNULL(p.nickname,'匿名') AS nickname, IFNULL(p.content,'') AS content, IFNULL(p.is_markdown,0) AS isMarkdown,
 		        p.topic_id, IFNULL(t.name,'') AS topic, p.status, p.like_count, p.comment_count,
 		        IFNULL(p.is_admin,0) AS is_admin, IFNULL(p.created_at,'') AS created_at
 		 FROM posts p LEFT JOIN topics t ON t.id=p.topic_id WHERE p.id=?`, []any{int64(intOf(args[0]))})
@@ -236,7 +236,7 @@ func (rt *jsRuntime) postCreate(call goja.FunctionCall) (any, error) {
 	if arg == nil {
 		return nil, errors.New("clv.post.create({content, nickname, topic}) 需要一个对象参数")
 	}
-	content := strOf(arg["content"])
+	content := util.NormalizePostContent(strOf(arg["content"]))
 	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		return nil, errors.New("帖子内容需为 1-3000 字")
 	}
@@ -244,22 +244,23 @@ func (rt *jsRuntime) postCreate(call goja.FunctionCall) (any, error) {
 	if nickname == "" {
 		nickname = "匿名"
 	}
+	isMarkdown := boolOf(arg["isMarkdown"])
 	topicID := rt.ensureTopic(util.StripHTML(strOf(arg["topic"])))
 	res, err := database.DB.Exec(
-		"INSERT INTO posts(user_id,nickname,content,topic_id,ip,fingerprint,status,is_admin,badges,created_at) VALUES(?,?,?,?,?,?,1,0,'',?)",
-		0, nickname, content, topicID, "", "", models.Now())
+		"INSERT INTO posts(user_id,nickname,content,topic_id,ip,fingerprint,status,is_admin,badges,created_at,is_markdown) VALUES(?,?,?,?,?,?,1,0,'',?,?)",
+		0, nickname, content, topicID, "", "", models.Now(), isMarkdown)
 	if err != nil {
 		return nil, err
 	}
 	id, _ := res.LastInsertId()
 	// Emit 同时覆盖声明式 Webhook 与应用型 clv.on 订阅者
 	Emit("post_created", map[string]any{
-		"post_id": id, "nickname": nickname, "content": content,
+		"post_id": id, "nickname": nickname, "content": content, "isMarkdown": isMarkdown,
 		"fingerprint": "", "ip": "",
 	})
 	models.AddEvent("post", 0, 0, id, 0)
-	postnotify.NewPost(id, 0, nickname, content)
-	return map[string]any{"id": id}, nil
+	postnotify.NewPost(id, 0, nickname, util.PostText(content, isMarkdown))
+	return map[string]any{"id": id, "isMarkdown": isMarkdown}, nil
 }
 
 func (rt *jsRuntime) postUpdate(call goja.FunctionCall) (any, error) {
@@ -275,9 +276,13 @@ func (rt *jsRuntime) postUpdate(call goja.FunctionCall) (any, error) {
 	}
 	id := int64(intOf(args[0]))
 	arg, _ := args[1].(map[string]any)
-	content := strOf(arg["content"])
+	content := util.NormalizePostContent(strOf(arg["content"]))
 	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		return nil, errors.New("帖子内容需为 1-3000 字")
+	}
+	if md, ok := arg["isMarkdown"]; ok {
+		_, err := database.DB.Exec("UPDATE posts SET content=?,is_markdown=? WHERE id=?", content, boolOf(md), id)
+		return nil, err
 	}
 	_, err := database.DB.Exec("UPDATE posts SET content=? WHERE id=?", content, id)
 	return nil, err

@@ -187,6 +187,7 @@
 <form class="compose card" id="compose-form" method="post" action="/compose" enctype="multipart/form-data"
       data-admin-nicks="{{.adminNicks}}">
   <h2>发布新帖</h2>
+  <input type="hidden" name="isMarkdown" value="{{eq .prefs.MarkdownEditor 1}}">
   {{template "csrf_field" .csrf}}
   <label>昵称
     <input type="text" name="nickname" maxlength="20" placeholder="留空则显示为匿名" {{if and .user .requireLogin}}value="匿名"{{end}}>
@@ -331,6 +332,12 @@
 <h1 class="sr-only">编辑帖子</h1>
 <form class="compose card" method="post" action="/post/{{.post.ID}}/edit" enctype="multipart/form-data">
   <h2>编辑帖子</h2>
+  <label>发布格式
+    <select name="isMarkdown">
+      <option value="false"{{if not .post.IsMarkdown}} selected{{end}}>纯文本</option>
+      <option value="true"{{if .post.IsMarkdown}} selected{{end}}>Markdown</option>
+    </select>
+  </label>
   {{template "csrf_field" .csrf}}
   {{if and .post.IsMarkdown (eq .prefs.MarkdownEditor 1)}}
   <div class="md-field-head">
@@ -385,7 +392,7 @@
 <div class="hub-grid"><div class="hub-main">
 <h1 class="sr-only">用户登录</h1>
 <form class="auth card auth-entry" method="post" action="/login">
-  {{if eq .next "/messages"}}<p class="muted">登录后即可查看私信。</p>{{else if eq .next "/favorites"}}<p class="muted">登录后即可查看收藏。</p>{{else if eq .next "/tasks"}}<p class="muted">登录后即可查看任务。</p>{{end}}
+  {{if eq .next "/messages"}}<p class="muted">登录后即可查看私信。</p>{{else if eq .next "/user#favorites"}}<p class="muted">登录后即可查看收藏。</p>{{else if eq .next "/tasks"}}<p class="muted">登录后即可查看任务。</p>{{end}}
   <nav class="auth-switch" aria-label="账号">
     <a href="/user?next={{urlquery .next}}" aria-current="page">{{.T.Do "登录" "Log in"}}</a>
     <a href="/register?next={{urlquery .next}}">{{.T.Do "注册" "Sign up"}}</a>
@@ -548,7 +555,7 @@
 </div>
 
 <div class="space-bar">
-  <nav><a href="#posts">动态</a>{{if .self}}<a href="/compose">发帖</a><a href="/favorites">收藏</a><a href="#settings">设置</a>{{end}}</nav>
+  <nav><a href="#posts">动态</a>{{if .self}}<a href="/compose">发帖</a><a href="#favorites">收藏</a><a href="#settings">设置</a>{{end}}</nav>
   <div class="space-stats"><span><b>{{.postTotal}}</b>动态</span><span><b>{{.followingCount}}</b>关注</span><span><b>{{.followers}}</b>粉丝</span></div>
 </div>
 {{if .self}}<div class="hub-grid"><div class="hub-main">{{end}}
@@ -588,6 +595,10 @@
   {{else}}<p class="empty">暂无帖子</p>{{end}}
 </div></section>
 {{if .self}}
+<section id="favorites" hidden>
+  <div class="page-head"><h2>我的收藏</h2><a href="#posts">返回动态</a></div>
+  {{template "favorite_list" .favorites}}
+</section>
 </div>
 <div class="hub-side">
 <a class="space-ribbon" href="#level"><strong>Lv{{.ownerLevel.Num}} · {{.ownerLevel.Exp}} 经验</strong><span>等级与经验 ›</span></a>
@@ -1184,8 +1195,11 @@
 {{/* ============ 我的收藏 ============ */}}
 {{define "pg_favorites"}}
 <h1 class="page-title">我的收藏</h1>
+{{template "favorite_list" .posts}}
+{{end}}
+{{define "favorite_list"}}
 <div class="search-results">
-  {{range .posts}}
+  {{range .}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
     <p>{{snippet (mdplain .Content .IsMarkdown) 120}}</p>

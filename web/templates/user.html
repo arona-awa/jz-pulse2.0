@@ -4,7 +4,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM8 9h8M8 13h5"/></svg>
     私信{{if .unreadMessages}}<b>{{.unreadMessages}}</b>{{end}}
   </a>
-  <a href="{{if .user}}/favorites{{else}}/user?next=/favorites{{end}}">
+  <a href="{{if .self}}#favorites{{else}}/user?next=/user%23favorites{{end}}">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>收藏
   </a>
   <a href="{{if .user}}/tasks{{else}}/user?next=/tasks{{end}}">

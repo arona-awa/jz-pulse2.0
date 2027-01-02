@@ -217,7 +217,7 @@ type MediaItem struct {
 // migratePosts 迁移帖子与媒体、点赞
 func migratePosts(src Source, topicMap map[string]int64, oldUploads string, st *Stats) error {
 	rows, err := src.Rows("posts", "id", "nickname", "content", "topic", "media", "likes",
-		"ip_address", "ip", "fingerprint", "status", "is_admin", "created_at")
+		"ip_address", "ip", "fingerprint", "status", "is_admin", "created_at", "is_markdown")
 	if err != nil {
 		return fmt.Errorf("读取旧版帖子失败: %w", err)
 	}
@@ -243,10 +243,10 @@ func migratePosts(src Source, topicMap map[string]int64, oldUploads string, st *
 		topicID := ensureTopic(field(row, "topic"), topicMap)
 
 		if _, err := exec(`INSERT INTO posts(id,user_id,nickname,content,topic_id,ip,fingerprint,
-			status,like_count,comment_count,is_admin,badges,created_at) VALUES(?,?,?,?,?,?,?,?,?,0,?,?,?)`,
+			status,like_count,comment_count,is_admin,badges,created_at,is_markdown) VALUES(?,?,?,?,?,?,?,?,?,0,?,?,?,?)`,
 			id, 0, nickname, field(row, "content"), topicID,
 			field(row, "ip_address", "ip"), field(row, "fingerprint"),
-			newStatus, likes, isAdmin, "", created); err != nil {
+			newStatus, likes, isAdmin, "", created, fieldInt(row, "is_markdown") == 1); err != nil {
 			return fmt.Errorf("写入帖子 #%d 失败: %w", id, err)
 		}
 		st.Posts++

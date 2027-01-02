@@ -105,7 +105,7 @@ func RSSFeed(w http.ResponseWriter, r *http.Request) {
 	}
 	siteURL := strings.TrimRight(strings.TrimSpace(models.GetSetting("site_url")), "/")
 	rows, err := database.DB.Query(
-		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),IFNULL(created_at,'') FROM posts WHERE status=1 ORDER BY id DESC LIMIT 20")
+		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),IFNULL(created_at,''),IFNULL(is_markdown,0) FROM posts WHERE status=1 ORDER BY id DESC LIMIT 20")
 	if err != nil {
 		http.Error(w, "生成 RSS 失败", http.StatusInternalServerError)
 		return
@@ -120,7 +120,8 @@ func RSSFeed(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var id int64
 		var nickname, content, createdAt string
-		if rows.Scan(&id, &nickname, &content, &createdAt) != nil {
+		var md bool
+		if rows.Scan(&id, &nickname, &content, &createdAt, &md) != nil {
 			continue
 		}
 		if plugin.HasApps() &&
@@ -134,7 +135,7 @@ func RSSFeed(w http.ResponseWriter, r *http.Request) {
 		if t, err := time.Parse(time.RFC3339, createdAt); err == nil {
 			b.WriteString("<pubDate>" + t.Format(time.RFC1123Z) + "</pubDate>")
 		}
-		b.WriteString("<description>" + xmlEscape(content) + "</description></item>")
+		b.WriteString("<description>" + xmlEscape(util.PostText(content, md)) + "</description></item>")
 	}
 	b.WriteString("</channel></rss>")
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
@@ -164,7 +165,7 @@ func PostPoster(w http.ResponseWriter, r *http.Request) {
 	if siteName == "" {
 		siteName = "ClearLove 表白墙"
 	}
-	content := []rune(strings.TrimSpace(card.Content))
+	content := []rune(strings.TrimSpace(util.PostText(card.Content, card.IsMarkdown)))
 	const perLine = 20
 	var lines []string
 	for i := 0; i < len(content) && len(lines) < 9; i += perLine {

@@ -230,6 +230,12 @@ CREATE TABLE IF NOT EXISTS oauth_identities (
 
 // Migrate 安装时自动建表并创建索引，可重复执行（幂等）
 func Migrate() error {
+	// Probe before creating missing tables: a pre-Markdown installation has no editor preference.
+	legacyMarkdown := false
+	if rows, err := DB.Query("SELECT markdown_editor FROM user_prefs WHERE 1=0"); err == nil {
+		rows.Close()
+		legacyMarkdown = true
+	}
 	ddl := schemaDDL
 	// MySQL 的 TEXT/MEDIUMTEXT 不允许设置默认值，长文本列统一不使用 DEFAULT
 	if Driver == "mysql" {
@@ -273,11 +279,23 @@ func Migrate() error {
 		aiType = "INT"
 		aiText = "MEDIUMTEXT"
 	}
+	// Only the pre-flag Markdown schema rendered every existing post as Markdown.
+	// Never reinterpret explicit false values when reopening an upgraded database.
+	if _, err := DB.Exec("ALTER TABLE posts ADD COLUMN is_markdown " + aiType + " NOT NULL DEFAULT 0"); err == nil {
+		if legacyMarkdown {
+			if _, err = DB.Exec("UPDATE posts SET is_markdown=1"); err != nil {
+				return fmt.Errorf("迁移历史帖子格式: %w", err)
+			}
+		}
+	} else if rows, checkErr := DB.Query("SELECT is_markdown FROM posts WHERE 1=0"); checkErr != nil {
+		return fmt.Errorf("添加帖子格式字段: %w", err)
+	} else {
+		rows.Close()
+	}
 	for _, stmt := range []string{
 		"ALTER TABLE comments ADD COLUMN status " + aiType + " DEFAULT 1",
 		"ALTER TABLE comments ADD COLUMN ai_reviewed " + aiType + " DEFAULT 0",
 		"ALTER TABLE posts ADD COLUMN ai_reviewed " + aiType + " DEFAULT 0",
-		"ALTER TABLE posts ADD COLUMN is_markdown " + aiType + " NOT NULL DEFAULT 0",
 		"ALTER TABLE posts ADD COLUMN coin_count " + aiType + " DEFAULT 0",
 		"ALTER TABLE ai_logs ADD COLUMN target VARCHAR(10) DEFAULT 'post'",
 		"ALTER TABLE user_cards ADD COLUMN cover VARCHAR(255) DEFAULT ''",

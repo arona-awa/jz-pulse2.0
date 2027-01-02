@@ -149,9 +149,10 @@ func addPostEvent(postID, authorID int64, nickname, content string) {
 func addLikeEvent(postID int64, fingerprint string) {
 	var authorID int64
 	var content string
+	var md bool
 	if err := database.DB.QueryRow(
-		"SELECT user_id,IFNULL(content,'') FROM posts WHERE id=? AND status=1", postID).
-		Scan(&authorID, &content); err != nil || authorID <= 0 {
+		"SELECT user_id,IFNULL(content,''),IFNULL(is_markdown,0) FROM posts WHERE id=? AND status=1", postID).
+		Scan(&authorID, &content, &md); err != nil || authorID <= 0 {
 		return
 	}
 	actorID := fingerprintUserID(fingerprint)
@@ -164,7 +165,7 @@ func addLikeEvent(postID int64, fingerprint string) {
 			actor = name
 		}
 	}
-	addEvent("like", postID, actorID, authorID, 0, actor, content)
+	addEvent("like", postID, actorID, authorID, 0, actor, util.PostText(content, md))
 }
 
 // addCommentEvent 评论事件，评论区昵称作为展示名。
@@ -185,8 +186,12 @@ func addTipEvent(postID, fromID, toID int64, coins int, actor string) {
 	if postID <= 0 || toID <= 0 || (fromID > 0 && fromID == toID) {
 		return
 	}
-	content := models.QueryStr("SELECT IFNULL(content,'') FROM posts WHERE id=?", postID)
-	addEvent("tip", postID, fromID, toID, int64(coins), actor, content)
+	var content string
+	var md bool
+	if err := database.DB.QueryRow("SELECT IFNULL(content,''),IFNULL(is_markdown,0) FROM posts WHERE id=?", postID).Scan(&content, &md); err != nil {
+		return
+	}
+	addEvent("tip", postID, fromID, toID, int64(coins), actor, util.PostText(content, md))
 }
 
 // addEvent 写入事件；失败只记日志，不影响发帖/评论/点赞/投币。

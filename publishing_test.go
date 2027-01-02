@@ -97,6 +97,57 @@ func TestPublishingModesAndTeam(t *testing.T) {
 			t.Error("missing flags")
 		}
 	}
+	if strings.Contains(get("/post/1"), "markdown.css") {
+		t.Error("plain post loaded markdown")
+	}
+	if !strings.Contains(get("/compose"), `name="isMarkdown" value="true"`) {
+		t.Error("compose snapshot")
+	}
+	publish := func(text string, md bool) {
+		data, _ := json.Marshal(map[string]any{"content": text, "isMarkdown": md})
+		do("/api/v1/posts", "application/json", bytes.NewReader(data))
+	}
+	publish("**plain**\r\n<x>\x00\x01\t", false)
+	if err := database.DB.QueryRow("SELECT content FROM posts WHERE id=3 AND is_markdown=0").Scan(&saved); err != nil || saved != "**plain**\n<x>\t" {
+		t.Fatalf("plain normalization: %q %v", saved, err)
+	}
+	p.MarkdownEditor = 0
+	if err := models.SavePrefs(1, p); err != nil {
+		t.Fatal(err)
+	}
+	publish("**formatted**", true)
+	for _, path := range []string{"/feed.xml", "/post/4/poster.svg", "/post/4"} {
+		html := get(path)
+		if !strings.Contains(html, "formatted") || strings.Contains(html, "**formatted**") {
+			t.Errorf("markdown preview %s", path)
+		}
+	}
+	if !strings.Contains(get("/feed.xml"), "**plain**") {
+		t.Error("plain RSS")
+	}
+	for _, mode := range []string{"true", "false"} {
+		do("/post/3/edit", "application/x-www-form-urlencoded", strings.NewReader(url.Values{"content": {"**plain**"}, "isMarkdown": {mode}}.Encode()))
+		if strings.Contains(get("/post/3"), "<strong>plain</strong>") != (mode == "true") {
+			t.Error("edit format", mode)
+		}
+	}
+	if _, err := database.DB.Exec("INSERT INTO favorites(user_id,post_id,created_at) VALUES(1,4,?)", models.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if html := get("/user"); !strings.Contains(html, `id="favorites"`) || strings.Contains(html, `href="/favorites"`) || !strings.Contains(html, "<p>formatted</p>") {
+		t.Error("inline favorites")
+	}
+	// Simulate an imported nullable column. All read paths must retain the row.
+	for _, q := range []string{"ALTER TABLE posts RENAME COLUMN is_markdown TO saved_format", "ALTER TABLE posts ADD COLUMN is_markdown INTEGER", "UPDATE posts SET is_markdown=saved_format WHERE id<>3"} {
+		if _, err := database.DB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range []string{"/post/3", "/api/v1/posts", "/api/v1/posts/3", "/user", "/search?q=plain", "/feed.xml"} {
+		if !strings.Contains(get(path), "**plain**") {
+			t.Errorf("null format missing from %s", path)
+		}
+	}
 	revision := func() string {
 		s := get("/admin/settings")
 		m := regexp.MustCompile(`name="revision" value="([a-f0-9]+)"`).FindStringSubmatch(s)
@@ -131,5 +182,29 @@ func TestPublishingModesAndTeam(t *testing.T) {
 	change("delete", "0", "", false)
 	if strings.Contains(get("/about"), "Second") {
 		t.Fatal("delete")
+	}
+}
+
+func TestExistingPostFormats(t *testing.T) {
+	setupSite(t)
+	for _, stmt := range []string{"INSERT INTO posts(nickname,content) VALUES('author','**sample**')", "ALTER TABLE posts DROP COLUMN is_markdown"} {
+		if _, err := database.DB.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := database.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	if models.QueryInt("SELECT is_markdown FROM posts WHERE id=1") != 1 {
+		t.Fatal("legacy Markdown lost")
+	}
+	if _, err := database.DB.Exec("UPDATE posts SET is_markdown=0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	if models.QueryInt("SELECT is_markdown FROM posts WHERE id=1") != 0 {
+		t.Fatal("explicit plain post changed")
 	}
 }

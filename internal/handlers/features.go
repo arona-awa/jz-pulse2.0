@@ -108,8 +108,12 @@ func MyFavoritesPage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/user?next=/favorites", http.StatusFound)
 		return
 	}
+	Render(w, r, "layout.html", "pg_favorites", map[string]any{"posts": favoriteCards(u.ID)})
+}
+
+func favoriteCards(uid int64) []Card {
 	rows, err := database.DB.Query(
-		"SELECT post_id FROM favorites WHERE user_id=? ORDER BY id DESC LIMIT 100", u.ID)
+		"SELECT post_id FROM favorites WHERE user_id=? ORDER BY id DESC LIMIT 100", uid)
 	var ids []int64
 	if err == nil {
 		for rows.Next() {
@@ -120,8 +124,7 @@ func MyFavoritesPage(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
-	cards := filterVisibleCards(cardsByIDs(ids))
-	Render(w, r, "layout.html", "pg_favorites", map[string]any{"posts": cards})
+	return filterVisibleCards(cardsByIDs(ids))
 }
 
 // ---------- 搜索 ----------
@@ -188,7 +191,7 @@ func SearchPage(w http.ResponseWriter, r *http.Request) {
 	if len(ids) > 0 {
 		ph, args := buildIN(ids)
 		rows, err := database.DB.Query(`SELECT p.id,IFNULL(p.nickname,'匿名'),IFNULL(p.content,''),
-			IFNULL(t.name,''),IFNULL(p.created_at,''),p.is_markdown
+			IFNULL(t.name,''),IFNULL(p.created_at,''),IFNULL(p.is_markdown,0)
 			FROM posts p LEFT JOIN topics t ON t.id=p.topic_id
 			WHERE p.status=1 AND p.id IN (`+ph+`)`, args...)
 		if err == nil {

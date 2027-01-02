@@ -248,11 +248,12 @@ func APICreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Content  string   `json:"content"`
-		Nickname string   `json:"nickname"`
-		Topic    string   `json:"topic"`
-		Images   []string `json:"images"`
-		Videos   []string `json:"videos"`
+		IsMarkdown *bool    `json:"isMarkdown"`
+		Content    string   `json:"content"`
+		Nickname   string   `json:"nickname"`
+		Topic      string   `json:"topic"`
+		Images     []string `json:"images"`
+		Videos     []string `json:"videos"`
 		// 使用管理员专享昵称时必填
 		AdminUser string `json:"admin_user"`
 		AdminPass string `json:"admin_pass"`
@@ -262,7 +263,10 @@ func APICreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	isMarkdown := models.GetPrefs(userIDOf(u)).MarkdownEditor == 1
-	content := plugin.ApplyFilterStr("filter.content", body.Content)
+	if body.IsMarkdown != nil {
+		isMarkdown = *body.IsMarkdown
+	}
+	content := util.NormalizePostContent(plugin.ApplyFilterStr("filter.content", util.NormalizePostContent(body.Content)))
 	if strings.TrimSpace(content) == "" || len([]rune(content)) > 3000 {
 		fail(w, 400, "帖子内容需为 1-3000 字")
 		return
@@ -370,13 +374,14 @@ func APICreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	models.AwardDailyPost(userIDOf(u))
-	addPostEvent(pid, userIDOf(u), nickname, content)
+	preview := util.PostText(content, isMarkdown)
+	addPostEvent(pid, userIDOf(u), nickname, preview)
 	plugin.Emit("post_created", map[string]any{
-		"post_id": pid, "nickname": nickname, "content": content,
+		"post_id": pid, "nickname": nickname, "content": content, "isMarkdown": isMarkdown,
 		"fingerprint": util.FingerprintOf(r), "ip": util.ClientIP(r),
 	})
-	postnotify.NewPost(pid, userIDOf(u), nickname, content)
-	okJSON(w, map[string]any{"id": pid})
+	postnotify.NewPost(pid, userIDOf(u), nickname, preview)
+	okJSON(w, map[string]any{"id": pid, "isMarkdown": isMarkdown})
 }
 
 // APIUpload API 媒体上传（multipart，字段 file），返回可访问路径

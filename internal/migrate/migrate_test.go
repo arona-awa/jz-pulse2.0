@@ -37,7 +37,7 @@ func buildOldDB(t *testing.T, path string) {
 	stmts := []string{
 		`CREATE TABLE posts (id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT NOT NULL, content TEXT NOT NULL,
 		 topic TEXT, media TEXT, likes INTEGER DEFAULT 0, is_pinned INTEGER DEFAULT 0, ip_address TEXT,
-		 fingerprint TEXT, status INTEGER DEFAULT 0, is_admin INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
+		 fingerprint TEXT, status INTEGER DEFAULT 0, is_admin INTEGER DEFAULT 0, is_markdown INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
 		`CREATE TABLE comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, nickname TEXT NOT NULL,
 		 content TEXT NOT NULL, ip_address TEXT, fingerprint TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
 		`CREATE TABLE topics (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)`,
@@ -70,6 +70,7 @@ func buildOldDB(t *testing.T, path string) {
 		// 管理员帖：is_admin=1
 		`INSERT INTO posts(nickname,content,topic,media,likes,status,is_admin,created_at)
 		 VALUES('官方','管理员帖','','[]',2,0,1,'2026-01-04 03:04:05')`,
+		`UPDATE posts SET is_markdown=1 WHERE id=3`,
 		`INSERT INTO comments(post_id,nickname,content,ip_address,fingerprint,created_at) VALUES(1,'小红','评论一','2.2.2.2','fp2','2026-01-05 03:04:05')`,
 		`INSERT INTO comments(post_id,nickname,content,created_at) VALUES(1,'小刚','评论二','2026-01-06 03:04:05')`,
 		`INSERT INTO comments(post_id,nickname,content,created_at) VALUES(999,'幽灵','孤儿评论','2026-01-07 03:04:05')`,
@@ -184,6 +185,9 @@ func TestRunMigration(t *testing.T) {
 		t.Errorf("帖子2 status = %d, 期望 0（旧版 1 为隐藏）", n)
 	}
 	// 管理员帖
+	if models.QueryInt("SELECT is_markdown FROM posts WHERE id=3") != 1 || models.QueryInt("SELECT is_markdown FROM posts WHERE id=1") != 0 {
+		t.Error("post format migration")
+	}
 	if n := models.QueryInt("SELECT is_admin FROM posts WHERE id=3"); n != 1 {
 		t.Errorf("帖子3 is_admin = %d, 期望 1", n)
 	}
