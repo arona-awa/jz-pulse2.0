@@ -942,10 +942,17 @@ func AdminReports(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var reports []rep
+	var pendingReports []rep
+	var handledReports []rep
 	for rows.Next() {
 		var it rep
 		_ = rows.Scan(&it.ID, &it.PostID, &it.Reason, &it.Status, &it.AIResult, &it.CreatedAt, &it.Content, &it.PostExists)
 		reports = append(reports, it)
+		if it.Status == 0 {
+			pendingReports = append(pendingReports, it)
+		} else {
+			handledReports = append(handledReports, it)
+		}
 	}
 	rows.Close()
 	type logRow struct {
@@ -975,7 +982,8 @@ func AdminReports(w http.ResponseWriter, r *http.Request) {
 		errMsg = "已有一轮 AI 巡查正在进行中，请等待完成后再试"
 	}
 	Render(w, r, "admin_layout.html", "pg_admin_reports", map[string]any{
-		"reports": reports, "logs": logs, "review": pendingAIReviews(r),
+		"reports": pendingReports, "handledReports": handledReports, "allReports": reports,
+		"logs": logs, "review": pendingAIReviews(r),
 		"aiOn":     models.GetSetting("ai_enabled") == "1",
 		"patrol":   models.GetSetting("ai_autopatrol") == "1",
 		"precheck": models.GetSetting("ai_precheck") == "1",
@@ -1045,9 +1053,23 @@ func AdminReportHandle(w http.ResponseWriter, r *http.Request) {
 	}
 	id := formInt64(r, "id")
 	action := r.FormValue("action")
+	if action != "keep" && action != "hide" && action != "delete" {
+		http.Error(w, "无效操作", http.StatusBadRequest)
+		return
+	}
 	var postID int64
 	if err := database.DB.QueryRow("SELECT post_id FROM reports WHERE id=?", id).Scan(&postID); err != nil {
 		http.Error(w, "举报不存在", http.StatusNotFound)
+		return
+	}
+	// 原子抢占 status=0 → 1，避免已处理举报被重复点击或并发提交时反复写入 ai_logs。
+	res, err := database.DB.Exec("UPDATE reports SET status=1, ai_result=? WHERE id=? AND status=0", "人工处理: "+action, id)
+	if err != nil {
+		http.Error(w, "处理失败", http.StatusInternalServerError)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		http.Redirect(w, r, "/admin/reports", http.StatusSeeOther)
 		return
 	}
 	switch action {
@@ -1059,7 +1081,6 @@ func AdminReportHandle(w http.ResponseWriter, r *http.Request) {
 	case "delete":
 		deletePostCascade(postID)
 	}
-	_, _ = database.DB.Exec("UPDATE reports SET status=1, ai_result=? WHERE id=?", "人工处理: "+action, id)
 	_, _ = database.DB.Exec("INSERT INTO ai_logs(post_id,action,reason,created_at) VALUES(?,?,?,?)",
 		postID, action, "管理员人工处理", models.Now())
 	auditLog(r, "report_handle", int64ToStr(id), action)

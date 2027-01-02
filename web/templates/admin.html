@@ -110,6 +110,23 @@
   </a>
 </div>
 
+<div class="card">
+  <div class="card-head-bar">
+    <h3>快捷运维入口</h3>
+    <span class="muted">审计记录 {{.auditLogs}} 条</span>
+  </div>
+  <div class="quick-ops-grid">
+    {{if .admin.HasPerm "posts"}}<a class="quick-op" href="/admin/posts"><strong>帖子管理</strong><span>审核、编辑与封禁违规内容</span></a>{{end}}
+    {{if .admin.HasPerm "posts"}}<a class="quick-op" href="/admin/comments"><strong>评论管理</strong><span>搜索、隐藏与清理评论</span></a>{{end}}
+    {{if .admin.HasPerm "reports"}}<a class="quick-op" href="/admin/reports"><strong>处理举报</strong><span>人工审核与 AI 智能巡查</span></a>{{end}}
+    {{if .admin.HasPerm "users"}}<a class="quick-op" href="/admin/bans"><strong>封禁管理</strong><span>IP 与浏览器指纹黑名单</span></a>{{end}}
+    {{if .admin.HasPerm "settings"}}<a class="quick-op" href="/admin/settings"><strong>网站设置</strong><span>基础信息、SMTP 与第三方登录</span></a>{{end}}
+    {{if .admin.HasPerm "settings"}}<a class="quick-op" href="/admin/ai"><strong>AI 设置</strong><span>配置审核巡查与 AI 润色模型</span></a>{{end}}
+    {{if .admin.HasPerm "admins"}}<a class="quick-op" href="/admin/audit"><strong>审计日志</strong><span>追踪后台全部敏感操作</span></a>{{end}}
+    {{if and (.admin.HasPerm "settings") (eq .admin.Role "super")}}<a class="quick-op" href="/admin/backup"><strong>备份恢复</strong><span>一键打包数据库与上传目录</span></a>{{end}}
+  </div>
+</div>
+
 <div class="grid2">
   <div class="card">
     <div class="card-head-bar">
@@ -143,23 +160,6 @@
       <thead><tr><th scope="col">帖子</th><th scope="col">赞</th><th scope="col">评论</th></tr></thead>
       <tbody>{{range .topPosts}}<tr><td><a href="/post/{{.ID}}" target="_blank" rel="noopener">{{.Nickname}}：{{.Content}}</a></td><td class="mono">{{.Likes}}</td><td class="mono">{{.Comments}}</td></tr>{{else}}<tr><td colspan="3" class="empty">暂无数据</td></tr>{{end}}</tbody>
     </table></div>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-head-bar">
-    <h3>快捷运维入口</h3>
-    <span class="muted">审计记录 {{.auditLogs}} 条</span>
-  </div>
-  <div class="quick-ops-grid">
-    {{if .admin.HasPerm "posts"}}<a class="quick-op" href="/admin/posts"><strong>帖子管理</strong><span>审核、编辑与封禁违规内容</span></a>{{end}}
-    {{if .admin.HasPerm "posts"}}<a class="quick-op" href="/admin/comments"><strong>评论管理</strong><span>搜索、隐藏与清理评论</span></a>{{end}}
-    {{if .admin.HasPerm "reports"}}<a class="quick-op" href="/admin/reports"><strong>处理举报</strong><span>人工审核与 AI 智能巡查</span></a>{{end}}
-    {{if .admin.HasPerm "users"}}<a class="quick-op" href="/admin/bans"><strong>封禁管理</strong><span>IP 与浏览器指纹黑名单</span></a>{{end}}
-    {{if .admin.HasPerm "settings"}}<a class="quick-op" href="/admin/settings"><strong>网站设置</strong><span>基础信息、SMTP 与第三方登录</span></a>{{end}}
-    {{if .admin.HasPerm "settings"}}<a class="quick-op" href="/admin/ai"><strong>AI 设置</strong><span>配置审核巡查与 AI 润色模型</span></a>{{end}}
-    {{if .admin.HasPerm "admins"}}<a class="quick-op" href="/admin/audit"><strong>审计日志</strong><span>追踪后台全部敏感操作</span></a>{{end}}
-    {{if and (.admin.HasPerm "settings") (eq .admin.Role "super")}}<a class="quick-op" href="/admin/backup"><strong>备份恢复</strong><span>一键打包数据库与上传目录</span></a>{{end}}
   </div>
 </div>
 {{.admin_dashboard_after}}
@@ -437,10 +437,10 @@
 {{template "ai_review_queue" .}}
 
 <div class="card table-card">
-  <h3>举报列表</h3>
+  <h3>待处理举报</h3>
   <div class="table-scroll">
     <table class="table">
-      <caption class="sr-only">举报列表</caption>
+      <caption class="sr-only">待处理举报列表</caption>
       <thead><tr><th scope="col">ID</th><th scope="col">帖子</th><th scope="col">内容</th><th scope="col">举报理由</th><th scope="col">状态</th><th scope="col">AI/处理结果</th><th scope="col">时间</th><th scope="col">操作</th></tr></thead>
       <tbody>
       {{range .reports}}
@@ -449,11 +449,11 @@
         <td>{{if .PostExists}}<a href="/post/{{.PostID}}" target="_blank">#{{.PostID}}</a>{{else}}<span class="muted">已删除</span>{{end}}</td>
         <td class="cell-content">{{snippet .Content 50}}</td>
         <td>{{.Reason}}</td>
-        <td>{{if eq .Status 0}}<span class="tag warn">待处理</span>{{else}}<span class="tag ok">已处理</span>{{end}}</td>
+        <td><span class="tag warn">待处理</span></td>
         <td class="cell-content">{{.AIResult}}</td>
         <td class="mono">{{datefmt .CreatedAt}}</td>
         <td class="ops">
-          {{if .PostExists}}
+          {{if and (eq .Status 0) .PostExists}}
           <form method="post" action="/admin/reports/handle" class="inline-form">
             {{template "csrf_field" $.csrf}}
             <input type="hidden" name="id" value="{{.ID}}">
@@ -464,10 +464,34 @@
           {{else}}-{{end}}
         </td>
       </tr>
-      {{else}}<tr><td colspan="8" class="empty">暂无举报</td></tr>{{end}}
+      {{else}}<tr><td colspan="8" class="empty">暂无待处理举报</td></tr>{{end}}
       </tbody>
     </table>
   </div>
+  {{if .handledReports}}
+  <details style="margin-top:12px">
+    <summary class="muted" style="cursor:pointer;padding:6px 0">已处理举报记录（{{len .handledReports}} 条）</summary>
+    <div class="table-scroll">
+      <table class="table">
+        <caption class="sr-only">已处理举报记录</caption>
+        <thead><tr><th scope="col">ID</th><th scope="col">帖子</th><th scope="col">内容</th><th scope="col">举报理由</th><th scope="col">状态</th><th scope="col">处理结果</th><th scope="col">时间</th></tr></thead>
+        <tbody>
+        {{range .handledReports}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{if .PostExists}}<a href="/post/{{.PostID}}" target="_blank">#{{.PostID}}</a>{{else}}<span class="muted">已删除</span>{{end}}</td>
+          <td class="cell-content">{{snippet .Content 50}}</td>
+          <td>{{.Reason}}</td>
+          <td><span class="tag ok">已处理</span></td>
+          <td class="cell-content">{{.AIResult}}</td>
+          <td class="mono">{{datefmt .CreatedAt}}</td>
+        </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {{end}}
 </div>
 
 <div class="card table-card">

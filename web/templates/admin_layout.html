@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf" content="{{.csrf}}">
 <meta name="clv-version" content="{{.clvVersion}}">
-<script>window.CLV=window.CLV||{hooks:{cardHtml:[],cardEl:[],afterRender:[]}};(function(){try{var t=localStorage.getItem('clv_admin_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-clv-theme',t);document.documentElement.setAttribute('data-clv-cz-mode',t);}}catch(e){}})();</script>
+<script>window.CLV=window.CLV||{hooks:{cardHtml:[],cardEl:[],afterRender:[]}};(function(){try{var t=localStorage.getItem('clv_admin_theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-clv-theme',t);document.documentElement.setAttribute('data-clv-cz-mode',t);}var w=parseInt(localStorage.getItem('clv_admin_side_w'),10);if(w>=180&&w<=380){document.documentElement.style.setProperty('--admin-side-w',w+'px');}}catch(e){}})();</script>
 <title>管理后台 - {{.site}}</title>
 <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -138,6 +138,7 @@
     <a href="/admin/password" class="{{if eq .Page "pg_admin_password"}}active{{end}}">修改密码</a>
     <a href="/admin/logout">退出登录</a>
   </div>
+  <div class="side-resizer" id="admin-side-resizer" role="separator" aria-orientation="vertical" aria-label="拖动调节侧栏宽度（双击重置）" aria-valuemin="180" aria-valuemax="380" aria-valuenow="216" tabindex="0" title="拖动调节宽度，双击重置"></div>
 </aside>
 <header class="admin-top">
   <button type="button" class="icon-btn" id="side-toggle" aria-label="菜单" aria-controls="sidebar" aria-expanded="false">

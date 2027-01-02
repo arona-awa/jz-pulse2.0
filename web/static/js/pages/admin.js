@@ -280,6 +280,60 @@
       syncThemeBtn();
     }
 
+    // 桌面端侧栏宽度自由拖动调节（180px - 380px，双击重置为 216px，持久化到 localStorage）
+    var resizer = document.getElementById('admin-side-resizer');
+    if (resizer) {
+      var MIN_W = 180, MAX_W = 380, DEF_W = 216;
+      function setSideWidth(w, save) {
+        var clamped = Math.max(MIN_W, Math.min(MAX_W, Math.round(w)));
+        document.documentElement.style.setProperty('--admin-side-w', clamped + 'px');
+        resizer.setAttribute('aria-valuenow', String(clamped));
+        if (save) {
+          try { localStorage.setItem('clv_admin_side_w', String(clamped)); } catch (e) { }
+        }
+        return clamped;
+      }
+      function currentSideWidth() {
+        var raw = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--admin-side-w'), 10);
+        return (raw >= MIN_W && raw <= MAX_W) ? raw : DEF_W;
+      }
+      resizer.setAttribute('aria-valuenow', String(currentSideWidth()));
+      var dragging = false;
+      resizer.addEventListener('pointerdown', function (ev) {
+        if (!isDesktop() || ev.button !== 0) return;
+        ev.preventDefault();
+        dragging = true;
+        document.body.classList.add('is-resizing-side');
+        resizer.classList.add('is-active');
+        if (resizer.setPointerCapture) {
+          try { resizer.setPointerCapture(ev.pointerId); } catch (e) { }
+        }
+      });
+      resizer.addEventListener('pointermove', function (ev) {
+        if (!dragging) return;
+        setSideWidth(ev.clientX, false);
+      });
+      function endResize(ev) {
+        if (!dragging) return;
+        dragging = false;
+        document.body.classList.remove('is-resizing-side');
+        resizer.classList.remove('is-active');
+        setSideWidth(ev && typeof ev.clientX === 'number' ? ev.clientX : currentSideWidth(), true);
+      }
+      resizer.addEventListener('pointerup', endResize);
+      resizer.addEventListener('pointercancel', endResize);
+      resizer.addEventListener('dblclick', function () {
+        if (!isDesktop()) return;
+        setSideWidth(DEF_W, true);
+      });
+      resizer.addEventListener('keydown', function (ev) {
+        if (!isDesktop()) return;
+        if (ev.key === 'ArrowLeft') { ev.preventDefault(); setSideWidth(currentSideWidth() - 16, true); }
+        else if (ev.key === 'ArrowRight') { ev.preventDefault(); setSideWidth(currentSideWidth() + 16, true); }
+        else if (ev.key === 'Home') { ev.preventDefault(); setSideWidth(DEF_W, true); }
+      });
+    }
+
     // 面包屑：依据侧栏当前激活项与其分组自动回填顶栏位置
     var crumbCur = document.getElementById('admin-crumb-current');
     if (crumbCur) {
