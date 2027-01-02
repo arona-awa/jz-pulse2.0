@@ -43,11 +43,13 @@
     function summaries() {
       const colsToggle = document.getElementById('pref-cols-custom');
       const colsActive = page.querySelector('[data-group="columns"] [aria-pressed="true"]');
+      const mdToggle = document.getElementById('pref-md-editor');
       const values = {
         language: document.querySelector('#pref-lang option:checked'),
         theme: page.querySelector('[data-group="theme"] [aria-pressed="true"]'),
         columns: (colsToggle && !colsToggle.checked) ? { textContent: window.CLV.tr('自适应') } : colsActive,
-        font: document.getElementById('prefs-font-value')
+        font: document.getElementById('prefs-font-value'),
+        editor: mdToggle ? { textContent: window.CLV.tr(mdToggle.checked ? '已启用' : '未启用') } : null
       };
       links.forEach(a => {
         const value = values[a.hash.split('/')[1]];
@@ -77,6 +79,7 @@
     var emailComment = document.getElementById('pref-email-comment');
     var colsToggle = document.getElementById('pref-cols-custom');
     var colsGroup = scope.querySelector('.prefs-options[data-group="columns"]');
+    var mdEditor = document.getElementById('pref-md-editor');
     var langSel = document.getElementById('pref-lang');
     var status = document.getElementById('prefs-status');
     var timer = null, fontRaf = 0, pendingSize = 0;
@@ -177,6 +180,7 @@
             font_scale: curFont(),
             email_new_post: emailPost && emailPost.checked ? 1 : 0,
             email_comment: emailComment && emailComment.checked ? 1 : 0,
+            markdown_editor: mdEditor && mdEditor.checked ? 1 : 0,
             lang: langSel ? langSel.value : 'zh'
           })
         }); }).then(function (r) {
@@ -258,7 +262,7 @@
         persist();
       });
     }
-    [emailPost, emailComment].forEach(function (node) {
+    [emailPost, emailComment, mdEditor].forEach(function (node) {
       if (node) node.addEventListener('change', persist);
     });
     if (langSel) langSel.addEventListener('change', persist);

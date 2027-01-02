@@ -56,6 +56,11 @@
   <span class="prefs-label">字体大小 <b id="prefs-font-value">{{.prefs.FontScale}}%</b></span>
   <input type="range" id="prefs-font" min="80" max="140" step="1" value="{{.prefs.FontScale}}" aria-label="字体大小">
 </div>
+<div class="prefs-group" data-pane="editor">
+  <span class="prefs-label">Markdown 编辑器</span>
+  <label class="check-row"><input type="checkbox" id="pref-md-editor" {{if eq .prefs.MarkdownEditor 1}}checked{{end}}> 发帖与编辑时启用富文本 / Markdown 编辑器</label>
+  <p class="muted">关闭时使用简洁纯文本框；开启后提供邮件式快捷排版工具栏与「Markdown源码视图」切换。无论是否开启，帖子正文均正常支持 Markdown 渲染。</p>
+</div>
 {{end}}
 
 {{define "language_picker"}}

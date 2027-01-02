@@ -2385,7 +2385,6 @@
   "聊天室信息": "Chat room info",
   "Markdown源码视图": "Markdown source view",
   "正文排版工具栏": "Formatting toolbar",
-  "标题": "Heading",
   "加粗": "Bold",
   "加粗 (Ctrl+B)": "Bold (Ctrl+B)",
   "斜体": "Italic",
@@ -2411,5 +2410,8 @@
   "代码内容": "code block",
   "自定义每行帖子数": "Custom posts per row",
   "关闭时按屏幕宽度自动适配列数。": "Automatically adapts columns to screen width when off.",
-  "自适应": "Auto"
+  "自适应": "Auto",
+  "Markdown 编辑器": "Markdown editor",
+  "发帖与编辑时启用富文本 / Markdown 编辑器": "Enable rich text / Markdown editor when composing or editing posts",
+  "关闭时使用简洁纯文本框；开启后提供邮件式快捷排版工具栏与「Markdown源码视图」切换。无论是否开启，帖子正文均正常支持 Markdown 渲染。": "Uses a plain text box when off; turns on the email-style formatting toolbar and Markdown source view toggle when enabled. Post Markdown rendering always stays active."
 }

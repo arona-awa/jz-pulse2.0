@@ -61,6 +61,9 @@ func APIPrefsSave(w http.ResponseWriter, r *http.Request) {
 		if v, ok := raw["lang"]; ok {
 			_ = json.Unmarshal(v, &p.Lang)
 		}
+		if v, ok := raw["markdown_editor"]; ok {
+			_ = json.Unmarshal(v, &p.MarkdownEditor)
+		}
 	} else {
 		_ = r.ParseForm()
 		if r.Form.Has("theme") {
@@ -80,6 +83,9 @@ func APIPrefsSave(w http.ResponseWriter, r *http.Request) {
 		}
 		if r.Form.Has("lang") {
 			p.Lang = r.FormValue("lang")
+		}
+		if r.Form.Has("markdown_editor") {
+			p.MarkdownEditor, _ = strconv.Atoi(r.FormValue("markdown_editor"))
 		}
 	}
 	p = p.Normalize()
