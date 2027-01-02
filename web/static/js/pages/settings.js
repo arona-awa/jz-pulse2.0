@@ -6,6 +6,61 @@
   CLV.pages = CLV.pages || {};
   if (CLV.pages.settings) return;
 
+  function initSettings(page) {
+    const shell = document.getElementById('settings');
+    if (!shell) return;
+    const title = shell.querySelector('h2');
+    const rootTitle = title.textContent;
+    const back = shell.querySelector('.set-heading a');
+    const links = Array.from(shell.querySelectorAll('.set-list a[href^="#settings/"]'));
+    const compact = matchMedia('(max-width: 760px)');
+    const names = new Map(links.map(a => [a.hash, a.textContent]));
+    function route() {
+      const hash = location.hash;
+      const detail = names.has(hash);
+      const open = hash === '#settings' || detail;
+      const wasOpen = !shell.hidden;
+      document.body.classList.toggle('in-settings', open);
+      shell.hidden = !open;
+      if (!open) {
+        if (wasOpen && !hash) document.getElementById('profile-card').scrollIntoView();
+        return;
+      }
+      const active = detail ? hash : links[0].hash;
+      shell.classList.toggle('set-detail', detail);
+      title.textContent = detail && compact.matches ? names.get(active) : rootTitle;
+      back.href = detail && compact.matches ? '#settings' : '#profile-card';
+      links.forEach(a => {
+        if (a.hash === active && (detail || !compact.matches)) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      page.querySelectorAll('[data-pane]').forEach(el => { el.hidden = active !== '#settings/' + el.dataset.pane; });
+      const status = document.getElementById('prefs-status');
+      status.hidden = ['#settings/account','#settings/security','#settings/school'].includes(active);
+      window.scrollTo(0, 0);
+      title.focus({preventScroll:true});
+    }
+    function summaries() {
+      const values = {
+        language: document.querySelector('#pref-lang option:checked'),
+        theme: page.querySelector('[data-group="theme"] [aria-pressed="true"]'),
+        columns: page.querySelector('[data-group="columns"] [aria-pressed="true"]'),
+        font: document.getElementById('prefs-font-value')
+      };
+      links.forEach(a => {
+        const value = values[a.hash.split('/')[1]];
+        if (!value) return;
+        const label = a.querySelector('small') || a.appendChild(document.createElement('small'));
+        label.textContent = value.textContent.trim();
+      });
+    }
+    ['input','change','click'].forEach(event => page.addEventListener(event, summaries));
+    window.addEventListener('hashchange', route);
+    compact.addEventListener('change', route);
+    summaries();
+    route();
+  }
+
   function initPrefs() {
     var openBtn = document.getElementById('prefs-open');
     var modal = document.getElementById('prefs-modal');
@@ -80,7 +135,7 @@
       font.value = 100;
       if (fontRaf) cancelAnimationFrame(fontRaf);
       fontRaf = 0;
-      apply('dark', '1', 100);
+      apply('dark', '3', 100);
       preview();
       mark();
       persist();
@@ -221,6 +276,7 @@
     mark();
     if (page) setStatus(window.CLV.tr('设置会自动保存'));
 
+    if (page) initSettings(page);
     if (location.hash === '#card' || location.hash === '#avatar') {
       setTimeout(function () {
         var b = document.getElementById(location.hash === '#card' ? 'card-edit' : 'avatar-pick');

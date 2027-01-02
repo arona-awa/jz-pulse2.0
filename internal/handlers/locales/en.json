@@ -1707,7 +1707,7 @@
   "用户名需为 3-20 位字母、数字、下划线或中文": "User name needs 3-20 bits letter, number, underline or Chinese",
   "用户名需为 3–20 位中文、字母、数字或下划线；如果提示“管理员专享”或“已被占用”，请更换用户名。管理员专享昵称不能由普通用户注册。": "The user name must be 3-20 bits Chinese, letter, number or underlined; change the user name if you are prompted to “administer-only” or “occupied”. The admin-specific nickname cannot be registered by a normal user.",
   "用户数": "Number of users",
-  "用户服务": "User services",
+  "用户服务": "Services",
   "用户登录": "Sign in",
   "用户管理": "User Management",
   "用户管理列表": "User Management List",
@@ -2357,5 +2357,11 @@
   "；确定启用吗？": ";resert enabled?",
   "；系统仍会记录发布账号、IP 地址与浏览器指纹/设备标识，用于安全审计、违规处理和争议核查。匿名不等于免责。匿名帖不接受投币。": "The system still records the posting account number, IP address and browser fingerprint/equipment identifier for security audits, irregularity and dispute verification.",
   "；系统仍记录发布账号、IP 地址和浏览器指纹/设备标识，用于安全审计、违规处理、争议核查与依法配合调查，不在普通页面公开。匿名不等于免责。匿名帖不接受投币。": "The system still records the posting of account numbers, IP addresses and browser fingerprint/equipment identifiers for security audits, irregularities, dispute verification and legal cooperation in investigations, which are not published on the regular page.",
-  "📖 使用说明": "• Description of use"
+  "📖 使用说明": "• Description of use",
+  "动态": "Posts",
+  "关注": "Following",
+  "粉丝": "Followers",
+  "安全隐私": "Security and privacy",
+  "硬币": "Coins",
+  "等级与经验 ›": "Level and XP ›"
 }

@@ -74,3 +74,49 @@ func TestReadingPreferences(t *testing.T) {
 		t.Error("missing original")
 	}
 }
+
+// Counts and covers must follow the same visibility rules as the profile feed.
+func TestSpaceLayout(t *testing.T) {
+	setupSite(t)
+	for _, sql := range []string{
+		"INSERT INTO users(username,email,password) VALUES ('author','author@example.org','x')",
+		"INSERT INTO posts(user_id,nickname,content,status) VALUES (1,'author','public',1),(1,'匿名','anonymous',1),(1,'author','pending',0)",
+		"INSERT INTO medias(post_id,path) VALUES (1,'/public.jpg'),(2,'/anonymous.jpg'),(3,'/pending.jpg')",
+	} {
+		if _, err := database.DB.Exec(sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := middleware.Use(buildMux())
+	get := func(path string, self bool) string {
+		r := httptest.NewRequest("GET", path, nil)
+		if self {
+			r.AddCookie(&http.Cookie{Name: "clv_user", Value: util.SignSessionRoleVersion(1, util.SessionRoleUser, 0, time.Hour)})
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatal(path, w.Code)
+		}
+		return w.Body.String()
+	}
+	public := get("/u/1", false)
+	if !strings.Contains(public, "/public.jpg") || !strings.Contains(public, "<b>1</b>动态") || strings.Contains(public, "/anonymous.jpg") || strings.Contains(public, "/pending.jpg") || strings.Contains(public, "id=\"settings\"") {
+		t.Fatal("incorrect public space")
+	}
+	private := get("/user", true)
+	for _, key := range []string{"account", "security", "school", "language", "theme", "columns", "font", "appearance", "notifications", "background"} {
+		if strings.Count(private, "data-pane=\""+key+"\"") != 1 || strings.Count(private, "href=\"#settings/"+key+"\"") != 1 {
+			t.Errorf("settings panel %s", key)
+		}
+	}
+	if !strings.Contains(private, "<b>3</b>动态") {
+		t.Error("own count")
+	}
+	home := get("/", false)
+	for _, key := range []string{"story-strip", "space.css", "pulse-plus", "20276791.html"} {
+		if !strings.Contains(home, key) {
+			t.Error(key)
+		}
+	}
+}

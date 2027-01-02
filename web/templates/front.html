@@ -5,7 +5,7 @@
 {{define "pg_index"}}
 <h1 class="sr-only">首页</h1>
 <div class="page-head">
-  {{if .topics}}<div class="topic-bar" data-total="{{len .topics}}">
+  <div class="topic-bar" data-total="{{len .topics}}">
     <div class="topic-chips" id="topic-chips">
       <a class="chip {{if not .topic}}active{{end}}" href="/">全部</a>
       {{range .topicsTop}}<a class="chip {{if eq $.topic .name}}active{{end}}" data-topic="{{.name}}" href="/topic/{{.name}}"># {{.name}}</a>{{end}}
@@ -15,8 +15,18 @@
       <span>展开</span>
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button>
-  </div>{{end}}
+  </div>
 </div>
+{{if not .topic}}
+<div class="spotlights">
+  <div class="story">
+    <div class="story-strip"><a class="story-panel campus" href="/compose"><strong>{{.site}}</strong><span>写下你想说的...</span></a></div>
+    <div class="story-dots"></div>
+  </div>
+  <a class="spot-music" href="/music"><small>PULSE FM</small><strong>音乐</strong></a>
+  <a class="spot-food" href="/food"><small>FOOD MAP</small><strong>必吃榜</strong></a>
+</div>
+{{end}}
 <div class="masonry" id="masonry" data-topic="{{.topic}}" aria-live="polite"></div>
 <div class="load-state" id="load-state" aria-live="polite">加载中...</div>
 <div id="sentinel" class="sentinel"></div>
@@ -69,7 +79,7 @@
 {{$.detail_after}}
 {{end}}
 
-<section class="comments card">
+<section class="comments card" id="comments">
   <h3>评论（<span id="comment-total">{{.commentTotal}}</span>）<small class="muted">支持 @昵称 提醒对方</small></h3>
   <div class="comment-list" id="comment-list" data-post="{{.post.ID}}" data-cursor="{{.commentCursor}}">
     {{range .comments}}
@@ -280,6 +290,7 @@
 
 {{/* ============ 登录 ============ */}}
 {{define "pg_login"}}
+<div class="guest-cover campus"><strong>{{.site}}</strong><span>个人主页</span></div>
 <div class="hub-grid"><div class="hub-main">
 <h1 class="sr-only">用户登录</h1>
 <form class="auth card auth-entry" method="post" action="/login">
@@ -405,7 +416,7 @@
 {{with .err}}<p class="form-err">{{.}}</p>{{end}}
 {{if .self}}{{if .accountNotice}}<p class="form-ok" role="status">{{.accountNotice}}</p>{{end}}{{end}}
 {{if .pw}}<p class="muted">密码已更新，其它设备上的登录已失效。</p>{{end}}
-{{if .self}}<div class="hub-grid"><div class="hub-main">{{end}}
+
 <div class="profile-card card" data-style="{{.card.Style}}" id="profile-card">
   <div class="profile-cover"{{if .card.Cover}} style="background-image:url('{{.card.Cover}}')"{{end}} aria-hidden="true"></div>
   <div class="profile-head">
@@ -429,8 +440,8 @@
       <p class="profile-title" id="profile-title"{{if not .card.Title}} hidden{{end}}>{{.card.Title}}</p>
       <p class="profile-bio" id="profile-bio"{{if not .card.Bio}} hidden{{end}}>{{.card.Bio}}</p>
       {{if .owner.School}}<p class="muted">🏫 {{.owner.School}}{{if eq .owner.SchoolVerified 1}} <span class="post-badge">校园认证</span>{{end}}</p>{{end}}
-      <p class="muted">共 {{len .posts}} 条帖子 · 关注 {{.followingCount}} · 粉丝 {{.followers}}{{if .self}} · 硬币 {{coins .owner.CoinTenths}} 枚{{end}}</p>
-      {{if .userBadges}}<div class="badge-wall profile-badges">{{range .userBadges}}<span class="post-badge">{{.}}</span>{{end}}</div>{{end}}
+      {{if .self}}<a class="balance" href="#coin">硬币 {{coins .owner.CoinTenths}} 枚</a>{{end}}
+      {{if .userBadges}}<div class="badge-wall profile-badges">{{range .userBadges}}{{if ne . (printf "Lv%d" $.ownerLevel.Num)}}<span class="post-badge">{{.}}</span>{{end}}{{end}}</div>{{end}}
     </div>
     {{if .self}}
     <div class="profile-actions">
@@ -452,7 +463,13 @@
   </div>
 </div>
 
-<div class="masonry">
+<div class="space-bar">
+  <nav><a href="#posts">动态</a>{{if .self}}<a href="/compose">发帖</a><a href="/favorites">收藏</a><a href="#settings">设置</a>{{end}}</nav>
+  <div class="space-stats"><span><b>{{.postTotal}}</b>动态</span><span><b>{{.followingCount}}</b>关注</span><span><b>{{.followers}}</b>粉丝</span></div>
+</div>
+{{if .self}}<div class="hub-grid"><div class="hub-main">{{end}}
+<section id="posts"><h2>动态</h2>
+<div class="masonry space-posts">
   {{range .posts}}
   <article class="card post-card">
     <div class="card-head">
@@ -476,7 +493,7 @@
       {{end}}
     </div>
     <a class="card-link" href="/post/{{.ID}}">
-      <p class="content">{{nl2br (snippet .Content 120)}}</p>
+      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet .Content 120)}}</p>
     </a>
     <div class="card-foot">
       <span class="act"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5.2-8-10.4C4 7 6.2 5 8.8 5c1.6 0 2.7.8 3.2 1.7C12.5 5.8 13.6 5 15.2 5 17.8 5 20 7 20 10.6 20 15.8 12 21 12 21z"/></svg>{{.LikeCount}}</span>
@@ -485,10 +502,11 @@
     </div>
   </article>
   {{else}}<p class="empty">暂无帖子</p>{{end}}
-</div>
+</div></section>
 {{if .self}}
 </div>
 <div class="hub-side">
+<a class="space-ribbon" href="#level"><strong>Lv{{.ownerLevel.Num}} · {{.ownerLevel.Exp}} 经验</strong><span>等级与经验 ›</span></a>
 {{template "hub_tools" .}}
 <details class="hub-fold" id="account-bind" {{if or .bindError .accountNotice .err}}open{{end}}>
   <summary>账号与绑定 <small>邮箱与第三方登录</small></summary>
@@ -544,12 +562,23 @@
 </section>
 {{end}}
 </details>
-<details class="hub-fold" id="settings">
-  <summary>个人设置 <small>资料、安全、外观与通知</small></summary>
+<a class="settings-entry" href="#settings">个人设置 <span>›</span></a>
+</div>
+</div>
+<section id="settings" hidden>
+  <header class="set-heading"><a href="#profile-card" aria-label="返回"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 4-8 8 8 8"/></svg></a><h2 tabindex="-1">设置</h2></header>
+  <div class="set-body">
+  <nav class="set-list" aria-label="设置">
+    <div><a href="#settings/account">账号资料</a><a href="#settings/security">安全隐私</a><a href="#settings/school">学校 / 校园认证</a><a href="#account-bind">账号与绑定</a></div>
+    <div><a href="#settings/language">界面语言</a></div>
+    <div><a href="#settings/theme">主题</a><a href="#settings/background">个人背景图</a><a href="#settings/columns">每行帖子数</a><a href="#settings/font">字体大小</a><a href="#settings/appearance">阅读与外观</a></div>
+    <div><a href="#settings/notifications">通知偏好</a><a href="/manual">使用手册</a><a href="/about">关于</a></div>
+  </nav>
   <div id="prefs-page" class="settings-page">
-    <p class="muted">外观修改后立即生效，并自动保存到你的账号。</p>
-    <div class="prefs-group prefs-account">
+
+    <div class="prefs-group prefs-account" data-pane="account">
       <span class="prefs-label">账号资料</span>
+      <div class="set-profile"><strong>{{.owner.Username}}</strong><small>UID {{.owner.ID}} · Lv{{.ownerLevel.Num}}</small></div>
       <div class="prefs-actions">
         <button class="btn btn-ghost" type="button" id="card-edit">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
@@ -562,16 +591,16 @@
       </div>
       <input type="file" id="avatar-input" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
     </div>
-    <form class="prefs-group" method="post" action="/profile/password">
+    <form class="prefs-group" data-pane="security" method="post" action="/profile/password">
       {{template "csrf_field" .csrf}}
       <span class="prefs-label">修改密码</span>
       <label>当前密码<input type="password" name="current_password" required autocomplete="current-password"></label>
       <label>新密码<input type="password" name="password" required minlength="6" maxlength="72" autocomplete="new-password"></label>
       <label>确认新密码<input type="password" name="confirm" required minlength="6" maxlength="72" autocomplete="new-password"></label>
       <button class="btn btn-ghost" type="submit">保存新密码</button>
-      <p class="muted">修改后其它设备上的登录会立即失效。</p>
+      <p class="muted">修改后其它设备上的登录会立即失效。</p><a href="/privacy">隐私政策</a>
     </form>
-    <form class="prefs-group" method="post" action="/profile/school">
+    <form class="prefs-group" data-pane="school" method="post" action="/profile/school">
       {{template "csrf_field" .csrf}}
       <span class="prefs-label">学校 / 校园认证</span>
       <input type="text" name="school" maxlength="40" value="{{.owner.School}}" placeholder="填写学校名称，认证由管理员审核" aria-label="学校名称">
@@ -581,9 +610,8 @@
     {{template "prefs_controls" .}}
     <p class="prefs-status muted" id="prefs-status" role="status" aria-live="polite">设置会自动保存</p>
   </div>
-</details>
-</div>
-</div>
+  </div>
+</section>
 {{end}}
 
 {{if .self}}

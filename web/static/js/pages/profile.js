@@ -303,6 +303,8 @@
         ni.decoding = 'async';
         node.parentNode.replaceChild(ni, node);
       }
+      var headerAvatar = document.querySelector('.pulse-avatar img');
+      if (headerAvatar) headerAvatar.src = url;
       var meta = document.querySelector('meta[name="clv-user-avatar"]');
       if (meta) meta.setAttribute('content', url);
     }

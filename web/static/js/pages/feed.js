@@ -34,6 +34,33 @@
     return img;
   }
 
+  function initStories(posts) {
+    const strip = document.querySelector('.story-strip');
+    if (!strip || strip.dataset.ready) return;
+    strip.dataset.ready = 'true';
+    const dots = document.querySelector('.story-dots');
+    posts.filter(p => p.images && p.images.length).slice(0, 3).forEach(p => {
+      const a = core.el('a', 'story-panel');
+      a.href = '/post/' + p.id;
+      a.appendChild(mediaEl(p.images[0], false));
+      a.appendChild(core.el('span', '', p.content || p.nickname || CLV.tr('帖子详情')));
+      strip.appendChild(a);
+    });
+    if (strip.children.length < 2) return;
+    Array.from(strip.children).forEach((slide,i) => {
+      const dot = core.el('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', (i+1) + ' · ' + slide.textContent.slice(0,42));
+      dot.setAttribute('aria-pressed', String(i === 0));
+      dot.onclick = () => strip.scrollTo({left:i * strip.clientWidth, behavior:CLV.motion.ok() ? 'smooth':'auto'});
+      dots.appendChild(dot);
+    });
+    strip.addEventListener('scroll', () => {
+      const current = Math.round(strip.scrollLeft / strip.clientWidth);
+      Array.from(dots.children).forEach((b,i) => b.setAttribute('aria-pressed',String(i === current)));
+    },{passive:true});
+  }
+
   function cardEl(p) {
     var art = core.el('article', 'card post-card');
 
@@ -81,15 +108,22 @@
       chip.style.marginBottom = '6px';
       link.appendChild(chip);
     }
+    const plain = !(p.images && p.images.length || p.videos && p.videos.length);
+    if (plain) {
+      link.classList.add('note-cover');
+      link.dataset.tint = String(p.id % 5);
+    }
     link.appendChild(core.el('p', 'content', p.content || ''));
     if (p.images && p.images.length) {
       var grid = core.el('div', 'media-grid media-' + Math.min(p.images.length, 4));
-      for (var i = 0; i < p.images.length; i++) grid.appendChild(mediaEl(p.images[i], false));
+      grid.appendChild(mediaEl(p.images[0], false));
       link.appendChild(grid);
     }
-    if (p.videos && p.videos.length) {
-      for (var j = 0; j < p.videos.length; j++) link.appendChild(mediaEl(p.videos[j], true));
+    else if (p.videos && p.videos.length) {
+      link.appendChild(mediaEl(p.videos[0], true));
     }
+    const count = (p.images || []).length + (p.videos || []).length;
+    if (count > 1) link.appendChild(core.el('span', 'media-total', '+' + (count - 1)));
     art.appendChild(link);
 
     var cmts = p.comments || [];
@@ -116,7 +150,9 @@
     like.appendChild(core.svgIcon(ICONS.heart, 17));
     like.appendChild(core.el('span', 'like-count', p.likes || 0));
     acts.appendChild(like);
-    var cm = core.el('span', 'act');
+    var cm = core.el('a', 'act');
+    cm.href = link.href + '#comments';
+    cm.setAttribute('aria-label', CLV.tr('评论'));
     cm.appendChild(core.svgIcon(ICONS.comment, 17));
     cm.appendChild(document.createTextNode(p.comment_count || 0));
     acts.appendChild(cm);
@@ -312,6 +348,7 @@
             return;
           }
           var posts = r.posts || [];
+          if (!last) initStories(posts);
           var added = [];
           posts.forEach(function (p) {
             var card = cardEl(p);
@@ -321,7 +358,7 @@
           staggerCards(added);
           if (posts.length) last = posts[posts.length - 1].id;
           if (posts.length < PAGE) {
-            finish(last ? window.CLV.tr('已经到底啦') : window.CLV.tr('还没有帖子，点击右下角发布第一条'));
+            finish(last ? window.CLV.tr('已经到底啦') : window.CLV.tr('暂无帖子'));
             return;
           }
           state.textContent = '';
@@ -367,6 +404,8 @@
     if (!bar || !chips || !toggle) return;
     var total = parseInt(bar.getAttribute('data-total'), 10) || 0;
     var shown = chips.querySelectorAll('a.chip[data-topic]').length;
+    var current = chips.querySelector('.active');
+    if (current) chips.scrollLeft = Math.max(0, current.offsetLeft - chips.offsetLeft - 18);
     if (total <= shown) { toggle.hidden = true; return; }
     toggle.hidden = false;
     var label = toggle.querySelector('span');

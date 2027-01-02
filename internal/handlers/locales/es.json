@@ -1707,7 +1707,7 @@
   "用户名需为 3-20 位字母、数字、下划线或中文": "Nombre del usuario necesita 3-20 bits de letra, número, subrayado o chino",
   "用户名需为 3–20 位中文、字母、数字或下划线；如果提示“管理员专享”或“已被占用”，请更换用户名。管理员专享昵称不能由普通用户注册。": "El nombre de usuario debe ser de 3-20 bits chino, letra, número o subrayado; cambiar el nombre de usuario si se le pide que “administre solo” o “ocupado”. El nombre de administrador específico no puede ser registrado por un usuario normal.",
   "用户数": "Número de usuarios",
-  "用户服务": "Servicios de usuario",
+  "用户服务": "Servicios",
   "用户登录": "Iniciar sesión",
   "用户管理": "Gestión de usuarios",
   "用户管理列表": "Lista de Gestión de Usuarios",
@@ -2184,7 +2184,7 @@
   "运行平台": "Plataforma de ejecución",
   "近 7 天趋势": "Casi 7 días de tendencias",
   "近7天活跃用户": "Usuarios activos para casi 7 días",
-  "返回": "Atrás",
+  "返回": "Volver",
   "返回前台": "De vuelta a la recepción.",
   "返回插件管理": "Gestión de plugins de retorno",
   "返回最早待办": "Volver a la primera vez a",
@@ -2357,5 +2357,11 @@
   "；确定启用吗？": "¿;Resert habilitado?",
   "；系统仍会记录发布账号、IP 地址与浏览器指纹/设备标识，用于安全审计、违规处理和争议核查。匿名不等于免责。匿名帖不接受投币。": "El sistema sigue registrando el número de cuenta de correo, dirección IP y identificador de huellas dactilares/equipamiento del navegador para auditorías de seguridad, irregularidad y verificación de controversias.",
   "；系统仍记录发布账号、IP 地址和浏览器指纹/设备标识，用于安全审计、违规处理、争议核查与依法配合调查，不在普通页面公开。匿名不等于免责。匿名帖不接受投币。": "El sistema sigue registrando la publicación de números de cuenta, direcciones IP y identificadores de huellas dactilares/equipamiento del navegador para auditorías de seguridad, irregularidades, verificación de controversias y cooperación jurídica en investigaciones, que no se publican en la página regular.",
-  "📖 使用说明": "• Descripción del uso"
+  "📖 使用说明": "• Descripción del uso",
+  "动态": "Publicaciones",
+  "关注": "Siguiendo",
+  "粉丝": "Seguidores",
+  "安全隐私": "Seguridad y privacidad",
+  "硬币": "Monedas",
+  "等级与经验 ›": "Nivel y experiencia ›"
 }

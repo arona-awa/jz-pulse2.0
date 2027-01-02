@@ -414,7 +414,7 @@ func (a Appearance) Normalize() Appearance {
 
 // DefaultPrefs 未登录/未设置时的默认值
 func DefaultPrefs() Prefs {
-	return Prefs{Theme: "dark", Columns: 1, FontScale: 100, EmailNewPost: 1, EmailComment: 1, Lang: "zh", Appearance: Appearance{}.Normalize()}
+	return Prefs{Theme: "dark", Columns: 3, FontScale: 100, EmailNewPost: 1, EmailComment: 1, Lang: "zh", Appearance: Appearance{}.Normalize()}
 }
 
 // Normalize 把非法值收敛到受支持范围

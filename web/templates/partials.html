@@ -5,8 +5,8 @@
 
 {{/* 通知偏好 / 主题 / 个人背景图 / 每行帖子数 / 字体大小：pg_profile 设置弹窗与 pg_settings 共用 */}}
 {{define "prefs_controls"}}
-<div class="prefs-group">{{template "language_picker" .}}</div>
-<div class="prefs-group">
+<div class="prefs-group" data-pane="language">{{template "language_picker" .}}</div>
+<div class="prefs-group" data-pane="notifications">
   <span class="prefs-label">通知偏好</span>
   <label class="check-row"><input type="checkbox" id="pref-email-post" {{if eq .prefs.EmailNewPost 1}}checked{{end}}> 新帖邮件提醒</label>
   <label class="check-row"><input type="checkbox" id="pref-email-comment" {{if eq .prefs.EmailComment 1}}checked{{end}}> 评论 / @提醒邮件</label>
@@ -14,7 +14,7 @@
   <p class="muted" id="notify-status" role="status" aria-live="polite"></p>
 </div>
 {{template "appearance_controls" .}}
-<div class="prefs-group">
+<div class="prefs-group" data-pane="theme">
   <span class="prefs-label">主题</span>
   <div class="prefs-options" data-group="theme" role="group" aria-label="主题">
     <button type="button" data-value="light" aria-pressed="{{if eq .prefs.Theme "light"}}true{{else}}false{{end}}">浅色</button>
@@ -27,7 +27,7 @@
     <button type="button" data-value="sunset" aria-pressed="{{if eq .prefs.Theme "sunset"}}true{{else}}false{{end}}">暖阳</button>
   </div>
 </div>
-<div class="prefs-group">
+<div class="prefs-group" data-pane="background">
   <span class="prefs-label">个人背景图</span>
   <p class="muted">仅自己可见，不会共享给其他用户；未设置时使用站点背景。</p>
   {{if .prefs.Bg}}
@@ -42,7 +42,7 @@
   <input type="file" id="prefs-bg-input" accept="image/jpeg,image/png,image/webp" hidden>
   <p class="muted" id="prefs-bg-status" role="status" aria-live="polite"></p>
 </div>
-<div class="prefs-group">
+<div class="prefs-group" data-pane="columns">
   <span class="prefs-label">每行帖子数</span>
   <div class="prefs-options" data-group="columns" role="group" aria-label="每行帖子数">
     <button type="button" data-value="1" aria-pressed="{{if eq .prefs.Columns 1}}true{{else}}false{{end}}">1 列</button>
@@ -50,7 +50,7 @@
     <button type="button" data-value="3" aria-pressed="{{if eq .prefs.Columns 3}}true{{else}}false{{end}}">3 列</button>
   </div>
 </div>
-<div class="prefs-group">
+<div class="prefs-group" data-pane="font">
   <span class="prefs-label">字体大小 <b id="prefs-font-value">{{.prefs.FontScale}}%</b></span>
   <input type="range" id="prefs-font" min="80" max="140" step="1" value="{{.prefs.FontScale}}" aria-label="字体大小">
 </div>
@@ -68,7 +68,7 @@
 {{end}}
 
 {{define "appearance_controls"}}
-<div class="prefs-group">
+<div class="prefs-group" data-pane="appearance">
   <span class="prefs-label">阅读与外观</span>
   <div class="appearance-preview card">
     <strong>校园墙 · 阅读预览</strong>

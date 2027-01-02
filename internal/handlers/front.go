@@ -1119,13 +1119,14 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 		where = "user_id=?"
 	}
 	rows, err := database.DB.Query(
-		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),like_count,comment_count,coin_count,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,'') FROM posts WHERE "+where+" ORDER BY id DESC LIMIT 100", uid)
+		"SELECT id,IFNULL(nickname,'匿名'),IFNULL(content,''),like_count,comment_count,coin_count,IFNULL(is_admin,0),IFNULL(badges,''),IFNULL(created_at,''),IFNULL((SELECT path FROM medias WHERE post_id=posts.id AND type<>'video' ORDER BY id LIMIT 1),'') FROM posts WHERE "+where+" ORDER BY id DESC LIMIT 100", uid)
 	if err != nil {
 		http.Error(w, "查询失败", http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
 	type own struct {
+		Cover        string
 		ID           int64
 		Nickname     string
 		Avatar       string
@@ -1142,7 +1143,7 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var p own
 		_ = rows.Scan(&p.ID, &p.Nickname, &p.Content, &p.LikeCount, &p.CommentCount, &p.Coins,
-			&p.IsAdmin, &p.BadgesRaw, &p.CreatedAt)
+			&p.IsAdmin, &p.BadgesRaw, &p.CreatedAt, &p.Cover)
 		p.Avatar = u.Avatar
 		p.Badges = models.DisplayBadges(int64(p.IsAdmin), p.BadgesRaw)
 		posts = append(posts, p)
@@ -1158,7 +1159,7 @@ func Profile(w http.ResponseWriter, r *http.Request) {
 		account = oauthAccountInfo(u)
 	}
 	Render(w, r, "layout.html", "pg_profile", map[string]any{
-		"owner": &owner, "posts": posts,
+		"owner": &owner, "posts": posts, "postTotal": models.QueryInt("SELECT COUNT(*) FROM posts WHERE "+where, uid),
 		"ownerLevel": models.LevelForExp(u.Exp),
 		"card":       models.GetCard(uid),
 		"self":       isSelf, "admin": a != nil,
