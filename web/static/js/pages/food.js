@@ -94,12 +94,52 @@
     }
   }
 
+  function initFoodFilter() {
+    var bar = document.getElementById('food-filter-bar');
+    var grid = document.getElementById('food-grid');
+    if (!bar || !grid) return;
+    var tabs = bar.querySelectorAll('button[data-food-tag]');
+    var cards = grid.querySelectorAll('.food-card[data-tag]');
+    var empty = document.getElementById('food-filter-empty');
+    var resetBtn = document.getElementById('food-filter-reset');
+    var totalEl = document.getElementById('food-total');
+    if (!tabs.length) return;
+
+    function apply(tag) {
+      var visible = 0;
+      for (var i = 0; i < tabs.length; i++) {
+        var on = (tabs[i].getAttribute('data-food-tag') || '') === tag;
+        tabs[i].classList.toggle('active', on);
+        tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+        tabs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      for (var j = 0; j < cards.length; j++) {
+        var match = !tag || cards[j].getAttribute('data-tag') === tag;
+        cards[j].hidden = !match;
+        if (match) visible++;
+      }
+      if (empty) empty.hidden = visible > 0;
+      if (totalEl) totalEl.textContent = visible + window.CLV.tr(' 家店铺');
+    }
+
+    for (var k = 0; k < tabs.length; k++) {
+      tabs[k].addEventListener('click', function () {
+        apply(this.getAttribute('data-food-tag') || '');
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () { apply(''); });
+    }
+  }
+
   CLV.pages.food = {
     initFoodImagePreview: initFoodImagePreview,
     initFoodCaptcha: initFoodCaptcha,
-    initFoodRating: initFoodRating
+    initFoodRating: initFoodRating,
+    initFoodFilter: initFoodFilter
   };
   CLV.registerInit('initFoodImagePreview', initFoodImagePreview);
   CLV.registerInit('initFoodCaptcha', initFoodCaptcha);
   CLV.registerInit('initFoodRating', initFoodRating);
+  CLV.registerInit('initFoodFilter', initFoodFilter);
 })();

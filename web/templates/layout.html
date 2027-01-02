@@ -74,10 +74,12 @@ setTimeout(function () {
 {{if $hub}}<link rel="stylesheet" href="/static/css/user.css?v={{.assetVer}}">{{end}}
 <link rel="stylesheet" href="/static/css/appearance.css?v={{.assetVer}}">
 {{$pulse := or (eq .Page "pg_index") (eq .Page "pg_login") (eq .Page "pg_profile")}}
+{{$section := or (eq .Page "pg_food") (eq .Page "pg_food_new") (eq .Page "pg_food_detail") (eq .Page "pg_chat") (eq .Page "pg_about")}}
 {{if $mini}}<link rel="stylesheet" href="/static/css/navigation.css?v={{.assetVer}}">{{end}}
 {{if $pulse}}<link rel="stylesheet" href="/static/css/space.css?v={{.assetVer}}">{{end}}
+{{if $section}}<link rel="stylesheet" href="/static/css/sections.css?v={{.assetVer}}">{{end}}
 </head>
-<body data-page="{{.Page}}" class="{{if $pulse}}pulse {{end}}{{if $mini}}site-shell has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
+<body data-page="{{.Page}}" class="{{if $pulse}}pulse {{end}}{{if $section}}pulse-section {{end}}{{if $mini}}site-shell has-capsule-nav{{end}}{{if .bg}} has-site-bg{{end}}{{if not .user}} guest-plain{{end}}">
 <a class="skip-link" href="#main-content">{{.T.Do "跳到主要内容" "Skip to content"}}</a>
 {{if and (ne .Page "pg_install") (ne .Page "pg_terms") (ne .Page "pg_privacy") (ne .Page "pg_child_privacy") (ne .Page "pg_manual")}}
 <div id="site-splash" role="img" aria-label="{{.site}} 开屏">

@@ -135,4 +135,34 @@ func TestSpaceLayout(t *testing.T) {
 			t.Error(key)
 		}
 	}
+	if strings.Contains(home, "sections.css") {
+		t.Error("home should not load sections.css")
+	}
+	if _, err := database.DB.Exec("INSERT INTO food_places(user_id,shop_name,location,description,tag,status,created_at) VALUES (1,'测试面馆','北门','好吃','正餐',1,'2027-01-02T00:00:00Z')"); err != nil {
+		t.Fatal(err)
+	}
+	foodPage := get("/food", true)
+	for _, key := range []string{"sections.css", "pulse-section", `id="food-filter-bar"`, `data-food-tag="正餐"`, `data-rank="1"`} {
+		if !strings.Contains(foodPage, key) {
+			t.Errorf("/food missing %s", key)
+		}
+	}
+	foodDetail := get("/food/1", true)
+	for _, key := range []string{"sections.css", "food-detail-grid", "food-score-panel"} {
+		if !strings.Contains(foodDetail, key) {
+			t.Errorf("/food/1 missing %s", key)
+		}
+	}
+	chatPage := get("/chat", true)
+	for _, key := range []string{"sections.css", "chat-shell", "chat-rail", "chat-send-label"} {
+		if !strings.Contains(chatPage, key) {
+			t.Errorf("/chat missing %s", key)
+		}
+	}
+	aboutPage := get("/about", false)
+	for _, key := range []string{"sections.css", "about-grid", "about-banner", "about-card card reveal"} {
+		if !strings.Contains(aboutPage, key) {
+			t.Errorf("/about missing %s", key)
+		}
+	}
 }
