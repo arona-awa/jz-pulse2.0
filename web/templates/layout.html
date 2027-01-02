@@ -103,12 +103,14 @@ setTimeout(function () {
 <header class="topbar">
   {{if $back}}<a class="nav-return" href="{{$back}}" aria-label="返回" title="返回"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a>{{end}}
   <a class="pulse-avatar" href="/user" aria-label="个人主页"><img alt="" src="{{if and .user .user.Avatar}}{{.user.Avatar}}{{else}}/static/favicon-192x192.png?v={{.assetVer}}{{end}}"></a>
+  <a class="pulse-settings" href="{{if .user}}/user#settings{{else}}/user?next=/user%23settings#settings{{end}}" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.5h.09A1.7 1.7 0 0 0 10.08 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.87z"/></svg></a>
   <a class="brand" href="/">{{.site}}</a>
   <nav class="pulse-nav" aria-label="主导航">
     <a href="/"{{if $home}} aria-current="page"{{end}}>首页</a>
     <a href="/food"{{if $food}} aria-current="page"{{end}}>必吃榜</a>
     <a href="/chat"{{if eq .Page "pg_chat"}} aria-current="page"{{end}}>聊天室</a>
     <a href="/user"{{if $account}} aria-current="page"{{end}}>用户</a>
+    <a class="pulse-nav-settings" href="{{if .user}}/user#settings{{else}}/user?next=/user%23settings#settings{{end}}">设置</a>
     <a href="/about"{{if eq .Page "pg_about"}} aria-current="page"{{end}}>关于</a>
   </nav>
   <nav class="topnav">

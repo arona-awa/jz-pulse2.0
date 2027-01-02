@@ -44,7 +44,9 @@
 </div>
 <div class="prefs-group" data-pane="columns">
   <span class="prefs-label">每行帖子数</span>
-  <div class="prefs-options" data-group="columns" role="group" aria-label="每行帖子数">
+  <label class="check-row"><input type="checkbox" id="pref-cols-custom" {{if gt .prefs.Columns 0}}checked{{end}}> 自定义每行帖子数</label>
+  <p class="muted">关闭时按屏幕宽度自动适配列数。</p>
+  <div class="prefs-options" data-group="columns" role="group" aria-label="每行帖子数"{{if eq .prefs.Columns 0}} hidden{{end}}>
     <button type="button" data-value="1" aria-pressed="{{if eq .prefs.Columns 1}}true{{else}}false{{end}}">1 列</button>
     <button type="button" data-value="2" aria-pressed="{{if eq .prefs.Columns 2}}true{{else}}false{{end}}">2 列</button>
     <button type="button" data-value="3" aria-pressed="{{if eq .prefs.Columns 3}}true{{else}}false{{end}}">3 列</button>

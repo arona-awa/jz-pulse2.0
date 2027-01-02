@@ -2408,5 +2408,8 @@
   "斜体文字": "Italic text",
   "删除线文字": "Strikethrough text",
   "代码": "code",
-  "代码内容": "code block"
+  "代码内容": "code block",
+  "自定义每行帖子数": "Custom posts per row",
+  "关闭时按屏幕宽度自动适配列数。": "Automatically adapts columns to screen width when off.",
+  "自适应": "Auto"
 }

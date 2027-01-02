@@ -185,4 +185,25 @@ func TestSpaceLayout(t *testing.T) {
 			}
 		}
 	}
+	// 默认每行帖子数应关闭（0 = 自适应），且顶栏“用户”旁有直达“设置”入口
+	if models.DefaultPrefs().Columns != 0 {
+		t.Fatalf("expected default Columns=0, got %d", models.DefaultPrefs().Columns)
+	}
+	if !strings.Contains(home, `class="pulse-nav-settings"`) || !strings.Contains(home, `class="pulse-settings"`) {
+		t.Error("topbar missing settings shortcuts next to user")
+	}
+	if !strings.Contains(private, `data-clv-cols="0"`) || !strings.Contains(private, `id="pref-cols-custom"`) {
+		t.Error("settings missing optional columns toggle default off")
+	}
+	// 已有列数配置的老用户保存其它设置后，原列数应保留
+	if _, err := database.DB.Exec("INSERT INTO user_prefs(user_id,theme,cols,font_scale,updated_at) VALUES(1,'dark',2,100,'2027-01-02T00:00:00Z')"); err != nil {
+		t.Fatal(err)
+	}
+	if p := models.GetPrefs(1); p.Columns != 2 {
+		t.Fatalf("existing user saved cols=2 should be preserved, got %d", p.Columns)
+	}
+	savedUserPage := get("/user", true)
+	if !strings.Contains(savedUserPage, `data-clv-cols="2"`) || !strings.Contains(savedUserPage, `id="pref-cols-custom" checked`) {
+		t.Error("existing user custom columns preference not reflected as checked")
+	}
 }

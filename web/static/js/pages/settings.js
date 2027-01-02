@@ -41,10 +41,12 @@
       title.focus({preventScroll:true});
     }
     function summaries() {
+      const colsToggle = document.getElementById('pref-cols-custom');
+      const colsActive = page.querySelector('[data-group="columns"] [aria-pressed="true"]');
       const values = {
         language: document.querySelector('#pref-lang option:checked'),
         theme: page.querySelector('[data-group="theme"] [aria-pressed="true"]'),
-        columns: page.querySelector('[data-group="columns"] [aria-pressed="true"]'),
+        columns: (colsToggle && !colsToggle.checked) ? { textContent: window.CLV.tr('自适应') } : colsActive,
         font: document.getElementById('prefs-font-value')
       };
       links.forEach(a => {
@@ -73,9 +75,12 @@
     var fontVal = document.getElementById('prefs-font-value');
     var emailPost = document.getElementById('pref-email-post');
     var emailComment = document.getElementById('pref-email-comment');
+    var colsToggle = document.getElementById('pref-cols-custom');
+    var colsGroup = scope.querySelector('.prefs-options[data-group="columns"]');
     var langSel = document.getElementById('pref-lang');
     var status = document.getElementById('prefs-status');
     var timer = null, fontRaf = 0, pendingSize = 0;
+    var lastCustomCols = '2';
 
     var modalCtrl = modal && CLV.modal ? CLV.modal.bind(modal, {
       initialFocus: closeBtn || scope.querySelector('.prefs-options button'),
@@ -83,7 +88,10 @@
     }) : null;
 
     function curTheme() { return root.getAttribute('data-clv-theme') || 'dark'; }
-    function curCols() { return root.getAttribute('data-clv-cols') || '1'; }
+    function curCols() {
+      var v = root.getAttribute('data-clv-cols');
+      return v == null || v === '' ? '0' : v;
+    }
     function curFont() {
       if (font && font.value) return parseInt(font.value, 10) || 100;
       var z = getComputedStyle(root).getPropertyValue('--clv-font-scale').trim();
@@ -92,11 +100,16 @@
     function setStatus(t) { if (status) status.textContent = t; }
 
     function mark() {
+      var c = curCols();
+      var customOn = c !== '0';
+      if (customOn) lastCustomCols = c;
+      if (colsToggle) colsToggle.checked = customOn;
+      if (colsGroup) colsGroup.hidden = !customOn;
       var groups = scope.querySelectorAll('.prefs-options');
       for (var i = 0; i < groups.length; i++) {
         var g = groups[i];
         var name = g.getAttribute('data-group');
-        var want = name === 'theme' ? curTheme() : curCols();
+        var want = name === 'theme' ? curTheme() : c;
         var btns = g.querySelectorAll('button');
         for (var j = 0; j < btns.length; j++) {
           var on = btns[j].getAttribute('data-value') === want;
@@ -129,13 +142,21 @@
     fields.forEach(function (field) {
       field.addEventListener('change', function () { preview(); persist(); });
     });
+    if (colsToggle) {
+      colsToggle.addEventListener('change', function () {
+        var nextCols = colsToggle.checked ? (lastCustomCols || '2') : '0';
+        apply(curTheme(), nextCols, curFont());
+        mark();
+        persist();
+      });
+    }
     var reset = document.getElementById('appearance-reset');
     if (reset) reset.onclick = function () {
       fields.forEach(function (field) { field.selectedIndex = 0; });
       font.value = 100;
       if (fontRaf) cancelAnimationFrame(fontRaf);
       fontRaf = 0;
-      apply('dark', '3', 100);
+      apply('dark', '0', 100);
       preview();
       mark();
       persist();

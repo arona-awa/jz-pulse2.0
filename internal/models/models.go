@@ -373,7 +373,7 @@ func NilStr(ns sql.NullString) string {
 // Prefs 用户个性化设置（服务端持久化）
 type Prefs struct {
 	Theme        string `json:"theme"`      // light | dark | auto
-	Columns      int    `json:"columns"`    // 1 | 2 | 3
+	Columns      int    `json:"columns"`    // 0(自适应) | 1 | 2 | 3
 	FontScale    int    `json:"font_scale"` // 90 | 100 | 115
 	EmailNewPost int    `json:"email_new_post"`
 	EmailComment int    `json:"email_comment"`
@@ -414,7 +414,7 @@ func (a Appearance) Normalize() Appearance {
 
 // DefaultPrefs 未登录/未设置时的默认值
 func DefaultPrefs() Prefs {
-	return Prefs{Theme: "dark", Columns: 3, FontScale: 100, EmailNewPost: 1, EmailComment: 1, Lang: "zh", Appearance: Appearance{}.Normalize()}
+	return Prefs{Theme: "dark", Columns: 0, FontScale: 100, EmailNewPost: 1, EmailComment: 1, Lang: "zh", Appearance: Appearance{}.Normalize()}
 }
 
 // Normalize 把非法值收敛到受支持范围
@@ -424,8 +424,8 @@ func (p Prefs) Normalize() Prefs {
 	default:
 		p.Theme = "auto"
 	}
-	if p.Columns < 1 || p.Columns > 3 {
-		p.Columns = 1
+	if p.Columns < 0 || p.Columns > 3 {
+		p.Columns = 0
 	}
 	if p.FontScale < 80 || p.FontScale > 140 {
 		p.FontScale = 100
