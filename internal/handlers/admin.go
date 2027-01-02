@@ -214,12 +214,7 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		rows.Close()
 	}
-	var mem runtime.MemStats
-	runtime.ReadMemStats(&mem)
-	dbDriver := strings.ToUpper(database.Driver)
-	if dbDriver == "" {
-		dbDriver = "SQLITE"
-	}
+	sm := collectSystemMetrics()
 	data := map[string]any{
 		"users":     models.QueryInt("SELECT COUNT(1) FROM users"),
 		"posts":     models.QueryInt("SELECT COUNT(1) FROM posts"),
@@ -231,13 +226,14 @@ func AdminDashboard(w http.ResponseWriter, r *http.Request) {
 		"topPosts":  topPosts,
 		"messages":  models.QueryInt("SELECT COUNT(1) FROM messages"),
 		"auditLogs": models.QueryInt("SELECT COUNT(1) FROM audit_logs"),
+		"metrics":   sm,
 		"serverInfo": map[string]any{
-			"uptime":     formatUptime(time.Since(serverBootTime)),
-			"memMB":      fmt.Sprintf("%.1f MB", float64(mem.Alloc)/(1024*1024)),
-			"goroutines": runtime.NumGoroutine(),
-			"goVersion":  runtime.Version(),
-			"platform":   runtime.GOOS + "/" + runtime.GOARCH,
-			"dbDriver":   dbDriver,
+			"uptime":     sm.Uptime,
+			"memMB":      sm.ProcMem,
+			"goroutines": sm.Goroutines,
+			"goVersion":  sm.GoVersion,
+			"platform":   sm.Platform,
+			"dbDriver":   sm.DBDriver,
 			"aiReady":    ai.Enabled(),
 		},
 	}

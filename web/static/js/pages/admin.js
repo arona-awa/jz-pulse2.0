@@ -448,6 +448,83 @@
         setForm.addEventListener('change', markDirty);
       }
     }
+
+    // 仪表盘服务器资源环形仪表 + 实时走势图（每 5 秒轮询，切后台暂停）
+    var metricsPanel = document.getElementById('server-metrics-panel');
+    if (metricsPanel) {
+      var RING_C = 213.63;
+      function setGauge(prefix, pct, supported) {
+        var box = document.getElementById('gauge-' + prefix);
+        var ring = document.getElementById('m-' + prefix + '-ring');
+        var val = document.getElementById('m-' + prefix + '-pct');
+        if (!supported || pct < 0 || isNaN(pct)) {
+          if (ring) ring.style.strokeDashoffset = String(RING_C);
+          if (val) val.textContent = 'N/A';
+          if (box) { box.classList.remove('is-warn', 'is-danger'); }
+          return;
+        }
+        var p = Math.max(0, Math.min(100, Number(pct)));
+        if (ring) ring.style.strokeDashoffset = String((RING_C * (1 - p / 100)).toFixed(2));
+        if (val) val.textContent = p.toFixed(1) + '%';
+        if (box) {
+          box.classList.toggle('is-danger', p >= 90);
+          box.classList.toggle('is-warn', p >= 80 && p < 90);
+        }
+      }
+      function buildSparkPoints(arr) {
+        if (!arr || !arr.length) return '';
+        var list = arr.length === 1 ? [arr[0], arr[0]] : arr;
+        var w = 320, topY = 12, botY = 100, span = botY - topY;
+        var pts = [];
+        for (var i = 0; i < list.length; i++) {
+          var x = (i / (list.length - 1)) * w;
+          var v = Math.max(0, Math.min(100, Number(list[i]) || 0));
+          var y = botY - (v / 100) * span;
+          pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+        }
+        return pts.join(' ');
+      }
+      function renderHistory(cpuArr, memArr) {
+        var cpuLine = document.getElementById('m-cpu-line');
+        var cpuArea = document.getElementById('m-cpu-area');
+        var memLine = document.getElementById('m-mem-line');
+        var cPts = buildSparkPoints(cpuArr);
+        if (cpuLine) cpuLine.setAttribute('points', cPts);
+        if (cpuArea) cpuArea.setAttribute('points', cPts ? ('0,100 ' + cPts + ' 320,100') : '');
+        if (memLine) memLine.setAttribute('points', buildSparkPoints(memArr));
+      }
+      function applyMetrics(m) {
+        if (!m) return;
+        setGauge('cpu', m.cpu_percent, m.cpu_supported);
+        setGauge('mem', m.mem_percent, m.mem_supported);
+        setGauge('disk', m.disk_percent, m.disk_supported);
+        var el;
+        if ((el = document.getElementById('m-cpu-sub')) && m.cpu_cores) el.textContent = m.cpu_cores + ' ' + window.CLV.tr('核心');
+        if ((el = document.getElementById('m-mem-sub'))) el.textContent = m.mem_supported ? (m.mem_used + ' / ' + m.mem_total) : (window.CLV.tr('进程 ') + m.proc_mem);
+        if ((el = document.getElementById('m-disk-sub')) && m.disk_supported) el.textContent = m.disk_used + ' / ' + m.disk_total;
+        if ((el = document.getElementById('m-uptime')) && m.uptime) el.textContent = m.uptime;
+        if ((el = document.getElementById('m-proc-mem')) && m.proc_mem) el.textContent = m.proc_mem;
+        if ((el = document.getElementById('m-goroutines')) && typeof m.goroutines === 'number') el.textContent = String(m.goroutines);
+        if ((el = document.getElementById('m-load')) && m.load_avg) el.textContent = m.load_avg;
+        renderHistory(m.cpu_history || [], m.mem_history || []);
+      }
+      // 首屏立刻渲染服务端直出的环形进度
+      var initCpu = parseFloat(metricsPanel.dataset.cpuPct);
+      var initMem = parseFloat(metricsPanel.dataset.memPct);
+      var initDisk = parseFloat(metricsPanel.dataset.diskPct);
+      setGauge('cpu', initCpu, initCpu >= 0);
+      setGauge('mem', initMem, initMem >= 0);
+      setGauge('disk', initDisk, initDisk >= 0);
+
+      function pollMetrics() {
+        if (document.hidden || !CLV.api) return;
+        CLV.api('/admin/api/metrics').then(function (r) {
+          if (r && r.ok && r.metrics) applyMetrics(r.metrics);
+        }, function () { });
+      }
+      pollMetrics();
+      setInterval(pollMetrics, 5000);
+    }
   }
 
   function initMigrate() {

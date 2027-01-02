@@ -189,4 +189,51 @@ func TestAdminReportHandleIdempotent(t *testing.T) {
 	}
 }
 
+func TestAdminMetricsAPIAndVisuals(t *testing.T) {
+	setupSite(t)
+	if _, err := database.DB.Exec("INSERT INTO admins(id,username,password,role,perms) VALUES (1,'root','x','super','')"); err != nil {
+		t.Fatal(err)
+	}
+	h := middleware.Use(buildMux())
+
+	// 未登录访问必须被拦截（401）
+	rUnauth := httptest.NewRequest("GET", "/admin/api/metrics", nil)
+	wUnauth := httptest.NewRecorder()
+	h.ServeHTTP(wUnauth, rUnauth)
+	if wUnauth.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauthenticated /admin/api/metrics, got %d", wUnauth.Code)
+	}
+
+	// 管理员登录访问应返回 JSON 指标与历史数组
+	r := httptest.NewRequest("GET", "/admin/api/metrics", nil)
+	r.AddCookie(&http.Cookie{Name: "clv_admin", Value: util.SignSessionRoleVersion(1, util.SessionRoleAdmin, 0, time.Hour)})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET /admin/api/metrics: %d %.180s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	for _, want := range []string{`"ok":true`, `"cpu_percent"`, `"mem_percent"`, `"disk_percent"`, `"cpu_history"`, `"mem_history"`, `"cpu_cores"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("/admin/api/metrics missing %s", want)
+		}
+	}
+
+	// 仪表盘应渲染环形仪表、实时走势 SVG 与 7 日柱状图
+	rDash := httptest.NewRequest("GET", "/admin", nil)
+	rDash.AddCookie(&http.Cookie{Name: "clv_admin", Value: util.SignSessionRoleVersion(1, util.SessionRoleAdmin, 0, time.Hour)})
+	wDash := httptest.NewRecorder()
+	h.ServeHTTP(wDash, rDash)
+	if wDash.Code != http.StatusOK {
+		t.Fatalf("GET /admin: %d", wDash.Code)
+	}
+	dash := wDash.Body.String()
+	for _, want := range []string{`id="server-metrics-panel"`, `id="m-cpu-ring"`, `id="m-mem-ring"`, `id="m-disk-ring"`, `id="m-history-svg"`, `class="trend-vchart"`} {
+		if !strings.Contains(dash, want) {
+			t.Errorf("/admin missing %s", want)
+		}
+	}
+}
+
+
 

@@ -2445,5 +2445,15 @@
   "邮件通知": "Mail & SMTP",
   "高级与运维": "Advanced & Ops",
   "修改基础、认证、邮件或高级配置后点击保存生效": "Click Save after modifying general, auth, mail, or advanced settings",
-  "有未保存的配置更改，请点击右侧「保存设置」生效": "Unsaved changes — click Save Settings to apply"
+  "有未保存的配置更改，请点击右侧「保存设置」生效": "Unsaved changes — click Save Settings to apply",
+  "进程内存": "Process memory",
+  "服务器资源监控": "Server resource monitor",
+  "每 5 秒自动刷新": "Auto-refresh every 5s",
+  "CPU 调用率": "CPU usage",
+  "物理内存": "Memory usage",
+  "磁盘占用": "Disk usage",
+  "核心": "cores",
+  "进程 ": "Process ",
+  "实时资源走势（近 1 分钟）": "Live usage trend (last 1m)",
+  "CPU 与内存实时走势图": "Live CPU and memory usage chart"
 }
