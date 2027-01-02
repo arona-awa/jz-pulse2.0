@@ -21,7 +21,21 @@
 .plugin-config .plugin-help { margin: -6px 0 8px; }
 
 /* ---------------- 后台骨架（移动优先：抽屉侧栏） ---------------- */
-.admin-body { background: var(--clv-bg); }
+.admin-body {
+  background: var(--clv-bg);
+  --clv-accent: #2563eb;
+  --clv-accent-2: #1d4ed8;
+  --clv-accent-soft: #e8f1ff;
+  --clv-accent-text: #1d4ed8;
+  --clv-focus-ring-color: #2563eb;
+}
+html[data-clv-cz-mode="dark"] .admin-body {
+  --clv-accent: #3b82f6;
+  --clv-accent-2: #60a5fa;
+  --clv-accent-soft: rgba(59, 130, 246, .18);
+  --clv-accent-text: #93c5fd;
+  --clv-focus-ring-color: #60a5fa;
+}
 .admin-body .site-bg { display: none; }
 
 .sidebar {
@@ -58,9 +72,9 @@
 
     @media (hover: hover) and (pointer: fine) {  .side-nav a:hover { background: var(--clv-soft); color: var(--clv-text); }}
 
-.side-nav a.active {
+.admin-body .side-nav a.active {
   background: var(--clv-accent-soft);
-  color: var(--clv-accent-text);
+  color: var(--clv-accent-text) !important;
   font-weight: 600;
 }
 .side-foot {
@@ -232,14 +246,19 @@ html .admin-body .table th { background: var(--clv-bg); color: var(--clv-text); 
 .team-admin .btn:disabled {opacity:.4;cursor:default}
 @media(max-width:600px){.team-row strong{width:calc(100% - 60px)}}
 
-/* ---------------- 企业控制台结构样式（沿用原有主题色与明暗变量） ---------------- */
-.admin-body .btn-primary {
-  background: color-mix(in srgb, var(--clv-accent) 82%, #1a1d24);
-  color: #ffffff;
+/* ---------------- 企业控制台结构样式（企业蓝主色 + 明暗变量） ---------------- */
+.admin-body .btn.btn-primary,
+.admin-body .btn.btn-primary:active,
+.admin-body .btn.btn-primary:focus-visible {
+  background: #2563eb;
+  color: #ffffff !important;
 }
 @media (hover: hover) and (pointer: fine) {
-  .admin-body .btn-primary:hover {
-    background: color-mix(in srgb, var(--clv-accent) 72%, #1a1d24);
+  .admin-body .btn.btn-primary:hover {
+    background: #1d4ed8;
+  }
+  html[data-clv-cz-mode="dark"] .admin-body .btn.btn-primary:hover {
+    background: #3b82f6;
   }
 }
 
