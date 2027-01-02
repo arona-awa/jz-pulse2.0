@@ -165,4 +165,24 @@ func TestSpaceLayout(t *testing.T) {
 			t.Errorf("/about missing %s", key)
 		}
 	}
+	if _, err := database.DB.Exec("UPDATE posts SET content=? WHERE id=1", "## 小标题\n\n**加粗** 与 <script>alert(1)</script>"); err != nil {
+		t.Fatal(err)
+	}
+	detailPage := get("/post/1", true)
+	for _, key := range []string{"markdown.css", "detail-content md-body", "<h3>小标题</h3>", "<strong>加粗</strong>", "&lt;script&gt;alert(1)&lt;/script&gt;"} {
+		if !strings.Contains(detailPage, key) {
+			t.Errorf("/post/1 missing %s", key)
+		}
+	}
+	if strings.Contains(detailPage, "<script>alert(1)</script>") {
+		t.Error("/post/1 leaked raw script tag")
+	}
+	for _, path := range []string{"/compose", "/post/1/edit"} {
+		ep := get(path, true)
+		for _, key := range []string{"markdown.css", "Markdown源码视图", "md-toolbar", "data-md-rich", `data-md-cmd="bold"`} {
+			if !strings.Contains(ep, key) {
+				t.Errorf("%s missing %s", path, key)
+			}
+		}
+	}
 }

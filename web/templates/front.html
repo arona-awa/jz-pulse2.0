@@ -1,6 +1,60 @@
 {{/* 微信、QQ、支付宝、GitHub 和抖音音符取自 Simple Icons v13.21.0 (CC0)。Google 图标来自 www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg。 */}}
 {{define "oauth_icon"}}<img class="oauth-icon" src="/static/oauth/{{.ID}}.svg" width="20" height="20" alt="">{{end}}
 
+{{/* 帖子富文本 / Markdown 快捷排版工具栏（供发帖页与编辑页共用） */}}
+{{define "md_toolbar"}}
+<div class="md-toolbar" role="toolbar" aria-label="正文排版工具栏">
+  <div class="md-tool-group">
+    <button type="button" class="md-tool-btn" data-md-cmd="heading" title="标题" aria-label="标题">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14M15 5v14M5 12h10M19 19v-7l-2 1.2"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="bold" title="加粗 (Ctrl+B)" aria-label="加粗">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h7a4 4 0 0 1 0 8H6zM6 12h8a4 4 0 0 1 0 8H6z"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="italic" title="斜体 (Ctrl+I)" aria-label="斜体">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4h-9M14 20H5M15 4 9 20"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="strike" title="删除线" aria-label="删除线">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4H9a3 3 0 0 0-2.83 4M14 12a4 4 0 0 1 0 8H6M4 12h16"/></svg>
+    </button>
+  </div>
+  <span class="md-tool-sep" aria-hidden="true"></span>
+  <div class="md-tool-group">
+    <button type="button" class="md-tool-btn" data-md-cmd="quote" title="引用" aria-label="引用">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3H4M21 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v3h-3"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="ul" title="无序列表" aria-label="无序列表">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="ol" title="有序列表" aria-label="有序列表">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M4 15.5a1.2 1.2 0 0 1 2.2.6c0 .8-1 1.4-2.2 2.4h2.5"/></svg>
+    </button>
+  </div>
+  <span class="md-tool-sep" aria-hidden="true"></span>
+  <div class="md-tool-group">
+    <button type="button" class="md-tool-btn" data-md-cmd="code" title="行内代码" aria-label="行内代码">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13 6l-2 12"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="codeblock" title="代码块" aria-label="代码块">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m9 10-2.5 2L9 14M15 10l2.5 2-2.5 2"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="link" title="插入链接 (Ctrl+K)" aria-label="插入链接">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07"/></svg>
+    </button>
+    <button type="button" class="md-tool-btn" data-md-cmd="hr" title="分割线" aria-label="分割线">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/></svg>
+    </button>
+  </div>
+  <span class="md-char-count" data-md-count aria-live="off">0/3000</span>
+</div>
+<div class="md-link-bar" data-md-linkbar hidden>
+  <input type="text" data-md-link-text maxlength="100" placeholder="链接文字（可选）" aria-label="链接文字">
+  <input type="url" data-md-link-url maxlength="500" placeholder="https://example.com" aria-label="链接地址">
+  <button type="button" class="btn btn-primary md-link-ok" data-md-link-ok>插入</button>
+  <button type="button" class="btn btn-ghost md-link-cancel" data-md-link-cancel>取消</button>
+</div>
+{{end}}
+
 {{/* ============ 首页：瀑布流 + 无限滚动 ============ */}}
 {{define "pg_index"}}
 <h1 class="sr-only">首页</h1>
@@ -58,7 +112,7 @@
     {{end}}
   </div>
   {{if .Topic}}<a class="chip" href="/topic/{{.Topic}}"># {{.Topic}}</a>{{end}}
-  <div class="detail-content">{{nl2br .Content}}</div>
+  <div class="detail-content md-body">{{markdown .Content}}</div>
   <div class="media-grid media-{{len .Images}}">
     {{range .Images}}<img class="media" loading="lazy" src="{{.}}" alt="帖子图片">{{end}}
   </div>
@@ -141,8 +195,16 @@
     {{if .user.Avatar}}<img class="avatar small" src="{{.user.Avatar}}" alt="我的头像">{{end}}
     <span>你的头像会显示在发布的帖子上，可到 <a href="/u/{{.user.ID}}">个人主页</a> 更换。</span>
   </p>{{end}}
-  <label for="compose-text">内容（3000 字以内）</label>
-  <div class="compose-editor{{if .polishEnabled}} can-polish{{end}}">
+  <div class="md-field-head">
+    <label for="compose-text">内容（3000 字以内）</label>
+    <label class="md-mode-toggle">
+      <input type="checkbox" class="md-source-toggle" id="compose-md-source">
+      <span>Markdown源码视图</span>
+    </label>
+  </div>
+  <div class="compose-editor md-editor{{if .polishEnabled}} can-polish{{end}}" data-md-editor>
+    {{template "md_toolbar" .}}
+    <div class="md-rich-editor md-body" data-md-rich contenteditable="true" role="textbox" aria-multiline="true" aria-label="内容（3000 字以内）" data-placeholder="写下你想说的..." hidden></div>
     <textarea id="compose-text" name="content" maxlength="3000" rows="7" required placeholder="写下你想说的..."></textarea>
     {{if .polishEnabled}}
     <div id="polish-tools" class="polish-tools">
@@ -255,9 +317,18 @@
 <form class="compose card" method="post" action="/post/{{.post.ID}}/edit" enctype="multipart/form-data">
   <h2>编辑帖子</h2>
   {{template "csrf_field" .csrf}}
-  <label>内容（3000 字以内）
-    <textarea name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
-  </label>
+  <div class="md-field-head">
+    <label for="edit-text">内容（3000 字以内）</label>
+    <label class="md-mode-toggle">
+      <input type="checkbox" class="md-source-toggle" id="edit-md-source">
+      <span>Markdown源码视图</span>
+    </label>
+  </div>
+  <div class="compose-editor md-editor" data-md-editor>
+    {{template "md_toolbar" .}}
+    <div class="md-rich-editor md-body" data-md-rich contenteditable="true" role="textbox" aria-multiline="true" aria-label="内容（3000 字以内）" data-placeholder="写下你想说的..." hidden></div>
+    <textarea id="edit-text" name="content" maxlength="3000" rows="8" required>{{.post.Content}}</textarea>
+  </div>
   <label>话题（可选）
     <select name="topic_id">
       <option value="0">不选择话题</option>
@@ -493,7 +564,7 @@
       {{end}}
     </div>
     <a class="card-link" href="/post/{{.ID}}">
-      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet .Content 120)}}</p>
+      {{if .Cover}}<img class="space-thumb" loading="lazy" src="{{.Cover}}" alt="帖子图片">{{end}}<p class="content">{{nl2br (snippet (mdplain .Content) 120)}}</p>
     </a>
     <div class="card-foot">
       <span class="act"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5.2-8-10.4C4 7 6.2 5 8.8 5c1.6 0 2.7.8 3.2 1.7C12.5 5.8 13.6 5 15.2 5 17.8 5 20 7 20 10.6 20 15.8 12 21 12 21z"/></svg>{{.LikeCount}}</span>
@@ -1075,7 +1146,7 @@
   {{range .results}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
-    <p>{{.Content}}</p>
+    <p>{{snippet (mdplain .Content) 160}}</p>
   </a>
   {{else}}{{if .q}}<p class="empty card">没有找到相关内容，换个关键词试试</p>{{end}}{{end}}
 </div>
@@ -1088,7 +1159,7 @@
   {{range .posts}}
   <a class="card search-item" href="/post/{{.ID}}">
     <div class="nick-row"><span class="nickname">{{.Nickname}}</span>{{if .Topic}}<span class="chip"># {{.Topic}}</span>{{end}}<time>{{datefmt .CreatedAt}}</time></div>
-    <p>{{snippet .Content 120}}</p>
+    <p>{{snippet (mdplain .Content) 120}}</p>
     <span class="muted">赞 {{.Likes}} · 评论 {{.CommentCount}}</span>
   </a>
   {{else}}<p class="empty card">还没有收藏，去 <a href="/">首页</a> 逛逛吧</p>{{end}}

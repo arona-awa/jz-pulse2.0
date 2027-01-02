@@ -1,0 +1,418 @@
+/* 帖子 Markdown 正文排版与邮件式富文本 / 源码双模式编辑器 */
+
+/* ---------------- Markdown 渲染正文 ---------------- */
+.detail-content.md-body,
+.md-rich-editor.md-body {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: var(--personal-leading, 1.75);
+}
+
+.md-body > :first-child {
+  margin-top: 0;
+}
+
+.md-body > :last-child {
+  margin-bottom: 0;
+}
+
+.md-body p {
+  margin: 0.6em 0;
+}
+
+.md-body h2,
+.md-body h3,
+.md-body h4,
+.md-body h5 {
+  margin: 1em 0 0.45em;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--clv-text);
+}
+
+.md-body h2 { font-size: 1.25em; }
+.md-body h3 { font-size: 1.12em; }
+.md-body h4 { font-size: 1.03em; }
+.md-body h5 { font-size: 0.96em; }
+
+.md-body strong {
+  font-weight: 700;
+}
+
+.md-body del {
+  color: var(--clv-muted);
+}
+
+.md-body blockquote {
+  margin: 0.75em 0;
+  padding: 8px 14px;
+  border-left: 3px solid var(--blue, var(--clv-accent));
+  border-radius: 0 6px 6px 0;
+  background: var(--clv-bg);
+  color: var(--clv-text-2);
+}
+
+.md-body blockquote > :first-child { margin-top: 0; }
+.md-body blockquote > :last-child { margin-bottom: 0; }
+
+.md-body ul,
+.md-body ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+
+.md-body li {
+  margin: 0.25em 0;
+}
+
+.md-body li.md-task {
+  list-style: none;
+  margin-left: -1.35em;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.md-body .md-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.28em;
+  flex: none;
+  border-radius: 4px;
+  border: 1.5px solid var(--clv-border);
+  background: var(--clv-card);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.md-body li.md-task.is-done .md-check {
+  border-color: var(--blue, var(--clv-accent));
+  background: var(--blue, var(--clv-accent));
+}
+
+.md-body li.md-task.is-done {
+  color: var(--clv-muted);
+}
+
+.md-body code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--clv-border);
+  background: var(--clv-bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  font-size: 0.88em;
+}
+
+.md-body pre {
+  margin: 0.75em 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--clv-border);
+  background: var(--clv-bg);
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+.md-body pre code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.86em;
+  white-space: pre;
+}
+
+.md-body hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--clv-border);
+}
+
+.md-body a {
+  color: var(--blue, var(--clv-accent-text));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .md-body a:hover {
+    color: var(--pink, var(--clv-accent-text));
+  }
+}
+
+/* ---------------- 内容标签栏 + Markdown源码视图切换 ---------------- */
+.md-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 6px;
+}
+
+.compose .md-field-head > label:first-child {
+  display: inline;
+  margin: 0;
+  font-size: 13px;
+  color: var(--clv-muted);
+}
+
+.compose .md-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--clv-border);
+  background: var(--clv-bg);
+  color: var(--clv-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--clv-motion-fast), color var(--clv-motion-fast), background-color var(--clv-motion-fast);
+}
+
+.compose .md-mode-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--pink, var(--clv-accent));
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .compose .md-mode-toggle:hover {
+    border-color: var(--blue, var(--clv-accent));
+    color: var(--clv-text);
+  }
+}
+
+/* ---------------- 富文本 / Markdown 编辑器容器 ---------------- */
+.md-editor {
+  margin-bottom: 12px;
+  border: 1px solid var(--clv-border);
+  border-radius: 8px;
+  background: var(--clv-card);
+  overflow: hidden;
+  transition: border-color var(--clv-motion-fast), box-shadow var(--clv-motion-fast);
+}
+
+.md-editor:focus-within {
+  border-color: var(--blue, var(--clv-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue, var(--clv-accent)) 18%, transparent);
+}
+
+.md-editor.is-readonly {
+  opacity: 0.78;
+}
+
+.md-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--clv-border);
+  background: var(--clv-bg);
+}
+
+.md-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.md-tool-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--clv-border);
+}
+
+.md-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--clv-text-2);
+  cursor: pointer;
+  transition: background-color var(--clv-motion-fast), color var(--clv-motion-fast), border-color var(--clv-motion-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .md-tool-btn:hover {
+    background: var(--clv-card);
+    border-color: var(--clv-border);
+    color: var(--clv-text);
+  }
+}
+
+.md-tool-btn.is-active {
+  background: var(--clv-accent-soft);
+  border-color: color-mix(in srgb, var(--pink, var(--clv-accent)) 35%, transparent);
+  color: var(--clv-accent-text);
+}
+
+.md-char-count {
+  margin-left: auto;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--clv-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.md-char-count.over {
+  color: var(--clv-danger-text);
+  font-weight: 600;
+}
+
+/* 内联插入链接浮条 */
+.md-link-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--clv-border);
+  background: color-mix(in srgb, var(--clv-bg) 55%, var(--clv-card));
+}
+
+.md-link-bar[hidden] {
+  display: none !important;
+}
+
+.compose .md-link-bar input {
+  flex: 1 1 150px;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid var(--clv-border);
+  border-radius: 6px;
+  background: var(--clv-card);
+  color: var(--clv-text);
+}
+
+.compose .md-link-bar input:focus {
+  outline: none;
+  border-color: var(--blue, var(--clv-accent));
+}
+
+.md-link-ok,
+.md-link-cancel {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  flex: none;
+}
+
+.compose .md-link-ok.btn.btn-primary {
+  background: var(--pink, var(--clv-accent));
+  background-image: none;
+  border: 0;
+  color: #ffffff !important;
+  box-shadow: none;
+}
+
+/* 所见即所得富文本输入面 */
+.md-rich-editor {
+  min-height: 176px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: var(--clv-text);
+  background: var(--clv-card);
+  outline: none;
+}
+
+.md-rich-editor[hidden] {
+  display: none !important;
+}
+
+.md-rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--clv-muted);
+  pointer-events: none;
+}
+
+.md-editor.can-polish .md-rich-editor {
+  padding-bottom: 58px;
+}
+
+/* Markdown 源码视图 textarea */
+.compose .md-editor textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  min-height: 176px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--clv-card);
+  color: var(--clv-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  font-size: 14px;
+  line-height: 1.65;
+  resize: vertical;
+  box-shadow: none;
+}
+
+.compose .md-editor textarea:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.compose .md-editor textarea[hidden] {
+  display: none !important;
+}
+
+.compose .md-editor.can-polish textarea {
+  padding-bottom: 58px;
+}
+
+@media (max-width: 760px) {
+  .md-toolbar {
+    padding: 5px 6px;
+    gap: 2px;
+  }
+
+  .md-tool-sep {
+    margin: 0 2px;
+  }
+
+  .md-tool-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .md-rich-editor,
+  .compose .md-editor textarea {
+    min-height: 156px;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compose .md-mode-toggle,
+  .md-editor,
+  .md-tool-btn {
+    transition: none;
+  }
+}
