@@ -91,3 +91,43 @@ func TestAdminConsoleLayoutAndControls(t *testing.T) {
 		}
 	}
 }
+
+func TestTopicPathEscape(t *testing.T) {
+	setupSite(t)
+	for _, sql := range []string{
+		"INSERT INTO topics(id,name) VALUES (1,'#表白')",
+		"INSERT INTO posts(id,user_id,nickname,content,topic_id,status) VALUES (1,0,'匿名','测试内容',1,1)",
+	} {
+		if _, err := database.DB.Exec(sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := middleware.Use(buildMux())
+	get := func(target string) string {
+		t.Helper()
+		r := httptest.NewRequest("GET", target, nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("GET %s: %d %.180s", target, w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+
+	const wantHref = `href="/topic/%23%E8%A1%A8%E7%99%BD"`
+	for _, path := range []string{"/", "/post/1"} {
+		body := get(path)
+		if !strings.Contains(body, wantHref) {
+			t.Errorf("%s missing encoded topic href %s", path, wantHref)
+		}
+		if strings.Contains(body, `href="/topic/#`) {
+			t.Errorf("%s leaked raw # in topic href", path)
+		}
+	}
+
+	topicPage := get("/topic/%23%E8%A1%A8%E7%99%BD")
+	if !strings.Contains(topicPage, `id="masonry" data-topic="#表白"`) {
+		t.Error("encoded topic page missing decoded data-topic=\"#表白\"")
+	}
+}
+

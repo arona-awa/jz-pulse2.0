@@ -62,7 +62,7 @@
   <div class="topic-bar" data-total="{{len .topics}}">
     <div class="topic-chips" id="topic-chips">
       <a class="chip {{if not .topic}}active{{end}}" href="/">全部</a>
-      {{range .topicsTop}}<a class="chip {{if eq $.topic .name}}active{{end}}" data-topic="{{.name}}" href="/topic/{{.name}}"># {{.name}}</a>{{end}}
+      {{range .topicsTop}}<a class="chip {{if eq $.topic .name}}active{{end}}" data-topic="{{.name}}" href="/topic/{{urlpath .name}}"># {{.name}}</a>{{end}}
     </div>
     {{/* 只展示热度最高的话题，点击展开时再通过 /api/v1/topics 加载其余话题 */}}
     <button type="button" class="chip-toggle" id="topic-toggle" {{if le (len .topics) (len .topicsTop)}}hidden{{end}} aria-expanded="false" aria-controls="topic-chips">
@@ -111,7 +111,7 @@
     </div>
     {{end}}
   </div>
-  {{if .Topic}}<a class="chip" href="/topic/{{.Topic}}"># {{.Topic}}</a>{{end}}
+  {{if .Topic}}<a class="chip" href="/topic/{{urlpath .Topic}}"># {{.Topic}}</a>{{end}}
   {{if .IsMarkdown}}<div class="detail-content md-body">{{markdown .Content}}</div>{{else}}<div class="detail-content">{{.Content}}</div>{{end}}
   <div class="media-grid media-{{len .Images}}">
     {{range .Images}}<img class="media" loading="lazy" src="{{.}}" alt="帖子图片">{{end}}
