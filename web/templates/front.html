@@ -1109,7 +1109,21 @@
         <h1>江苏省姜堰中学数智网络协会</h1>
         <p class="about-en">Digital-Intelligence Network Association, Jiangyan High School of Jiangsu Province</p>
         <p class="about-desc">本站由江苏省姜堰中学数智网络协会（dina-jz）基于 ClearLove 校园墙开发与维护。</p>
-        {{with .developers}}<h3>开发人员</h3><p class="developer-list">{{.}}</p>{{end}}
+        {{with .developers}}
+        <h3 class="team-title">开发人员</h3>
+        <ul class="developer-list">
+          {{range .}}
+          <li>
+            {{if .Avatar}}<img class="team-avatar" src="/static/team/{{.Avatar}}" alt="" width="64" height="64" loading="lazy">{{end}}
+            <div>
+              <strong>{{.Name}}</strong>
+              {{with .Note}}<div class="team-note">{{.}}</div>{{end}}
+              {{if .Label}}<a href="{{.Website}}" target="_blank" rel="noopener noreferrer">{{.Label}} <span aria-hidden="true">↗</span></a>{{end}}
+            </div>
+          </li>
+          {{end}}
+        </ul>
+        {{end}}
       </div>
     </div>
 

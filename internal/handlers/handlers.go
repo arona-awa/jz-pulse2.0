@@ -214,7 +214,7 @@ func Render(w http.ResponseWriter, r *http.Request, layout, page string, data ma
 	}
 	data["Page"] = page
 	if page == "pg_profile" || page == "pg_about" {
-		data["developers"] = models.GetSetting("developers")
+		data["developers"] = developerList(models.GetSetting("developers"))
 	}
 	data["csrf"] = middleware.CSRFToken(r)
 	data["clvVersion"] = config.Version

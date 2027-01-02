@@ -120,12 +120,12 @@ func TestSpaceLayout(t *testing.T) {
 	if !strings.Contains(public, "/public.jpg") || !strings.Contains(public, "<b>1</b>动态") || strings.Contains(public, "/anonymous.jpg") || strings.Contains(public, "/pending.jpg") || strings.Contains(public, "id=\"settings\"") {
 		t.Fatal("incorrect public space")
 	}
-	if err := models.SetSetting("developers", "Alice\n<B>"); err != nil {
+	if err := models.SetSetting("developers", "Alice\n<B>\nETO-1248\r\nEMC2JTY 采购部门 blog.emc2jty.vip\n阿罗娜_awa https://arona-awa.top\nSfHeMgC2H6（扎啤"); err != nil {
 		t.Fatal(err)
 	}
 	private := get("/user", true)
 	for _, html := range []string{private, get("/about", false)} {
-		if !strings.Contains(html, "Alice\n&lt;B&gt;") {
+		if !strings.Contains(html, "<strong>&lt;B&gt;</strong>") || strings.Count(html, `class="team-avatar"`) != 4 || !strings.Contains(html, `href="https://blog.emc2jty.vip"`) || !strings.Contains(html, `href="https://arona-awa.top"`) {
 			t.Error("missing escaped developer list")
 		}
 	}
