@@ -77,8 +77,14 @@
     <div class="story-strip"><a class="story-panel campus" href="/compose"><strong>{{.site}}</strong><span>写下你想说的...</span></a></div>
     <div class="story-dots"></div>
   </div>
-  <a class="spot-music" href="/music"><small>PULSE FM</small><strong>音乐</strong></a>
-  <a class="spot-food" href="/food"><small>FOOD MAP</small><strong>必吃榜</strong></a>
+  <a class="spot-music" href="/music">
+    <strong><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>校园音乐</strong>
+    <small>歌单收藏与跨页续播</small>
+  </a>
+  <a class="spot-food" href="/food">
+    <strong><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v7M5 3v4a2 2 0 0 0 4 0V3M7 10v11"/><path d="M17 3c-1.8 1.7-2.6 4.1-2.6 6.5S15.2 14 17 14v7"/></svg>必吃榜</strong>
+    <small>姜中周边真实评分</small>
+  </a>
 </div>
 {{end}}
 <div class="masonry" id="masonry" data-topic="{{.topic}}" aria-live="polite"></div>
